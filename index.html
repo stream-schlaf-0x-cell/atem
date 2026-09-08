@@ -2,8 +2,9 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
+    <meta name="atem-build" content="v5.2-ui-audit-2026-09-08">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -36,7 +37,7 @@
             font-family: var(--font-stack);
             display: flex; flex-direction: column;
             transition: background-color 2.5s ease;
-            touch-action: none;
+            touch-action: manipulation;
         }
         body.theme-himmelblau { --bg-color: #0b1026; --accent-primary: #6b8c96; }
         body.theme-goldene-ruhe { --bg-color: #120c08; --accent-primary: #ba9655; }
@@ -217,9 +218,9 @@
             #xy-pad-container { padding-bottom: calc(25px + var(--safe-bottom)); }
         }
         @media (min-width: 768px) {
-            .family-scroll { grid-template-columns: repeat(7, minmax(0,1fr)); gap: 5px; }
+            .family-scroll { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; }
             .family-chip { padding-left: 4px; padding-right: 4px; font-size: 0.67rem; }
-            #three-controls > .lab-slider-grid { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 9px 10px; }
+            #three-controls > .lab-slider-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 18px; }
             #three-controls > .lab-slider-grid .lab-slider label { font-size: 0.62rem; letter-spacing: 0.045em; }
             .lab-drift-panel { margin-top: 10px; padding: 10px; }
             .lab-drift-panel .lab-slider-grid { grid-template-columns: 1fr 1fr; gap: 10px 16px; }
@@ -318,7 +319,7 @@
             body.ui-hidden #breath-timer { position: relative !important; top: auto !important; bottom: auto !important; right: auto !important; margin-right: 0 !important; transform: none !important; }
             .summary-stat { font-size: 3rem; }
             #timing-toggle-btn { display: block; margin: 0 auto 15px auto; width: auto; font-size: 0.8rem; padding: 8px 16px; opacity: 0.8; }
-            #timing-grid { display: none; }
+            #timing-grid { display: grid; }
             #timing-grid.visible { display: grid; }
         }
         #timing-toggle-btn { display: none; }
@@ -376,6 +377,52 @@
                 max-height: calc(100dvh - 84px - var(--safe-top));
             }
         }
+
+        /* Audit: keep the layout, repair hit targets, scrolling and overlay states. */
+        [hidden] { display: none !important; }
+        button { font: inherit; }
+        button:disabled, input:disabled { cursor: not-allowed; opacity: 0.45; }
+        :focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 3px; }
+        input[type=range]:focus-visible { outline: 2px solid var(--accent-secondary); }
+        .float-btn.active { opacity: 1; border-color: var(--accent-primary); }
+        .handle { width: 80px; height: 44px; border: 0; margin: 0 auto 14px; padding: 0; background: transparent; display: block; }
+        .handle::after { content: ''; display: block; width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.3); margin: auto; }
+        .ctrl-toggle { display: flex; align-items: center; justify-content: center; flex: 0 0 36px; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+        .top-ctrl input { min-width: 0; }
+        input[type=range] { min-height: 32px; }
+        .family-chip { min-height: 36px; font-size: 0.72rem; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+        .lab-slider label { min-height: 26px; gap: 8px; line-height: 1.3; font-size: 0.7rem !important; }
+        .lab-slider label span { overflow-wrap: anywhere; }
+        .lab-slider output { white-space: nowrap; flex-shrink: 0; }
+        .lab-drive-toggles button { white-space: normal; gap: 8px; font-size: 0.75rem; }
+        .visual-lab-head { flex-wrap: wrap; }
+        #ui-container, #xy-pad-container, #xy-pad-window, #info-overlay, #summary-modal { touch-action: pan-y pinch-zoom; }
+        #xy-pad-window { max-height: calc(100dvh - 40px - var(--safe-top) - var(--safe-bottom)); overflow-y: auto; }
+        #xy-pad { flex-shrink: 0; }
+        .xy-select { min-height: 36px; font-size: 0.72rem; text-transform: none; }
+        #info-overlay { z-index: 4100; visibility: hidden; }
+        #summary-modal { z-index: 4000; visibility: hidden; overflow-y: auto; padding: max(24px, var(--safe-top)) 20px max(24px, var(--safe-bottom)); }
+        #info-overlay.visible, #summary-modal.visible { visibility: visible; }
+        .info-content { max-height: calc(100dvh - 40px - var(--safe-top) - var(--safe-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+        .info-local { font-size: 0.8rem; line-height: 1.6; opacity: 0.7; }
+        .timing-note { font-size: 0.8rem; line-height: 1.5; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.06); }
+        #session-notice { position: fixed; z-index: 3500; top: calc(var(--safe-top) + 80px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 14px 18px; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; background: rgba(20,20,23,0.98); color: var(--text-color); font-size: 0.85rem; line-height: 1.5; display: flex; align-items: center; gap: 16px; }
+        #session-notice button { flex-shrink: 0; min-height: 44px; }
+        body.app-running.ui-hidden #restore-ui-btn { opacity: 1; pointer-events: auto; left: auto; right: calc(var(--safe-right) + 20px); transform: none; }
+        #stop-float { width: min(220px, calc(100vw - 156px)) !important; }
+        .instruction-text { border: 0; color: inherit; font-family: inherit; }
+        .instruction-text:disabled { opacity: 0.95; }
+        body.three-active #classic-controls, body:not(.three-active) #three-controls { display: none; }
+        @media (max-width: 380px) {
+            .family-scroll { grid-template-columns: repeat(3, minmax(0,1fr)); }
+            .lab-actions, .action-row { gap: 6px; }
+            .action-row button { padding-left: 8px; padding-right: 8px; font-size: 0.8rem; }
+            #session-notice { flex-direction: column; gap: 8px; }
+        }
+        @media (max-height: 500px) {
+            #summary-modal { justify-content: flex-start; }
+            .info-content { padding: 20px; }
+        }
     </style>
 </head>
 <body class="theme-lotusabend layout-edge">
@@ -383,33 +430,34 @@
         <canvas id="viz-canvas" class="viz-canvas"></canvas>
         <canvas id="three-canvas" class="viz-canvas" aria-hidden="true"></canvas>
         <div id="pacer-container">
-            <div class="instruction-text" id="instruction" style="z-index: 1;">Atmen</div>
+            <button class="instruction-text" id="instruction" type="button" aria-live="polite" aria-atomic="true" style="z-index: 1;">Atmen</button>
             <div id="breath-timer"></div>
         </div>
         <div id="preset-display"></div>
         <div id="bottom-controls"><div id="session-timer"></div></div>
         <div id="volume-control" class="top-ctrl">
-            <svg class="ctrl-icon" id="vol-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-            <input type="range" id="vol-slider" min="0" max="1" step="0.01">
+            <button id="volume-toggle" class="ctrl-toggle" type="button" aria-label="Lautstärke öffnen oder stummschalten" aria-controls="vol-slider"><svg class="ctrl-icon" id="vol-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+            </button><input type="range" id="vol-slider" min="0" max="1" step="0.01">
         </div>
         <div id="color-control" class="top-ctrl">
-            <svg class="ctrl-icon" id="color-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5S18.33 12 17.5 12z"/></svg>
-            <input type="range" id="color-slider" min="0" max="100" step="0.1" value="0">
+            <button id="color-toggle" class="ctrl-toggle" type="button" aria-label="Farbschema wählen" aria-controls="color-slider"><svg class="ctrl-icon" id="color-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5S18.33 12 17.5 12z"/></svg>
+            </button><input type="range" id="color-slider" min="0" max="100" step="0.1" value="0">
         </div>
-        <div id="info-toggle-btn" class="float-btn" style="left: 20px; top: 100px;" onclick="app.toggleInfo()" title="Über Tonglen">
+        <button id="info-toggle-btn" class="float-btn" style="left: 20px; top: 100px;" onclick="app.toggleInfo()" title="Über Tonglen">
             <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
-        </div>
-        <div id="top-random-btn" class="float-btn" onclick="app.randomizeVisuals()">
+        </button>
+        <button id="top-random-btn" class="float-btn" title="Zufall: Visuals und Klang; feste Musik bleibt erhalten" onclick="app.randomizeVisuals()">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
-        </div>
-        <div id="desktop-viz-toggle" class="float-btn" onclick="app.toggleMixer()" title="Visuals bearbeiten">
+        </button>
+        <button id="desktop-viz-toggle" class="float-btn" onclick="app.toggleMixer()" title="Visuals bearbeiten">
             <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-        </div>
-        <div id="layout-toggle-btn" class="float-btn" onclick="app.cycleLayout()" title="Text-Position ändern">
+        </button>
+        <button id="layout-toggle-btn" class="float-btn" onclick="app.cycleLayout()" title="Text-Position ändern">
             <svg viewBox="0 0 24 24"><path d="M4 15h16v-2H4v2zm0 4h16v-2H4v2zm0-8h16V9H4v2zm0-6v2h16V5H4z"/></svg>
-        </div>
+        </button>
     </div>
-    <div id="summary-modal">
+    <div id="session-notice" role="status" hidden><span id="session-notice-text"></span><button id="resume-session-btn" class="chip" hidden>Fortsetzen</button></div>
+    <div id="summary-modal" role="dialog" aria-modal="true" aria-label="Sitzung beendet" aria-hidden="true" inert>
         <h2 style="font-weight: 300; opacity: 0.5; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 0.1em;">Sitzung beendet</h2>
         <div id="summary-time" class="summary-stat">0m</div>
         <p class="summary-quote" id="quote-text"></p>
@@ -417,16 +465,16 @@
         <button class="btn" style="margin-top: 40px; width: auto; padding: 14px 40px;" onclick="app.closeSummary()">Schließen</button>
     </div>
     <div id="ui-container">
-        <div class="handle"></div>
-        <div id="menu-shuffle-btn" class="float-btn" style="position:absolute; top:15px; right:20px; box-shadow:none; border:1px solid rgba(255,255,255,0.1);" onclick="app.shuffleSession()">
+        <button class="handle" type="button" aria-label="Menü schließen"></button>
+        <button id="menu-shuffle-btn" class="float-btn" title="Zufall: Visuals und Klang; feste Musik bleibt erhalten" style="position:absolute; top:15px; right:20px; box-shadow:none; border:1px solid rgba(255,255,255,0.1);" onclick="app.shuffleSession()">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
-        </div>
+        </button>
         <div id="bpm-selector-container" style="display: none; margin-bottom: 20px; animation: fadeIn 0.5s ease;">
             <label style="margin-left: 5px; color: var(--accent-secondary);">Gefundene Takte (Tippen)</label>
             <div id="bpm-selector" class="preset-scroll" style="flex-wrap: wrap; justify-content: flex-start; overflow: visible;"></div>
         </div>
         <div class="action-row" style="margin-bottom: 20px;">
-            <button class="chip active" id="mixer-toggle" onclick="app.toggleMixer()">Visuals anpassen</button>
+            <button class="chip" id="mixer-toggle" aria-controls="xy-pad-container" aria-expanded="false" onclick="app.toggleMixer()">Visuals anpassen</button>
             <button id="reverse-mode-btn" class="chip" onclick="app.toggleReverse();">
                 <span>Tonglen-Modus</span>
             </button>
@@ -440,16 +488,16 @@
             <button class="chip" onclick="app.setVisualMode('leere', this)">Leere</button>
             <button class="chip" onclick="app.setVisualMode('aura', this)">Aura</button>
         </div>
-        <label style="margin-left: 5px;">Pure Lab Sets</label>
+        <label style="margin-left: 5px;">Ruhige Lab-Grundformen</label>
         <div class="pure-set-grid" id="pure-set-grid">
             <button class="chip" onclick="app.loadPureSet(0,this)">Blüte</button><button class="chip" onclick="app.loadPureSet(1,this)">Spirale</button>
             <button class="chip" onclick="app.loadPureSet(2,this)">Tunnel</button><button class="chip" onclick="app.loadPureSet(3,this)">Schleier</button>
             <button class="chip" onclick="app.loadPureSet(4,this)">Orbit</button><button class="chip" onclick="app.loadPureSet(5,this)">Kathedrale</button>
             <button class="chip" onclick="app.loadPureSet(6,this)">Mandala</button><button class="chip" onclick="app.loadPureSet(7,this)">Aurora</button>
         </div>
-        <label style="margin-left: 5px;">Presets</label>
+        <label style="margin-left: 5px;">Atemrhythmen</label>
         <div class="preset-scroll" id="breath-presets">
-            <button class="chip" onclick="app.loadPreset('p1', this)">5.5 : 5.5</button>
+            <button class="chip" onclick="app.loadPreset('p1', this)">5,5 : 5,5</button>
             <button class="chip" onclick="app.loadPreset('p2', this)">4 : 4</button>
             <button class="chip" onclick="app.loadPreset('p8', this)">5 : 5</button>
             <button class="chip" onclick="app.loadPreset('p3', this)">4 : 7 : 8</button>
@@ -479,7 +527,7 @@
                         <option value="ambient">Generator: Ambient</option>
                         <option value="bowl">Tibetische Klangschale (Synth)</option>
                         <option value="bowl-high">Tibetische Klangschale (Hell)</option>
-                        <option value="bowl-mp3">Tibetische Klangschale (Original)</option>
+                        <option value="bowl-mp3" selected>Tibetische Klangschale (Original)</option>
                         <option value="water">Fließendes Wasser</option>
                         <option value="audio/accede_atem_track-5_5.mp3">Accede: Atem Track (5.5)</option>
                         <option value="audio/altus_session3.mp3">Altus: Session 3 (5.5)</option>
@@ -487,10 +535,11 @@
                         <option value="audio/yrrpheus_coherence 5.5.mp3">Yrrpheus: Coherence 5.5</option>
                     </select>
                     <input type="file" id="audioFileInput" accept="audio/*" style="display:none">
-                    <button class="btn" id="uploadBtn" style="width:auto; padding:10px 14px;">+</button>
+                    <button class="btn" id="uploadBtn" aria-label="Eigene Audiodatei auswählen" style="width:auto; padding:10px 14px;">+</button>
                 </div>
             </div>
         </div>
+        <p id="track-timing-note" class="timing-note" hidden></p>
         <label>Sitzungsdauer (Minuten)</label>
         <div class="preset-scroll" id="duration-scroll">
             <button class="chip active" onclick="app.setDuration(0, this)">∞</button>
@@ -500,20 +549,20 @@
             <button class="chip" onclick="app.setDuration(15, this)">15</button>
             <button class="chip" onclick="app.setDuration(20, this)">20</button>
             <button class="chip" onclick="app.setDuration(30, this)">30</button>
-            <input type="number" placeholder="Min" onchange="app.setDuration(this.value, null)">
+            <input type="number" placeholder="Min" min="0" aria-label="Eigene Sitzungsdauer in Minuten, null bedeutet unbegrenzt" onchange="app.setDuration(this.value, null)">
         </div>
         <button class="btn" id="startBtn">Beginnen</button>
     </div>
     <button id="tap-float">♫ Takt tippen</button>
     <button id="stop-float" class="btn stop-mode" style="display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:26px; z-index:200; width:220px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">Beenden</button>
-    <button id="restore-ui-btn" aria-label="Menü öffnen">
+    <button id="restore-ui-btn" aria-label="Menü öffnen" aria-controls="ui-container" aria-expanded="true" aria-hidden="true" tabindex="-1">
         <svg viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
     </button>
     <button id="xy-pad-toggle-btn" class="float-btn" onclick="app.toggleXYPad()" title="XY-Pad">
         <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
     </button>
-    <div id="xy-pad-window">
-        <div id="xy-pad">
+    <div id="xy-pad-window" role="region" aria-label="Formen mischen">
+        <div id="xy-pad" tabindex="0" aria-label="Formen mischen: Ziehen oder Pfeiltasten verwenden">
             <select class="xy-select xy-tl" onchange="app.updateCorner('tl', this.value)">
                 <option value="mist" selected>Nebel</option><option value="circle">Licht</option>
                 <option value="ripple">Welle</option><option value="luma">Linien</option>
@@ -540,31 +589,31 @@
         </div>
         <button class="close-btn" onclick="app.toggleXYPad()">Schließen</button>
     </div>
-    <div id="xy-pad-container">
+    <div id="xy-pad-container" role="region" aria-label="Visuals anpassen">
         <section id="visual-lab">
             <div class="visual-lab-head">
                 <div class="visual-lab-title"><strong>Visual Lab</strong><small>V5.2 · räumlicher Form-Crossfader</small></div>
-                <div class="engine-switch" role="group" aria-label="Visual Engine">
-                    <button id="engine-three" type="button" onclick="app.setVisualEngine('three')">V5 Lab</button>
-                    <button id="engine-canvas" class="active" type="button" onclick="app.setVisualEngine('canvas')">Classic</button>
+                <div class="engine-switch" role="group" aria-label="Darstellungsart">
+                    <button id="engine-three" type="button" onclick="app.changeVisualEngine('three')">V5 Lab</button>
+                    <button id="engine-canvas" class="active" type="button" onclick="app.changeVisualEngine('canvas')">Klassisch</button>
                 </div>
             </div>
-            <div id="three-unavailable">Das Visual Lab konnte nicht geladen werden. Classic bleibt vollständig verfügbar.</div>
+            <div id="three-unavailable">Das Visual Lab konnte nicht geladen werden. Die klassische Darstellung bleibt verfügbar.</div>
             <div id="three-controls">
                 <div class="seed-console">
-                    <button type="button" onclick="app.visualHistory(-1)" title="Vorheriger Seed">‹</button>
+                    <button type="button" onclick="app.visualHistory(-1)" id="history-back" title="Vorherige Gestaltung">‹</button>
                     <output id="seed-display">00000000</output>
-                    <button type="button" onclick="app.visualHistory(1)" title="Nächster Seed">›</button>
-                    <button type="button" onclick="app.newVisualSeed()" title="Neuer Seed">✦</button>
+                    <button type="button" onclick="app.visualHistory(1)" id="history-forward" title="Nächste Gestaltung">›</button>
+                    <button type="button" onclick="app.newVisualSeed()" title="Neue Zufallsstruktur">✦</button>
                     <button type="button" onclick="app.resetVisualOrientation()" title="Ansicht zentrieren" aria-label="Ansicht zentrieren">◎</button>
                 </div>
-                <div id="family-selector" class="family-scroll" aria-label="Visual Set"></div>
+                <div id="family-selector" class="family-scroll" aria-label="Visuelle Form"></div>
                 <div class="lab-slider-grid">
                     <div class="lab-slider"><label><span>Form</span><output id="lab-form-val">63</output></label><input id="lab-form" type="range" min="0" max="1" step="0.001" value="0.63"></div>
                     <div class="lab-slider"><label><span>Bewegung</span><output id="lab-motion-val">46</output></label><input id="lab-motion" type="range" min="0" max="1" step="0.001" value="0.46"></div>
                     <div class="lab-slider"><label><span>Tiefe</span><output id="lab-depth-val">68</output></label><input id="lab-depth" type="range" min="0" max="1" step="0.001" value="0.68"></div>
                     <div class="lab-slider"><label><span>Licht</span><output id="lab-light-val">72</output></label><input id="lab-light" type="range" min="0" max="1" step="0.001" value="0.72"></div>
-                    <div class="lab-slider"><label><span>Komplexität</span><output id="lab-complexity-val">62</output></label><input id="lab-complexity" type="range" min="0.05" max="1" step="0.01" value="0.62"></div>
+                    <div class="lab-slider"><label><span>Komplexität</span><output id="lab-complexity-val">62</output></label><input id="lab-complexity" type="range" min="0.08" max="1" step="0.01" value="0.62"></div>
                     <div class="lab-slider"><label><span>Atmosphäre</span><output id="lab-atmosphere-val">42</output></label><input id="lab-atmosphere" type="range" min="0" max="1" step="0.001" value="0.42"></div>
                     <div class="lab-slider"><label><span>Rotation</span><output id="lab-rotation-val">20</output></label><input id="lab-rotation" type="range" min="-1" max="1" step="0.01" value="0.2"></div>
                     <div class="lab-slider"><label><span>Atem-Reaktion</span><output id="lab-response-val">68</output></label><input id="lab-response" type="range" min="0" max="1" step="0.01" value="0.68"></div>
@@ -573,17 +622,17 @@
                 </div>
                 <div class="lab-drift-panel">
                     <div class="lab-drive-toggles">
-                        <button id="lab-drift-btn" type="button" class="chip" onclick="app.toggleDrift()"><span>Visual-Drive</span><span id="lab-drift-status" style="opacity:0.55">Aus</span></button>
-                        <button id="lab-color-drift-btn" type="button" class="chip" onclick="app.toggleColorDrift()"><span>Farb-Drive</span><span id="lab-color-drift-status" style="opacity:0.55">Aus</span></button>
+                        <button id="lab-drift-btn" type="button" class="chip" onclick="app.toggleDrift()"><span>Misch-Drift</span><span id="lab-drift-status" style="opacity:0.55">Aus</span></button>
+                        <button id="lab-color-drift-btn" type="button" class="chip" onclick="app.toggleColorDrift()"><span>Farbdrift</span><span id="lab-color-drift-status" style="opacity:0.55">Aus</span></button>
                     </div>
                     <div class="lab-slider-grid">
-                        <div class="lab-slider"><label><span>Visual-Rhythmus</span><output id="lab-drift-speed-val">4×</output></label><input id="lab-drift-speed" type="range" min="1" max="12" step="0.5" value="4"></div>
+                        <div class="lab-slider"><label><span>Misch-Rhythmus</span><output id="lab-drift-speed-val">4×</output></label><input id="lab-drift-speed" type="range" min="1" max="12" step="0.5" value="4"></div>
                         <div class="lab-slider"><label><span>Farb-Rhythmus</span><output id="lab-color-drift-val">4×</output></label><input id="lab-color-drift" type="range" min="1" max="12" step="0.5" value="4"></div>
                     </div>
                 </div>
                 <div class="lab-target-label">Mutationsziele · aktiv wird verändert</div>
                 <div class="lab-locks" aria-label="Parameter zum Mutieren auswählen">
-                    <button id="target-family" type="button" class="chip active" onclick="app.toggleVisualTarget('family')">Set</button>
+                    <button id="target-family" type="button" class="chip active" onclick="app.toggleVisualTarget('family')">Formenauswahl</button>
                     <button id="target-form" type="button" class="chip active" onclick="app.toggleVisualTarget('form')">Form</button>
                     <button id="target-motion" type="button" class="chip active" onclick="app.toggleVisualTarget('motion')">Bewegung</button>
                     <button id="target-depth" type="button" class="chip active" onclick="app.toggleVisualTarget('depth')">Tiefe</button>
@@ -598,43 +647,43 @@
                 </div>
                 <div class="lab-actions">
                     <button type="button" class="lab-action primary" onclick="app.mutateVisual()">Mutieren</button>
-                    <button type="button" class="lab-action" onclick="app.randomizeVisualLab()">Reset & neu</button>
-                    <p class="lab-action-note"><strong>Mutieren</strong> verändert nur markierte Parameter. <strong>Reset & neu</strong> erzeugt unabhängig davon ein vollständiges neues Universum.</p>
+                    <button type="button" class="lab-action" onclick="app.randomizeVisualLab()">Alles neu</button>
+                    <p class="lab-action-note"><strong>Mutieren</strong> verändert nur markierte Parameter. <strong>Alles neu</strong> erzeugt unabhängig davon ein vollständiges neues Universum.</p>
                 </div>
-                <div class="lab-meter"><span id="lab-family">Breathfield</span><span id="lab-performance">Adaptive Qualität</span></div>
+                <div class="lab-meter"><span id="lab-family">Atemraum</span><span id="lab-performance">Adaptive Qualität</span></div>
             </div>
         </section>
         <details id="classic-controls" class="master-section">
-            <summary>Classic Canvas bearbeiten</summary>
+            <summary>Klassische Darstellung bearbeiten</summary>
         <div class="slider-group" id="viz-sliders" style="display: block;">
             <label><span>Chaos / Varianz</span><span id="chaos-val">0%</span></label>
             <input type="range" id="randomness-slider" min="0" max="1" step="0.01" value="0">
             <label><span>Intensität</span><span id="intensity-val">75%</span></label>
             <input type="range" id="intensity-slider" min="0.1" max="1" step="0.01" value="0.75">
             <details class="master-section" open>
-                <summary>Master Effekte & HD</summary>
-                <label><span>Visual Overdrive</span><span id="overdrive-val">0%</span></label>
+                <summary>Effekte &amp; hohe Qualität</summary>
+                <label><span>Leuchtverstärkung</span><span id="overdrive-val">0%</span></label>
                 <input type="range" id="overdrive-slider" min="0" max="1" step="0.01" value="0">
                 <label><span>Geometrie-Punkte</span><span id="points-val">8</span></label>
                 <input type="range" id="points-slider" min="3" max="12" step="1" value="8">
                 <div style="margin-top: 15px;">
                     <button id="hd-toggle-btn" class="chip" style="width:100%; justify-content: space-between; display: flex;" onclick="app.toggleQuality()">
-                        <span>HD Rendering (M2+)</span>
+                        <span>Hohe Darstellungsqualität</span>
                         <span id="hd-status" style="opacity:0.5">Aus</span>
                     </button>
                 </div>
             </details>
             <details class="master-section" open>
-                <summary>Drift & Sync</summary>
-                <button id="drift-btn" class="chip" style="width:100%; justify-content: space-between; display: flex; margin-top: 10px;" onclick="app.toggleDrift()"><span>Auto-Drift</span><span id="drift-status" style="opacity:0.5">Aus</span></button>
+                <summary>Drift &amp; Atemrhythmus</summary>
+                <button id="drift-btn" class="chip" style="width:100%; justify-content: space-between; display: flex; margin-top: 10px;" onclick="app.toggleDrift()"><span>Misch-Drift</span><span id="drift-status" style="opacity:0.5">Aus</span></button>
                 <div id="drift-controls" style="display:none; margin-top:12px;">
-                    <label><span>Dauer: <span id="drift-val">4</span> Phase</span></label>
+                    <label><span>Dauer: <span id="drift-val">4</span> Atemzyklen</span></label>
                     <input type="range" id="drift-slider" min="1" max="12" step="0.5" value="4">
                 </div>
                 <div style="margin-top: 10px;">
-                    <button id="color-drift-btn" class="chip" style="width:100%; justify-content: space-between; display: flex;" onclick="app.toggleColorDrift()"><span>Farb-Drift</span><span id="color-drift-status" style="opacity:0.5">Aus</span></button>
+                    <button id="color-drift-btn" class="chip" style="width:100%; justify-content: space-between; display: flex;" onclick="app.toggleColorDrift()"><span>Farbdrift</span><span id="color-drift-status" style="opacity:0.5">Aus</span></button>
                     <div id="color-drift-controls" style="display:none; margin-top:12px;">
-                        <label><span>Dauer: <span id="color-drift-val">4</span> Zyklen</span></label>
+                        <label><span>Dauer: <span id="color-drift-val">4</span> Atemzyklen</span></label>
                         <input type="range" id="color-drift-slider" min="1" max="12" step="0.5" value="4">
                     </div>
                 </div>
@@ -643,25 +692,26 @@
         </details>
         <button class="btn" style="margin-top: 25px; padding: 12px; font-size: 1rem; background: rgba(255,255,255,0.1);" onclick="app.toggleMixer()">Schließen</button>
     </div>
-    <div id="info-overlay" onclick="app.toggleInfo()">
+    <div id="info-overlay" role="dialog" aria-modal="true" aria-labelledby="info-title" aria-hidden="true" inert onclick="app.toggleInfo()">
         <div class="info-content" onclick="event.stopPropagation()">
-            <h2>Willkommen bei Tonglen</h2>
-            <p class="intro-text">Digitaler Ruheraum. <br>Kostenlos, universell und für alle da.</p>
+            <h2 id="info-title">Willkommen bei Tonglen</h2>
+            <p class="intro-text">Ein kleiner Raum zum Atmen.<br>Ohne Leistungsdruck. In deinem Rhythmus.</p>
             <div class="info-grid">
                 <div class="info-item">
                     <span class="icon">∞</span>
-                    <p><strong>Dein Atem, dein Rhythmus.</strong><br>Fühle dich frei, so zu atmen, wie es dir gut tut. Du kannst jeden Rhythmus wählen oder via Tapping synchronisieren.</p>
+                    <p><strong>Dein Atem, dein Rhythmus.</strong><br>Wähle einen angenehmen Rhythmus oder finde ihn durch Tippen. Atme ohne Anstrengung. Die Yrrpheus-Kompositionen geben ihren Rhythmus fest vor; Klangschale und Stille lassen dir freie Wahl.</p>
                 </div>
                 <div class="info-item">
                     <span class="icon">🎛️</span>
-                    <p><strong>Unendliches Visual Lab.</strong><br>Erkunde generative Atemräume, wähle Mutationsziele oder starte mit einem ruhigen Pure Set. Classic Canvas bleibt jederzeit verfügbar.</p>
+                    <p><strong>Schauen, erkunden, zur Ruhe kommen.</strong><br>Beginne mit einer ruhigen Grundform oder mische vier Formen im XY-Pad. Mutieren verändert nur deine ausgewählten Parameter. Die klassische Darstellung bleibt verfügbar.</p>
                 </div>
                 <div class="info-item">
                     <span class="icon">⚙️</span>
-                    <p><strong>Tonglen Praxis.</strong><br>Kehre die Atemrichtung um, um das Nehmen und Geben zu visualisieren.</p>
+                    <p><strong>Mitgefühl als Einladung.</strong><br>Tonglen ist eine Praxis des Mitgefühls: Belastendes annehmen, Entlastung schenken. Der optionale Tonglen-Modus kehrt die visuelle Atembewegung um – nicht die Ansagen oder den musikalischen Rhythmus.</p>
                 </div>
             </div>
-            <p class="footer-text">Geschenk an alle.<br>May all beings be happy and free.</p>
+            <p class="info-local">Ohne Nutzerkonto oder eigenen Analysedienst. Lautstärke und Darstellungswahl werden lokal in diesem Browser gespeichert. Audiodateien und Schriftarten werden bei Bedarf geladen.</p>
+            <p class="footer-text">Ein Geschenk an alle.<br>Mögen alle Wesen glücklich und frei sein.</p>
             <button class="btn" style="margin-top:20px; width:auto; padding:12px 40px;" onclick="app.toggleInfo()">Verstanden</button>
         </div>
     </div>
@@ -696,11 +746,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         set(key, value) {
             try { window.localStorage.setItem(key, value); } catch (error) {}
         }
-    };
-    const createAbortController = () => {
-        if ('AbortController' in window) return new AbortController();
-        const signal = { aborted: false };
-        return { signal, abort() { signal.aborted = true; } };
     };
     const GRAD3 = [[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[1,0],[-1,0],[0,1],[0,-1],[0,1],[0,-1]];
     /* V4: Visual config uses V2's subtle alpha values */
@@ -872,17 +917,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         resize() {
             const rect = this.canvas.parentElement.getBoundingClientRect();
+            const pixelWidth = Math.max(1, Math.round(rect.width * this.dpr));
+            const pixelHeight = Math.max(1, Math.round(rect.height * this.dpr));
+            if (this.canvas.width === pixelWidth && this.canvas.height === pixelHeight && this.width === rect.width && this.height === rect.height) return;
             this.width = rect.width; this.height = rect.height;
-            this.canvas.width = this.width * this.dpr; this.canvas.height = this.height * this.dpr;
+            this.canvas.width = pixelWidth; this.canvas.height = pixelHeight;
             this.canvas.style.width = this.width + 'px'; this.canvas.style.height = this.height + 'px';
             this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
             this.centerX = this.width / 2; this.centerY = this.height / 2;
             this.updateThemeColors();
             this.initParticles = false;
         }
-        setBreathState(v, p) {
+        setBreathState(v, p, synchronized = false) {
             const next = Number(v);
             if (Number.isFinite(next)) this.breathTarget = Math.max(0, Math.min(1, next));
+            if (synchronized) this.breathValue = this.breathTarget;
             this.phase = p;
         }
         triggerPulse(intensity = 1.0) { this.tapPulse = Math.max(this.tapPulse, intensity); }
@@ -903,6 +952,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         luminanceGain() { return this.hybridActive ? 1.35 + this.overdrive * 0.65 : 1; }
         setActive(active, hybrid = false) {
+            if (this.active === Boolean(active) && this.hybridActive === Boolean(active && hybrid)) return;
             this.active = Boolean(active); this.hybridActive = Boolean(this.active && hybrid);
             this.dpr = this.hybridActive ? 1 : this.config.dpr;
             if (this.active) this.resize();
@@ -991,7 +1041,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const rawDt = now - this.lastFrameTime;
             this.lastFrameTime = now;
             // A delayed Safari frame must not be replayed as one large visual step. The
-            // pacer remains wall-clock accurate; only decorative movement is capped.
+            // pacer follows the audio transport; only decorative movement is capped.
             const motionCap = this.hybridActive ? Math.min(22, Math.max(18, this.hybridFrameInterval * 1.06)) : 18.5;
             const dt = Math.min(motionCap, Math.max(0, rawDt));
             this.visualTime += dt;
@@ -1007,12 +1057,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.lowFpsFrames = 0;
                 this.performanceLock = true;
                 window.app.toggleQuality();
-                const inst = document.getElementById('instruction');
-                if (inst) {
-                    const oldText = inst.innerText;
-                    inst.innerText = "Auto-Performance Modus (FPS Drop)";
-                    setTimeout(() => { if (inst.innerText === "Auto-Performance Modus (FPS Drop)") inst.innerText = oldText; }, 3000);
-                }
+                document.getElementById('lab-performance').textContent = 'Qualität für flüssige Darstellung angepasst';
             }
             // Audio reactivity from V3
             this.audioBass = 0;
@@ -1818,11 +1863,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.manualYaw = 0; this.manualPitch = 0; this.manualVelocityYaw = 0; this.manualVelocityPitch = 0;
         }
         setActive(active) {
+            if (this.active === Boolean(active && this.available)) return this.active;
             this.active = Boolean(active && this.available);
             if (this.active) { this.lastFrame = performance.now(); this.lastPresentedFrame = 0; this.lastRenderTime = 0; this.resize(); }
             return this.active;
         }
-        setBreathState(value, phase) { this.breath = value; this.phase = phase; }
+        setBreathState(value, phase, synchronized = false) {
+            this.breath = value; this.phase = phase;
+            // The shared timeline already supplies a smooth cosine envelope. A
+            // second low-pass would move its turning points behind the audio.
+            if (synchronized && this.uniforms) this.uniforms.uBreath.value = value;
+        }
         triggerPulse(amount = 1) { this.pulse = Math.min(1.5, this.pulse + amount); }
         triggerBreathTurn(amount = 1) { this.turnAccent = Math.min(1.35, this.turnAccent + amount); }
         setColor(primary, background) {
@@ -1990,7 +2041,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 layer.sprite.scale.set(scale * (1 + this.recipe.depth * 0.12), scale * (index ? 0.76 : 0.88), 1);
             });
             const tunnelBlend = this.layerFamilies.reduce((sum, family, index) => sum + (family === 2 ? this.layerBudgetWeights[index] : 0), 0);
-            const tunnelTravel = ((this.flowTime*(0.08+this.recipe.motion*0.22))%1.8) * Math.min(1, tunnelBlend);
+            // Continuous near/far travel instead of an abrupt modulo reset.
+            const tunnelTravel = 0.9 * (1 - Math.cos(this.flowTime * (0.08 + this.recipe.motion * 0.22) * Math.PI / 1.8)) * Math.min(1, tunnelBlend);
             this.camera.position.z = 8.4 - tunnelTravel;
             this.camera.position.x = Math.sin(this.flowTime*0.08)*this.recipe.depth*0.28*(0.4+this.drift.x);
             this.camera.position.y = Math.cos(this.flowTime*0.065)*this.recipe.warp*0.16;
@@ -2016,7 +2068,37 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
     }
 
-    /* --- AUDIO ENGINE WITH ANALYSER (V3) --- */
+    // Composed tracks have a fixed rhythm. No unverified MP3 loop is treated as
+    // a complete breathing cycle. Offsets remain explicit for audible review.
+    const COMPOSED_TRACKS = Object.freeze({
+        'audio/yrrpheus_coherence.mp3': Object.freeze({ inhale:5, exhale:5, phaseOffset:0, preset:'p8' }),
+        'audio/yrrpheus_coherence 5.5.mp3': Object.freeze({ inhale:5.5, exhale:5.5, phaseOffset:0, preset:'p1' })
+    });
+    const formatNumberDE = (value, decimals = 1) => Number(value).toLocaleString('de-DE', { maximumFractionDigits:decimals });
+    const breathPhaseAt = (position, pattern) => {
+        const durations = [Math.max(0.1, pattern[0]), Math.max(0, pattern[1]), Math.max(0.1, pattern[2]), Math.max(0, pattern[3])];
+        const cycleDuration = durations.reduce((sum, duration) => sum + duration, 0);
+        const time = Math.max(0, position);
+        const cycle = Math.floor(time / cycleDuration);
+        let start = cycle * cycleDuration;
+        const types = ['in', 'hold-full', 'out', 'hold-empty'];
+        const labels = ['Einatmen', 'Halten', 'Ausatmen', 'Pause'];
+        for (let index = 0; index < 4; index++) {
+            const end = start + durations[index];
+            if (durations[index] > 0 && (time < end - 1e-9 || index === 3)) {
+                const progress = Math.max(0, Math.min(1, (time - start) / durations[index]));
+                const ease = 0.5 * (1 - Math.cos(Math.PI * progress));
+                return { type:types[index], label:labels[index], start, end, cycle, progress,
+                    value:index === 0 ? ease : index === 1 ? 1 : index === 2 ? 1 - ease : 0,
+                    color:index === 0 ? '#82B1FF' : index === 2 ? '#EF9A9A' : '#D1D1D1' };
+            }
+            start = end;
+        }
+        // Rounding at an exact cycle boundary must not produce a missing frame.
+        return breathPhaseAt((cycle + 1) * cycleDuration, durations);
+    };
+
+    /* --- AUDIO TRANSPORT: ONE CLOCK, CANCELLABLE LOADS, SCHEDULED CUES --- */
     class GentleAudio {
         constructor() {
             this.ctx = null; this.nodes = []; this.masterGain = null;
@@ -2030,6 +2112,121 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.audioEl.setAttribute('webkit-playsinline', 'true');
             this.buffers = {}; this.currentType = 'none'; this.genNodes = {};
             this.analyser = null; this.dataArray = null;
+            this.operation = 0; this.transport = null; this.cues = new Set();
+            this.suspension = Promise.resolve();
+            this.onInterrupt = null; this.onComplete = null;
+        }
+        assertOperation(token) {
+            if (token !== this.operation) throw new DOMException('Wiedergabe ersetzt oder beendet.', 'AbortError');
+        }
+        outputContextTime() {
+            if (!this.ctx) return 0;
+            const now = this.ctx.currentTime;
+            if (this.ctx.state !== 'running') return now;
+            if (this.ctx.getOutputTimestamp) {
+                const stamp = this.ctx.getOutputTimestamp();
+                if (stamp.contextTime > 0 && stamp.performanceTime > 0) {
+                    return Math.min(now, stamp.contextTime + Math.max(0, performance.now() - stamp.performanceTime) / 1000);
+                }
+            }
+            return Math.max(0, now - Math.max(0, this.ctx.outputLatency || this.ctx.baseLatency || 0));
+        }
+        position(audible = true) {
+            const transport = this.transport;
+            if (!transport) return 0;
+            if (transport.paused) return transport.pausedPosition;
+            if (transport.clock === 'media') {
+                const latency = audible && this.ctx ? Math.max(0, this.ctx.currentTime - this.outputContextTime()) : 0;
+                return this.audioEl.currentTime - transport.phaseOffset - latency;
+            }
+            const now = transport.clock === 'context'
+                ? (audible ? this.outputContextTime() : this.ctx.currentTime)
+                : performance.now() / 1000;
+            return now - transport.origin;
+        }
+        makeTransport(type) {
+            const track = COMPOSED_TRACKS[type];
+            const clock = track ? 'media' : this.ctx ? 'context' : 'monotonic';
+            const lead = this.hasPhaseCues() ? 0.15 : 0;
+            this.transport = { clock, phaseOffset:track ? track.phaseOffset : 0, paused:false, pausedPosition:0,
+                origin:(this.ctx ? this.ctx.currentTime : performance.now() / 1000) + lead };
+            return this.transport;
+        }
+        hasPhaseCues() {
+            return ['bowl-mp3','bowl','bowl-high','gentle','ambient'].includes(this.currentType);
+        }
+        attachMedia(type, token) {
+            if (this.mediaSource) { this.mediaSource.disconnect(); this.mediaSource = null; }
+            const media = new Audio();
+            media.crossOrigin = 'anonymous'; media.preload = 'auto';
+            media.setAttribute('playsinline', 'true'); media.setAttribute('webkit-playsinline', 'true');
+            media.loop = !COMPOSED_TRACKS[type];
+            this.audioEl = media;
+            if (this.ctx) { this.mediaSource = this.ctx.createMediaElementSource(media); this.mediaSource.connect(this.musicGain); }
+            const active = () => token === this.operation && this.transport && !this.transport.paused;
+            const interrupt = reason => { if (active() && this.onInterrupt) this.onInterrupt(reason); };
+            media.addEventListener('waiting', () => interrupt('Die Audiowiedergabe wartet auf Daten.'));
+            media.addEventListener('pause', () => {
+                if (!media.ended && !media.error) interrupt('Die Audiowiedergabe wurde unterbrochen.');
+            });
+            media.addEventListener('error', () => interrupt('Die Audiodatei ist gerade nicht verfügbar.'));
+            media.addEventListener('ended', () => { if (active() && this.onComplete) this.onComplete(); });
+            media.src = type;
+            return media;
+        }
+        async playMedia(media, token) {
+            await media.play();
+            if (token !== this.operation) {
+                // A delayed promise belongs to its own element, never to the new track.
+                media.pause(); media.removeAttribute('src'); media.load();
+                this.assertOperation(token);
+            }
+        }
+        trackCue(source, gain) {
+            const cue = { source, gain };
+            this.cues.add(cue);
+            source.onended = () => { source.disconnect(); gain.disconnect(); this.cues.delete(cue); };
+        }
+        clearCues() {
+            this.cues.forEach(({source, gain}) => {
+                source.onended = null;
+                try { source.stop(); } catch (error) {}
+                source.disconnect(); gain.disconnect();
+            });
+            this.cues.clear();
+        }
+        scheduleCue(type, position) {
+            if (!this.ctx || !this.transport || this.transport.paused || !this.hasPhaseCues()) return true;
+            if (type !== 'in' && type !== 'out') return true;
+            const when = this.transport.origin + position;
+            if (when < this.ctx.currentTime - 0.005) return false;
+            if (this.currentType === 'bowl-mp3') this.triggerBowl(type === 'in' ? 0 : -5, when);
+            else if (this.currentType === 'bowl' || this.currentType === 'bowl-high') {
+                this.triggerBowlSynth((type === 'in' ? 0 : -5) + (this.currentType === 'bowl-high' ? 12 : 0), when);
+            } else this.triggerImpulse(type, when);
+            return true;
+        }
+        pause() {
+            if (!this.transport || this.transport.paused) return;
+            const position = Math.max(0, this.position(false));
+            this.transport.pausedPosition = position; this.transport.paused = true;
+            this.clearCues(); this.audioEl.pause();
+            if (this.ctx && this.ctx.state === 'running') this.suspension = Promise.resolve(this.ctx.suspend()).catch(() => {});
+        }
+        async resume() {
+            const token = this.operation, transport = this.transport;
+            if (!transport || !transport.paused) return;
+            if (this.audioEl.getAttribute('src') && this.audioEl.error) throw new Error('Die Audiodatei konnte nicht fortgesetzt werden.');
+            const contextReady = this.resumeContext();
+            let mediaReady = Promise.resolve();
+            if (this.audioEl.getAttribute('src')) {
+                mediaReady = this.playMedia(this.audioEl, token);
+            }
+            await Promise.all([this.suspension, contextReady, mediaReady]); this.assertOperation(token);
+            if (this.ctx && this.ctx.state !== 'running') await this.resumeContext();
+            this.assertOperation(token);
+            transport.origin = (this.ctx ? this.ctx.currentTime : performance.now()/1000) - transport.pausedPosition;
+            transport.paused = false;
         }
         async resumeContext(timeoutMs = 4000) {
             if (!this.ctx || this.ctx.state === 'running') return;
@@ -2049,15 +2246,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!this.ctx && AC) {
                 this.ctx = new AC();
-                this.unlockAudio = () => {
-                    if (this.ctx.state !== 'running') Promise.resolve(this.ctx.resume()).catch(() => {});
-                    const buffer = this.ctx.createBuffer(1, 1, 22050);
-                    const source = this.ctx.createBufferSource(); source.buffer = buffer;
-                    source.connect(this.ctx.destination); source.start(0);
-                };
-                document.addEventListener('touchstart', this.unlockAudio, {once:true});
-                document.addEventListener('click', this.unlockAudio, {once:true});
-                this.unlockAudio();
+                this.ctx.addEventListener('statechange', () => {
+                    if (this.ctx.state !== 'running' && this.transport && !this.transport.paused && this.onInterrupt) {
+                        this.onInterrupt('Das Gerät hat die Audioausgabe unterbrochen.');
+                    }
+                });
                 this.masterGain = this.ctx.createGain(); this.masterGain.gain.value = this.volume;
                 this.analyser = this.ctx.createAnalyser();
                 this.analyser.fftSize = 128;
@@ -2065,12 +2258,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.masterGain.connect(this.analyser);
                 this.analyser.connect(this.ctx.destination);
                 this.reverbNode = this.ctx.createConvolver();
-                this.reverbNode.buffer = this.createReverbBuffer();
+                this.reverbBuffer = this.createReverbBuffer(); this.reverbNode.buffer = this.reverbBuffer;
                 this.reverbNode.connect(this.masterGain);
                 this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 1.0;
                 this.musicGain.connect(this.masterGain);
-                this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
-                this.mediaSource.connect(this.musicGain);
             }
             await this.resumeContext();
             return !!this.ctx;
@@ -2117,50 +2308,59 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if(this.genNodes.gain) this.genNodes.gain.gain.setTargetAtTime(0.08 + (breathVal * 0.06), t, 0.2);
             }
         }
-        triggerImpulse(pType) {
+        triggerImpulse(pType, when) {
             if(!this.ctx) return;
-            const t = this.ctx.currentTime;
+            const t = when === undefined ? this.ctx.currentTime : when;
             const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
             osc.connect(g); g.connect(this.masterGain); g.connect(this.reverbNode);
             osc.frequency.value = this.currentType === 'gentle' ? (pType==='in'?698.46:523.25) : (pType==='in'?392:196);
             g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t+0.02); g.gain.exponentialRampToValueAtTime(0.001, t+2.5);
             osc.start(t); osc.stop(t+2.5);
-            osc.onended = () => { osc.disconnect(); g.disconnect(); };
+            this.trackCue(osc, g);
         }
-        triggerBowl(st) {
+        triggerBowl(st, when) {
             if(!this.buffers['bowl'] || !this.ctx) return;
             const s = this.ctx.createBufferSource(); s.buffer = this.buffers['bowl']; s.detune.value = st * 100;
             const g = this.ctx.createGain(); g.gain.value = 0.6;
             s.connect(g); g.connect(this.masterGain);
-            s.start(0); s.onended = () => { s.disconnect(); g.disconnect(); };
+            this.trackCue(s, g); s.start(when === undefined ? this.ctx.currentTime : when);
         }
         async play(type) {
-            await this.resumeContext();
-            this.stop(); this.currentType = type;
-            if (type === 'none') return Date.now();
-            if (!this.ctx) await this.init();
+            this.stop(); const token = this.operation; this.currentType = type;
+            // Request both permissions inside the original click/tap, before awaiting
+            // a decode or context transition (important for iOS media activation).
+            const contextReady = !this.ctx && type !== 'none' ? this.init() : this.resumeContext();
+            const isMedia = !['none','gentle','ambient','bowl','bowl-high','bowl-mp3','water'].includes(type);
+            const media = isMedia ? this.attachMedia(type, token) : null;
+            const mediaReady = media ? this.playMedia(media, token) : Promise.resolve();
+            await Promise.all([this.suspension, contextReady, mediaReady]);
+            this.assertOperation(token);
+            if (this.ctx && this.ctx.state !== 'running') await this.resumeContext();
+            this.assertOperation(token);
+            if (type === 'none') return this.makeTransport(type);
+            if (this.reverbNode && this.reverbBuffer) this.reverbNode.buffer = this.reverbBuffer;
             if (!this.ctx) {
                 if (type === 'gentle' || type === 'ambient' || type === 'bowl' || type === 'bowl-high' || type === 'bowl-mp3' || type === 'water') {
                     throw new Error('Dieser Audiomodus benötigt die Web Audio API.');
                 }
-                this.audioEl.src = type; this.audioEl.currentTime = 0;
-                await this.audioEl.play();
-                return Date.now() - (this.audioEl.currentTime * 1000);
+                return this.makeTransport(type);
             }
             if (type === 'bowl-mp3') {
                 const loaded = await this.loadBuffer('bowl', 'audio/e-flat-tibetan-singing-bowl-struck-38746.mp3');
+                this.assertOperation(token);
                 if (!loaded) throw new Error('Die Klangschale konnte nicht geladen werden.');
-                return Date.now();
+                return this.makeTransport(type);
             }
-            if (type === 'bowl' || type === 'bowl-high') return Date.now();
+            if (type === 'bowl' || type === 'bowl-high') return this.makeTransport(type);
             if (type === 'water') {
                 const loaded = await this.loadBuffer('water', 'audio/flowing-water-loop-1-183953.mp3');
+                this.assertOperation(token);
                 if(!loaded || !this.buffers['water']) throw new Error('Das Wasser-Audio konnte nicht geladen werden.');
                 const s = this.ctx.createBufferSource(); s.buffer = this.buffers['water']; s.loop = true;
                 const g = this.ctx.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.8, this.ctx.currentTime + 2.0);
                 s.connect(g); g.connect(this.masterGain); s.start(0);
                 this.nodes.push({stop:()=>s.stop(), disconnect:()=>{s.disconnect();g.disconnect();}});
-                return Date.now();
+                return this.makeTransport(type);
             }
             if (type === 'gentle' || type === 'ambient') {
                 const gainNode = this.ctx.createGain(); gainNode.connect(this.masterGain);
@@ -2187,15 +2387,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                         this.nodes.push(osc); this.genNodes.oscs.push(osc);
                     });
                 }
-                return Date.now();
+                return this.makeTransport(type);
             }
-            this.audioEl.src = type; this.audioEl.currentTime = 0;
-            await this.audioEl.play();
-            return Date.now() - (this.audioEl.currentTime * 1000);
+            return this.makeTransport(type);
         }
-        triggerBowlSynth(detune = 0) {
+        triggerBowlSynth(detune = 0, when) {
             if (!this.ctx) return;
-            const t = this.ctx.currentTime;
+            const t = when === undefined ? this.ctx.currentTime : when;
             const baseFreq = 360 * Math.pow(2, detune / 12);
             [1, 2, 3, 4.2, 5.8].forEach((ratio, index) => {
                 const freq = baseFreq * ratio;
@@ -2206,24 +2404,27 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 envelope.gain.setValueAtTime(0, t);
                 envelope.gain.linearRampToValueAtTime(gain, t + 0.02);
                 envelope.gain.exponentialRampToValueAtTime(0.0001, t + 7.02);
+                this.trackCue(osc, envelope);
                 osc.start(t); osc.stop(t + 7.2);
             });
         }
         stop() {
+            this.operation++; this.transport = null;
+            this.clearCues();
             this.nodes.forEach(n => { try{if(n.stop)n.stop();n.disconnect();}catch(e){} });
-            this.nodes = []; this.audioEl.pause();
+            this.nodes = []; this.genNodes = {};
+            if (this.reverbNode) this.reverbNode.buffer = null;
+            this.audioEl.pause(); this.audioEl.removeAttribute('src'); this.audioEl.load();
+            if (this.mediaSource) { this.mediaSource.disconnect(); this.mediaSource = null; }
         }
     }
 
     /* --- APPLICATION LOGIC --- */
+    // Original reflection prompts, deliberately not attributed as quotations.
     const quotes = [
-        { quote: "Stellt euch euren Atem als den Weg vor, der die Energie um euch herum aufnimmt und sie mit eurer eigenen Energie verbindet.", source: "Nancy N. Chen" },
-        { quote: "Das Wesentliche im Qi Gong ist, das Herz nicht allzu sehr in den Atem zu legen, da der Atem direkt vom Bewusstsein kommt.", source: "Meister Lü Dsu" },
-        { quote: "Wenn du atmest, ist es die Natur, die dich atmet. In der tiefen Praxis können Geist und Körper leer werden.", source: "Ken Cohen" },
-        { quote: "Wenn die Stille ihren Höhepunkt erreicht hat, erzeugt sie ganz von selbst die Bewegung der Energie.", source: "Meister Zhi-Chang Li" },
-        { quote: "Der Atem ist die Verbindung, der Leim zwischen Körper, Geist und Seele.", source: "Mantak Chia" },
-        { quote: "Lasse dein Gewahrsein wie einen weiten Ozean sein, in dem die Wellen der Gedanken von selbst zur Ruhe kommen.", source: "Namkhai Norbu" },
-        { quote: "Das Kultivieren der Stille lässt den Geist klar werden wie einen gereinigten Spiegel.", source: "Ulli Olvedi" }
+        { quote:'Nimm dir einen Moment zum Nachspüren. Dein Atem darf jetzt wieder seinen eigenen Weg finden.', source:'Zum Nachspüren' },
+        { quote:'Du musst nichts festhalten. Vielleicht begleitet dich ein wenig von dieser Ruhe in deinen nächsten Moment.', source:'Zum Nachspüren' },
+        { quote:'Wie fühlt es sich gerade an, hier zu sein? Es braucht keine bestimmte Antwort.', source:'Zum Nachspüren' }
     ];
 
     class BreathApp {
@@ -2242,8 +2443,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.visualRecipe = { seed: 0x51a7e1, family: 0, form: 0.63, motion: 0.46, depth: 0.68, light: 0.72, complexity: 0.62, atmosphere: 0.42, rotation: 0.2, response: 0.68, colorVariance: 0.46, chaos: 0.22, symmetry: 0.7, warp: 0.38, density: 0.68, scale: 0.55 };
             this.audio = new GentleAudio();
             this.lastVolume = this.audio.volume;
-            this.isRunning = false; this.isStarting = false; this.isReverse = false; this.abortCtrl = null; this.sessionDuration = 0; this.startTime = 0;
+            this.isRunning = false; this.isStarting = false; this.isReverse = false; this.sessionDuration = 0; this.startTime = 0;
             this.audioSyncToken = 0; this.uploadedAudioUrl = null;
+            this.sessionState = 'idle'; this.elapsedBeforeTransport = 0; this.pacerFrame = 0;
+            this.dialogFocus = new Map(); this.restoringHistory = false;
+            this.audio.onInterrupt = reason => this.pauseSession(reason);
+            this.audio.onComplete = () => this.stop('Der Musiktrack ist zu Ende. Musik und Atemführung wurden gemeinsam beendet.');
+            document.addEventListener('visibilitychange', () => { if (document.hidden) this.pauseSession('Die App ist im Hintergrund.'); });
+            window.addEventListener('pagehide', () => this.pauseSession('Die Seite wurde verlassen.'));
             this.draggingXY = false;
             this.padCorners = { tl: 'mist', tr: 'circle', bl: 'ripple', br: 'luma' };
             this.labPadCorners = { tl: 0, tr: 2, bl: 6, br: 7 };
@@ -2276,6 +2483,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.cachedColorSliderEl = null;
             try { window.focus(); document.body.focus(); } catch(e) {}
             document.addEventListener('keydown', (e) => {
+                if (this.handleDialogKey(e)) return;
                 if (e.code === 'Space' && !e.repeat) {
                     const activeEl = document.activeElement;
                     if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT' || activeEl.tagName === 'BUTTON' || activeEl.isContentEditable)) return;
@@ -2299,6 +2507,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.applyVisualRecipe(this.visualRecipe, true);
             const preferredEngine = safeStorage.get('atem-visual-engine', 'three');
             this.setVisualEngine(preferredEngine === 'canvas' ? 'canvas' : 'three');
+            this.updateRhythmLock(); this.updateSessionControls(); this.setupAccessibleControls();
+            this.visualHistoryStack = []; this.visualHistoryIndex = -1; this.rememberVisualRecipe();
         }
         syncUIState() {
             const getEl = id => document.getElementById(id);
@@ -2311,23 +2521,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.colorDriftCycles = val('color-drift-slider');
             this.audio.setVolume(val('vol-slider'));
             this.currentColorValue = val('color-slider');
-            const formatPct = v => (v % 1 === 0 ? v : Math.round(v * 100) + '%');
+            const formatPct = v => Math.round(v * 100) + '%';
             getEl('chaos-val').innerText = formatPct(val('randomness-slider'));
             getEl('intensity-val').innerText = formatPct(val('intensity-slider'));
             getEl('overdrive-val').innerText = formatPct(val('overdrive-slider'));
             getEl('points-val').innerText = val('points-slider');
             const dVal = val('drift-slider');
-            getEl('drift-val').innerText = Number.isInteger(dVal) ? String(dVal) : dVal.toFixed(1);
+            getEl('drift-val').innerText = formatNumberDE(dVal);
             const colorCycles = val('color-drift-slider');
-            getEl('color-drift-val').innerText = Number.isInteger(colorCycles) ? String(colorCycles) : colorCycles.toFixed(1);
+            getEl('color-drift-val').innerText = formatNumberDE(colorCycles);
         }
         startIdleLoop() {
             if (this.idleLoopStarted) return;
             this.idleLoopStarted = true;
-            let last = Date.now();
+            let last = performance.now();
             const loop = () => {
-                const now = Date.now();
-                if (!this.isRunning) {
+                const now = performance.now();
+                if (this.sessionState === 'idle') {
                     this.updateDrift((now - last) / 1000);
                 }
                 last = now;
@@ -2341,59 +2551,73 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.setupRangeDragging();
             getEl('startBtn').addEventListener('click', () => this.toggle());
             const handle = document.querySelector('.handle');
-            if(handle) handle.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.toggleUI(); });
-            getEl('restore-ui-btn').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.toggleUI(); });
+            if(handle) handle.addEventListener('click', (e) => { e.stopPropagation(); this.toggleUI(); });
+            getEl('restore-ui-btn').addEventListener('click', (e) => { e.stopPropagation(); this.toggleUI(); });
             getEl('stop-float').addEventListener('click', () => this.stop());
-            getEl('instruction').addEventListener('click', (e) => { e.stopPropagation(); if (!this.isRunning) this.start(); });
+            getEl('resume-session-btn').addEventListener('click', () => this.resumeSession());
+            getEl('instruction').addEventListener('click', (e) => { e.stopPropagation(); if (this.sessionState === 'idle') this.start(); });
             getEl('soundSelect').addEventListener('change', (e) => {
                 const val = e.target.value;
-                if(val.includes('yrrpheus_coherence 5.5') || val.includes('5_5')) {
-                    this.loadPreset('p1', document.querySelector("#breath-presets button[onclick*='p1']"), false);
-                } else if (val.includes('yrrpheus')) {
-                    this.loadPreset('p8', document.querySelector("#breath-presets button[onclick*='p8']"), false);
-                }
-                if(this.isRunning) this.syncAudioAndPacer(val);
+                this.updateRhythmLock();
+                if (['running','loading','synchronizing','resuming'].includes(this.sessionState)) this.syncAudioAndPacer(val);
             });
+            ['inTime','outTime','holdFullTime','holdEmptyTime'].forEach(id => getEl(id).addEventListener('change', () => {
+                if (COMPOSED_TRACKS[getEl('soundSelect').value]) { this.updateRhythmLock(); return; }
+                const rhythm = this.getRhythm();
+                ['inTime','holdFullTime','outTime','holdEmptyTime'].forEach((field, index) => getEl(field).value = rhythm[index]);
+                document.querySelectorAll('#breath-presets .chip').forEach(button => button.classList.remove('active'));
+                this.updateInfoPanel();
+                if (this.isRunning) this.syncAudioAndPacer(getEl('soundSelect').value);
+            }));
             getEl('uploadBtn').addEventListener('click', () => getEl('audioFileInput').click());
             getEl('audioFileInput').addEventListener('change', (e) => {
                 if (e.target.files && e.target.files[0]) {
-                    if (this.uploadedAudioUrl) URL.revokeObjectURL(this.uploadedAudioUrl);
+                    const previousUpload = this.uploadedAudioUrl;
                     const file = e.target.files[0]; const url = URL.createObjectURL(file);
                     this.uploadedAudioUrl = url;
                     const option = document.createElement('option'); option.value = url; option.text = "Eigene: " + file.name;
                     getEl('soundSelect').add(option); getEl('soundSelect').value = url;
-                    if (this.isRunning) this.syncAudioAndPacer(url);
+                    this.updateRhythmLock();
+                    if (['running','loading','synchronizing','resuming'].includes(this.sessionState)) this.syncAudioAndPacer(url);
+                    if (previousUpload) {
+                        Array.from(getEl('soundSelect').options).filter(item => item.value === previousUpload).forEach(item => item.remove());
+                        // A paused old track may still need its object URL until replaced.
+                        if (this.audio.currentType !== previousUpload) URL.revokeObjectURL(previousUpload);
+                    }
                 }
             });
             getEl('vol-slider').addEventListener('input', (e) => {
                 const v = parseFloat(e.target.value); this.audio.setVolume(v);
                 getEl('vol-icon').style.opacity = v <= 0.01 ? 0.5 : 0.9;
+                getEl('volume-toggle').setAttribute('aria-pressed', String(v <= 0.01));
             }, { passive: true });
-            getEl('volume-control').addEventListener('click', (e) => {
-                if (e.target.tagName === 'INPUT') return;
+            getEl('volume-toggle').addEventListener('click', (e) => {
                 e.preventDefault();
+                if (window.innerWidth < 768 && !getEl('volume-control').classList.contains('expanded')) {
+                    this.expandTopControl('volume-control'); return;
+                }
                 if (this.audio.volume > 0.01) { this.lastVolume = this.audio.volume; this.audio.setVolume(0); getEl('vol-slider').value = 0; getEl('vol-icon').style.opacity = 0.5; }
                 else { const newVol = this.lastVolume > 0.01 ? this.lastVolume : 0.3; this.audio.setVolume(newVol); getEl('vol-slider').value = newVol; getEl('vol-icon').style.opacity = 0.9; }
+                getEl('volume-toggle').setAttribute('aria-pressed', String(this.audio.volume <= 0.01));
             });
-            getEl('color-control').addEventListener('click', (e) => {
-                if (window.innerWidth > 1024 || e.target.tagName === 'INPUT') return;
+            getEl('color-toggle').addEventListener('click', (e) => {
                 e.preventDefault();
-                const randomVal = Math.random() * 100; this.currentColorValue = randomVal;
-                getEl('color-slider').value = randomVal; this.updateThemeColor(randomVal);
-                this.triggerVisualPulse(0.2);
+                if (window.innerWidth < 768) this.expandTopControl('color-control');
+                getEl('color-slider').focus({ preventScroll:true });
             });
             const colorSlider = getEl('color-slider');
             colorSlider.addEventListener('input', (e) => {
                 this.currentColorValue = parseFloat(e.target.value);
                 this.updateThemeColor(this.currentColorValue);
             }, { passive: true });
+            colorSlider.addEventListener('change', () => this.rememberVisualRecipe());
             const colorStops = THEME_PALETTE.map(p => `rgb(${p.ar}, ${p.ag}, ${p.ab})`).join(', ');
             colorSlider.style.setProperty('--color-slider-gradient', `linear-gradient(to right, ${colorStops})`);
             const bindSlider = (id, key, dispId) => {
                 getEl(id).addEventListener('input', (e) => {
                     const v = parseFloat(e.target.value);
                     if(key.startsWith('viz.')) this.viz[key.split('.')[1]](v); else this[key] = v;
-                    if(dispId) getEl(dispId).innerText = (v % 1 === 0 ? v : Math.round(v*100)+'%');
+                    if(dispId) getEl(dispId).innerText = ['points-val','drift-val','color-drift-val'].includes(dispId) ? formatNumberDE(v) : Math.round(v*100)+'%';
                 }, { passive: true });
             };
             bindSlider('randomness-slider', 'viz.setRandomness', 'chaos-val');
@@ -2404,7 +2628,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             bindSlider('color-drift-slider', 'colorDriftCycles', 'color-drift-val');
             const labDriftSpeed = getEl('lab-drift-speed');
             const labColorDrift = getEl('lab-color-drift');
-            const formatRhythm = value => `${Number(value).toFixed(value % 1 ? 1 : 0)}×`;
+            const formatRhythm = value => `${formatNumberDE(value)}×`;
             getEl('drift-slider').addEventListener('input', event => {
                 const value = Math.max(1, Math.round(parseFloat(event.target.value) * 2) / 2);
                 this.evolveCycles = value; labDriftSpeed.value = value;
@@ -2425,24 +2649,36 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             labColorDrift.addEventListener('input', () => {
                 const value = parseFloat(labColorDrift.value); this.colorDriftCycles = value;
                 getEl('lab-color-drift-val').value = formatRhythm(value);
-                getEl('color-drift-slider').value = value; getEl('color-drift-val').innerText = value;
+                getEl('color-drift-slider').value = value; getEl('color-drift-val').innerText = formatNumberDE(value);
             }, { passive:true });
             this.padElement = getEl('xy-pad');
             this.padElement.addEventListener('pointerdown', (e) => {
-                if(e.target.tagName === 'SELECT') return;
-                e.preventDefault(); this.padElement.setPointerCapture(e.pointerId); this.draggingXY = true;
+                if(e.target.closest('select') || e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
+                this.xyPointerId = e.pointerId;
+                e.preventDefault(); try { this.padElement.setPointerCapture(e.pointerId); } catch (error) {} this.draggingXY = true;
                 this.driftWasActiveBeforeDrag = this.evolveActive; if (this.evolveActive) this.toggleDrift(false);
                 this.updateXYFromEvent(e);
             });
-            this.padElement.addEventListener('pointermove', (e) => { if (this.draggingXY) { e.preventDefault(); this.updateXYFromEvent(e); } });
-            const endDrag = () => { if (!this.draggingXY) return; this.draggingXY = false; if (this.driftWasActiveBeforeDrag) { this.toggleDrift(true); this.driftWasActiveBeforeDrag = false; } };
+            this.padElement.addEventListener('pointermove', (e) => { if (this.draggingXY && e.pointerId === this.xyPointerId) { e.preventDefault(); this.updateXYFromEvent(e); } });
+            const endDrag = e => { if (!this.draggingXY || e.pointerId !== this.xyPointerId) return; this.draggingXY = false; this.xyPointerId = null; if (this.driftWasActiveBeforeDrag) { this.toggleDrift(true); this.driftWasActiveBeforeDrag = false; } this.rememberVisualRecipe(); };
             this.padElement.addEventListener('pointerup', endDrag); this.padElement.addEventListener('pointercancel', endDrag);
+            this.padElement.addEventListener('lostpointercapture', endDrag);
+            this.padElement.addEventListener('keydown', event => {
+                if (event.target !== this.padElement || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
+                event.preventDefault();
+                if (this.evolveActive) this.toggleDrift(false);
+                const step = event.shiftKey ? 0.1 : 0.01;
+                this.updateXY(this.currentX + (event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0),
+                    this.currentY + (event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0));
+            });
+            this.padElement.addEventListener('keyup', event => { if (event.key.startsWith('Arrow')) this.rememberVisualRecipe(); });
             const tapBtn = getEl('tap-float');
-            tapBtn.addEventListener('pointerdown', (e) => {
+            tapBtn.addEventListener('click', (e) => {
+                if (COMPOSED_TRACKS[getEl('soundSelect').value]) return;
                 if (e.button !== undefined && e.button !== 0) return;
                 e.preventDefault();
                 if (this.isTapperActive) { this.resetTapperAndLoadDefault(); return; }
-                this.triggerVisualPulse(1.0); const now = Date.now();
+                this.triggerVisualPulse(1.0); const now = performance.now();
                 if (this.tapperTimeout) clearTimeout(this.tapperTimeout);
                 if (this.tapTimes.length > 0 && now - this.tapTimes[this.tapTimes.length - 1] > 2000) this._resetTapperState();
                 this.tapTimes.push(now); if (this.tapTimes.length > 5) this.tapTimes.shift();
@@ -2459,7 +2695,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                             this.musicalLoopOptions.forEach(opt => {
                                 const takte = opt.multiplier === 1 ? 'Takt' : 'Takte';
                                 const chip = document.createElement('button'); chip.className = 'chip';
-                                chip.innerText = `${opt.multiplier} ${takte} (${opt.duration.toFixed(1)}s)`;
+                                chip.innerText = `${opt.multiplier} ${takte} (${formatNumberDE(opt.duration)} s)`;
                                 chip.onclick = () => this.setMusicalLoop(opt.multiplier, opt.duration, chip);
                                 selector.appendChild(chip);
                             });
@@ -2493,7 +2729,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                         this.setRotationControl(value);
                     } else {
                         this.visualRecipe[key] = value;
-                        getEl(id + '-val').value = Math.round(value * 100);
+                        getEl(id + '-val').value = Math.round(value * 100) + '%';
                         this.infiniteViz.setRecipe(this.visualRecipe);
                         if (key === 'colorVariance') this.viz.setColorVariance(this.visualRecipe.colorVariance);
                         this.updateLabMix(this.currentX, this.currentY);
@@ -2504,9 +2740,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             this.buildFamilySelector();
             window.addEventListener('visual-lab-fallback', (event) => {
-                getEl('three-unavailable').style.display = 'block';
-                getEl('three-unavailable').innerText = event.detail || 'Visual Lab nicht verfügbar. Classic bleibt aktiv.';
                 this.setVisualEngine('canvas');
+                getEl('three-unavailable').style.display = 'block';
+                getEl('three-unavailable').innerText = event.detail || 'Visual Lab nicht verfügbar. Die klassische Darstellung bleibt aktiv.';
             });
             window.addEventListener('visual-lab-quality', (event) => {
                 const detail = event.detail || {};
@@ -2524,13 +2760,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if (rect.width <= 0) return;
                 const min = Number(slider.min || 0), max = Number(slider.max || 100);
                 const step = slider.step === 'any' ? 0 : Math.max(Number(slider.step || 1), Number.EPSILON);
-                let ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+                // Both CSS thumb variants are 20px wide. Match the native thumb
+                // center so grabbing it does not jump to a different value.
+                const halfThumb = Math.min(10, rect.width / 2);
+                let ratio = Math.max(0, Math.min(1, (event.clientX - rect.left - halfThumb) / Math.max(1, rect.width - halfThumb * 2)));
                 if (getComputedStyle(slider).direction === 'rtl') ratio = 1 - ratio;
                 let value = min + ratio * (max - min);
                 if (step) value = min + Math.round((value - min) / step) * step;
                 value = Math.max(min, Math.min(max, value));
                 const decimals = step && String(step).includes('.') ? String(step).split('.')[1].length : 0;
-                const next = decimals ? value.toFixed(decimals) : String(Math.round(value));
+                const next = !step ? String(value) : decimals ? value.toFixed(decimals) : String(Math.round(value));
                 if (slider.value !== next) {
                     slider.value = next;
                     slider.dispatchEvent(new Event('input', { bubbles:true }));
@@ -2539,7 +2778,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.querySelectorAll('input[type="range"]').forEach(slider => {
                 let activePointer = null;
                 slider.addEventListener('pointerdown', event => {
-                    if (event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
+                    if (slider.disabled || event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
                     activePointer = event.pointerId;
                     try { slider.setPointerCapture(activePointer); } catch (error) {}
                     try { slider.focus({ preventScroll:true }); } catch (error) { slider.focus(); }
@@ -2551,14 +2790,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 }, { passive:false });
                 const finish = event => {
                     if (activePointer === null || (event && event.pointerId !== activePointer)) return;
-                    try { slider.releasePointerCapture(activePointer); } catch (error) {}
+                    const releasedPointer = activePointer;
                     activePointer = null;
+                    try { slider.releasePointerCapture(releasedPointer); } catch (error) {}
                     slider.dispatchEvent(new Event('change', { bubbles:true }));
                     if (event) event.preventDefault();
                 };
                 slider.addEventListener('pointerup', finish, { passive:false });
                 slider.addEventListener('pointercancel', finish, { passive:false });
-                slider.addEventListener('lostpointercapture', () => { activePointer = null; });
+                slider.addEventListener('lostpointercapture', finish);
             });
         }
 
@@ -2566,7 +2806,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const clean = Math.abs(Number(value) || 0) < 0.025 ? 0 : Math.max(-1, Math.min(1, Number(value) || 0));
             if (!clean) return 'Still';
             const amount = Math.round(Math.abs(clean) * 100);
-            return clean < 0 ? `← ${amount}` : `${amount} →`;
+            return clean < 0 ? `← ${amount}%` : `${amount}% →`;
         }
         setRotationControl(value) {
             if (!this.visualRecipe) return 0;
@@ -2642,11 +2882,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         resetVisualOrientation() {
             if (this.infiniteViz) this.infiniteViz.resetManualRotation();
+            if (this.infiniteViz) this.infiniteViz.autoYaw = 0;
             this.viz.resetManualRotation();
             this.triggerVisualPulse(0.25);
+            this.rememberVisualRecipe();
         }
 
         setVisualMode(mode, el) {
+            this.rememberVisualRecipe();
             if (el) {
                 document.querySelectorAll('#viz-mode-chips .chip').forEach(c => c.classList.remove('active'));
                 el.classList.add('active');
@@ -2663,12 +2906,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.updateDropdownOptions();
             // Deactivate drift since we're in single-mode now
             if (this.evolveActive) this.toggleDrift(false);
+            this.rememberVisualRecipe();
         }
 
+        changeVisualEngine(engine) {
+            this.rememberVisualRecipe(); this.setVisualEngine(engine); this.rememberVisualRecipe();
+        }
         setVisualEngine(engine) {
             const wantsThree = engine === 'three';
             const labReady = wantsThree && this.infiniteViz && this.infiniteViz.available;
-            this.visualEngine = labReady ? 'three' : 'canvas';
+            const nextEngine = labReady ? 'three' : 'canvas';
+            if (this.engineInitialized && this.visualEngine === nextEngine) {
+                this.updateDropdownOptions();
+                if (nextEngine === 'three') this.updateLabMix(this.currentX, this.currentY);
+                document.getElementById('three-unavailable').style.display = wantsThree && !labReady ? 'block' : 'none';
+                return;
+            }
+            this.engineInitialized = true; this.visualEngine = nextEngine;
+            this.lastClassicRecipeKey = '';
+            document.getElementById('classic-controls').open = nextEngine === 'canvas';
             document.body.classList.toggle('three-active', this.visualEngine === 'three');
             document.getElementById('engine-three').classList.toggle('active', this.visualEngine === 'three');
             document.getElementById('engine-canvas').classList.toggle('active', this.visualEngine === 'canvas');
@@ -2725,7 +2981,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const slider = document.getElementById('lab-' + key);
                 const output = document.getElementById('lab-' + key + '-val');
                 if (slider) slider.value = this.visualRecipe[key];
-                if (output) output.value = key === 'rotation' ? this.formatRotationValue(this.visualRecipe[key]) : Math.round(this.visualRecipe[key] * 100);
+                if (output) output.value = key === 'rotation' ? this.formatRotationValue(this.visualRecipe[key]) : Math.round(this.visualRecipe[key] * 100) + '%';
             });
             document.getElementById('seed-display').value = this.visualRecipe.seed.toString(16).toUpperCase().padStart(8, '0');
             this.infiniteViz.setRecipe(this.visualRecipe);
@@ -2789,19 +3045,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             return next;
         }
         selectVisualFamily(family, remember = true) {
+            if (remember) this.rememberVisualRecipe();
             family = Math.max(0, Math.min(VISUAL_FAMILIES.length - 1, Math.round(Number(family) || 0)));
             this.selectedVisualOption = family;
             const seed = this.nextVisualSeed();
             const next = this.beautifulVisualRecipe(seed, family, true);
-            this.applyVisualRecipe(next, remember);
+            this.applyVisualRecipe(next, false);
             this.setVisualEngine('three');
             this.labPadCorners.tl = family;
             this.updateDropdownOptions();
             this.updateXY(0, 0);
             this.triggerVisualPulse(0.65);
+            if (remember) this.rememberVisualRecipe();
         }
         loadPureSet(family, element) {
             const preset = PURE_VISUAL_SETS[family]; if (!preset) return;
+            this.rememberVisualRecipe();
             const recipe = Object.assign({
                 family, motion:0.18, light:0.62, complexity:0.45, atmosphere:0.28,
                 rotation:(family % 2 ? -1 : 1) * (0.045 + (family % 3) * 0.015), response:0.6, colorVariance:0.35, chaos:0.18, symmetry:0.68, warp:0.2, density:0.52, scale:0.52
@@ -2811,11 +3070,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.selectedVisualOption = family;
             if (this.evolveActive) this.toggleDrift(false);
             this.currentColorValue = color; document.getElementById('color-slider').value = color; this.updateThemeColor(color);
-            this.applyVisualRecipe(recipe, true);
+            this.applyVisualRecipe(recipe, false);
             this.setVisualEngine('three'); this.updateXY(0.5,0.5); this.updateDropdownOptions(); this.resetVisualOrientation();
             document.querySelectorAll('#pure-set-grid .chip').forEach(button => button.classList.remove('active'));
             if (element) element.classList.add('active');
             this.triggerVisualPulse(0.35);
+            this.rememberVisualRecipe();
         }
         randomizeLabCorners(random, primary) {
             primary = Math.max(0, Math.min(VISUAL_FAMILIES.length - 1, Math.round(Number(primary) || 0)));
@@ -2825,24 +3085,63 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.updateDropdownOptions();
         }
         rememberVisualRecipe() {
-            const snapshot = Object.assign({}, this.visualRecipe);
+            if (this.restoringHistory || !this.visualRecipe) return;
+            if (this.pendingXYFrame) {
+                cancelAnimationFrame(this.pendingXYFrame); this.pendingXYFrame = 0;
+                this.applyXYMix(this.currentX, this.currentY);
+            }
+            const snapshot = {
+                recipe:Object.assign({}, this.visualRecipe), color:this.currentColorValue,
+                corners:Object.assign({}, this.labPadCorners), classicCorners:Object.assign({}, this.padCorners),
+                x:this.currentX, y:this.currentY, engine:this.visualEngine,
+                view:{ yaw:this.infiniteViz.manualYaw, pitch:this.infiniteViz.manualPitch, autoYaw:this.infiniteViz.autoYaw,
+                    classicYaw:this.viz.manualYaw, classicPitch:this.viz.manualPitch },
+                classic:['randomness-slider','intensity-slider','overdrive-slider','points-slider'].map(id => Number(document.getElementById(id).value))
+            };
             const current = this.visualHistoryStack[this.visualHistoryIndex];
             if (current && JSON.stringify(current) === JSON.stringify(snapshot)) return;
             this.visualHistoryStack = this.visualHistoryStack.slice(0, this.visualHistoryIndex + 1);
             this.visualHistoryStack.push(snapshot);
             if (this.visualHistoryStack.length > 40) this.visualHistoryStack.shift();
             this.visualHistoryIndex = this.visualHistoryStack.length - 1;
+            this.updateHistoryButtons();
+        }
+        updateHistoryButtons() {
+            document.getElementById('history-back').disabled = this.visualHistoryIndex <= 0;
+            document.getElementById('history-forward').disabled = this.visualHistoryIndex >= this.visualHistoryStack.length - 1;
         }
         visualHistory(direction) {
             const next = Math.max(0, Math.min(this.visualHistoryStack.length - 1, this.visualHistoryIndex + direction));
             if (next === this.visualHistoryIndex || !this.visualHistoryStack[next]) return;
-            this.visualHistoryIndex = next; this.applyVisualRecipe(this.visualHistoryStack[next], false); this.triggerVisualPulse(0.35);
+            this.restoringHistory = true;
+            try {
+                const snapshot = this.visualHistoryStack[next];
+                this.visualHistoryIndex = next;
+                this.toggleDrift(false);
+                if (this.colorDriftActive) this.toggleColorDrift();
+                this.labPadCorners = Object.assign({}, snapshot.corners); this.padCorners = Object.assign({}, snapshot.classicCorners);
+                this.currentX = snapshot.x; this.currentY = snapshot.y; this.currentColorValue = snapshot.color;
+                document.getElementById('color-slider').value = snapshot.color; this.updateThemeColor(snapshot.color);
+                this.applyVisualRecipe(snapshot.recipe, false); this.setVisualEngine(snapshot.engine);
+                this.infiniteViz.manualYaw = snapshot.view.yaw; this.infiniteViz.manualPitch = snapshot.view.pitch; this.infiniteViz.autoYaw = snapshot.view.autoYaw;
+                this.infiniteViz.manualVelocityYaw = 0; this.infiniteViz.manualVelocityPitch = 0;
+                this.viz.manualYaw = snapshot.view.classicYaw; this.viz.manualPitch = snapshot.view.classicPitch;
+                this.viz.manualVelocityYaw = 0; this.viz.manualVelocityPitch = 0;
+                if (snapshot.engine === 'canvas') {
+                    ['randomness-slider','intensity-slider','overdrive-slider','points-slider'].forEach((id,index) => document.getElementById(id).value = snapshot.classic[index]);
+                    this.syncUIState();
+                }
+                this.updateDropdownOptions(); this.updateXY(snapshot.x, snapshot.y); this.updateHistoryButtons();
+            } finally { this.restoringHistory = false; }
         }
         newVisualSeed() {
+            this.rememberVisualRecipe();
             const next = Object.assign({}, this.visualRecipe, { seed: this.nextVisualSeed() });
             this.applyVisualRecipe(next, true); this.triggerVisualPulse(0.55);
         }
         mutateVisual() {
+            if (!this.visualTargets.size) return;
+            this.rememberVisualRecipe();
             const seed = this.nextVisualSeed(); const random = new SeededRandom(seed);
             const next = this.beautifulVisualRecipe(seed, null, true);
             if (this.visualTargets.has('color')) {
@@ -2853,16 +3152,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.randomizeLabCorners(random, next.selectedFamily);
                 this.updateXY(0.18 + random.next()*0.64, 0.18 + random.next()*0.64);
             }
-            this.applyVisualRecipe(next, true); this.setVisualEngine('three'); this.triggerVisualPulse(0.9);
+            this.applyVisualRecipe(next, false); this.setVisualEngine('three'); this.triggerVisualPulse(0.9); this.rememberVisualRecipe();
         }
         randomizeVisualLab() {
+            this.rememberVisualRecipe();
             const seed = this.nextVisualSeed(); const random = new SeededRandom(seed);
             const next = this.beautifulVisualRecipe(seed, null, false);
             this.randomizeLabCorners(random, next.selectedFamily);
             const color = random.next() * 100; this.currentColorValue = color;
             document.getElementById('color-slider').value = color; this.updateThemeColor(color);
             this.updateXY(0.2 + random.next()*0.6, 0.2 + random.next()*0.6);
-            this.applyVisualRecipe(next, true); this.setVisualEngine('three'); this.triggerVisualPulse(1);
+            this.applyVisualRecipe(next, false); this.setVisualEngine('three'); this.triggerVisualPulse(1); this.rememberVisualRecipe();
         }
         toggleVisualTarget(key) {
             if (this.visualTargets.has(key)) this.visualTargets.delete(key); else this.visualTargets.add(key);
@@ -2877,10 +3177,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.getElementById('lab-family').innerText = mix.mix > 0.03 && mix.a !== mix.b ? `${family.name} × ${second.name}` : `${family.name} · ${mood}`;
             const stats = this.infiniteViz.getStats();
             document.getElementById('lab-performance').innerText = this.classicMixStrength > 0.98
-                ? 'Classic · Canvas Eco'
+                ? 'Klassisch · sparsam'
                 : (this.classicMixStrength > 0.002
                     ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · Hybrid`
-                    : (stats.points ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · V5 Auto` : 'V5 bereit'));
+                    : (stats.points ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · Automatisch` : 'V5 bereit'));
         }
         triggerVisualPulse(amount = 1) {
             this.viz.triggerPulse(amount); if (this.infiniteViz) this.infiniteViz.triggerPulse(amount);
@@ -2889,7 +3189,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.infiniteViz) this.infiniteViz.triggerBreathTurn(amount);
         }
         setVisualBreath(value, phase) {
-            this.viz.setBreathState(value, phase); if (this.infiniteViz) this.infiniteViz.setBreathState(value, phase);
+            this.viz.setBreathState(value, phase, this.sessionState === 'running');
+            if (this.infiniteViz) this.infiniteViz.setBreathState(value, phase, this.sessionState === 'running');
         }
 
         updateDropdownOptions() {
@@ -2916,14 +3217,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
         }
         updateCorner(corner, mode) {
+            this.rememberVisualRecipe();
             if (this.visualEngine === 'three') {
                 this.labPadCorners[corner] = Math.max(0, Math.min(VISUAL_FAMILIES.length - 1, Number(mode) || 0));
                 this.updateXY(this.currentX, this.currentY);
+                this.rememberVisualRecipe();
                 return;
             }
             this.padCorners[corner] = mode;
             this.updateXY(this.currentX, this.currentY);
             setTimeout(() => this.updateDropdownOptions(), 10);
+            this.rememberVisualRecipe();
         }
         syncClassicLabParameters(classicWeights = null, classicStrength = 0) {
             const r = this.visualRecipe;
@@ -3045,16 +3349,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.metronomeTimeout) clearTimeout(this.metronomeTimeout);
             if (this.msPerBeat <= 0) return;
 
-            let expectedNextBeat = Date.now() + this.msPerBeat;
+            let expectedNextBeat = performance.now() + this.msPerBeat;
 
             const nextBeat = () => {
                 this.triggerVisualPulse(0.33);
                 
                 // Berechne die nächste absolute Zielzeit
                 expectedNextBeat += this.msPerBeat;
+                if (expectedNextBeat <= performance.now()) expectedNextBeat = performance.now() + this.msPerBeat;
                 
                 // Berechne das verbleibende Delay (zieht Event-Loop Lags automatisch ab)
-                const delay = Math.max(0, expectedNextBeat - Date.now());
+                const delay = Math.max(0, expectedNextBeat - performance.now());
                 
                 this.metronomeTimeout = setTimeout(nextBeat, delay);
             };
@@ -3070,6 +3375,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.musicalLoopOptions = [];
         }
         resetTapperAndLoadDefault() {
+            if (COMPOSED_TRACKS[document.getElementById('soundSelect').value]) return;
             const selectedSound = document.getElementById('soundSelect').value;
             this._resetTapperState();
             this.loadPreset('p1', document.querySelector("#breath-presets button[onclick*='p1']"), false, true);
@@ -3083,6 +3389,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         cycleLayout() {
             this.layoutState = (this.layoutState + 1) % 6;
+            document.getElementById('pacer-container').inert = this.layoutState === 5;
             document.body.classList.remove('layout-edge', 'layout-top', 'layout-center', 'layout-bottom', 'layout-hidden');
             const btn = document.getElementById('layout-toggle-btn');
             if (this.layoutState === 0) { this.updateXY(this.currentX, this.currentY); btn.style.opacity = "0.7"; }
@@ -3096,6 +3403,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
         }
         updateXY(x, y) {
+            x = Math.max(0, Math.min(1, Number(x) || 0)); y = Math.max(0, Math.min(1, Number(y) || 0));
             this.currentX = x; this.currentY = y;
             document.getElementById('xy-cursor').style.left = (x * 100) + '%';
             document.getElementById('xy-cursor').style.top = (y * 100) + '%';
@@ -3139,6 +3447,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
         /* Full randomization is user-triggered; startup keeps the familiar single-mode behavior. */
         randomizeVisuals(full = true) {
+            this.rememberVisualRecipe();
             // Random color
             const r = Math.random() * 100;
             this.currentColorValue = r;
@@ -3182,12 +3491,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
 
             if (full && this.visualEngine === 'three') this.randomizeVisualLab();
+            this.rememberVisualRecipe();
 
             // Preserve the existing shuffle behavior, but keep audio and pacer synchronized in-session.
-            const audioPool = ['gentle', 'ambient', 'bowl-mp3'];
-            const randomAudio = audioPool[Math.floor(Math.random() * audioPool.length)];
-            document.getElementById('soundSelect').value = randomAudio;
-            if (this.isRunning) this.syncAudioAndPacer(randomAudio);
+            if (!COMPOSED_TRACKS[document.getElementById('soundSelect').value]) {
+                const audioPool = ['gentle', 'ambient', 'bowl-mp3'];
+                const randomAudio = audioPool[Math.floor(Math.random() * audioPool.length)];
+                document.getElementById('soundSelect').value = randomAudio;
+                this.updateRhythmLock();
+                if (['running','loading','synchronizing','resuming'].includes(this.sessionState)) this.syncAudioAndPacer(randomAudio);
+            }
         }
 
         toggleDrift(state) {
@@ -3226,6 +3539,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.getElementById('lab-color-drift-status').innerText = this.colorDriftActive ? "Ein" : "Aus";
         }
         loadPreset(k, el, syncAudio = true, preserveSound = false) {
+            if (syncAudio && COMPOSED_TRACKS[document.getElementById('soundSelect').value]) {
+                this.updateRhythmLock(); return;
+            }
             this._resetTapperState();
             const presets = { p1:[5.5,5.5], p2:[4,4], p3:[4,7,8], p4:[5,5,5,5], p5:[6,6], p6:[7,7], p7:[8,8], p8:[5,5] };
             const p = presets[k]; if(!p) return;
@@ -3234,25 +3550,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             else if (p.length === 3) { getEl('inTime').value = p[0]; getEl('holdFullTime').value = p[1]; getEl('outTime').value = p[2]; getEl('holdEmptyTime').value = 0; }
             else if (p.length === 2) { getEl('inTime').value = p[0]; getEl('holdFullTime').value = 0; getEl('outTime').value = p[1]; getEl('holdEmptyTime').value = 0; }
             const snd = document.getElementById('soundSelect');
-            if (!preserveSound) {
-                if (k === 'p8') {
-                    if (!snd.value.includes('yrrpheus_coherence.mp3') && snd.value !== 'audio/yrrpheus_coherence.mp3') {
-                        snd.value = "audio/yrrpheus_coherence.mp3";
-                    }
-                } else {
-                    if (k === 'p1' && (snd.value.includes('yrrpheus_coherence 5.5') || snd.value.includes('5_5'))) {
-                        // Behalte den manuell gewählten 5.5 Track
-                    } else {
-                        snd.value = "bowl-mp3";
-                    }
-                }
-            }
+            // Rhythm presets do not silently select or replace a piece of music.
             if (this.isRunning && syncAudio) this.syncAudioAndPacer(snd.value);
             document.querySelectorAll('#breath-presets .chip').forEach(c => c.classList.remove('active'));
             if(el) { el.classList.add('active'); this.currentPreset = el.innerText; }
             this.updateInfoPanel();
         }
         setMusicalLoop(multiplier, duration, el) {
+            if (COMPOSED_TRACKS[document.getElementById('soundSelect').value]) return;
             const getEl = id => document.getElementById(id);
             const phaseDuration = parseFloat((duration / 2).toFixed(1));
             getEl('inTime').value = phaseDuration; getEl('outTime').value = phaseDuration;
@@ -3262,9 +3567,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.querySelectorAll('#breath-presets .chip').forEach(c => c.classList.remove('active'));
             this.updateInfoPanel();
             if (this.isRunning) {
-                if (this.abortCtrl) this.abortCtrl.abort();
-                this.abortCtrl = createAbortController();
-                setTimeout(() => this.loop(this.abortCtrl.signal), 0);
+                this.syncAudioAndPacer(getEl('soundSelect').value);
             }
         }
         toggleQuality() {
@@ -3275,17 +3578,118 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.getElementById('hd-toggle-btn').classList.toggle('active', isHigh);
             document.getElementById('hd-status').innerText = isHigh ? "Ein" : "Aus";
         }
-        toggleUI() { document.getElementById('ui-container').classList.toggle('hidden'); document.body.classList.toggle('ui-hidden'); }
-        toggleMixer() { document.getElementById('xy-pad-container').style.display = document.getElementById('xy-pad-container').style.display === 'flex' ? 'none' : 'flex'; }
+        setUIHidden(hidden) {
+            const menu = document.getElementById('ui-container');
+            if (hidden && menu.contains(document.activeElement)) document.activeElement.blur();
+            const modalOpen = ['info-overlay','summary-modal'].some(id => document.getElementById(id).classList.contains('visible'));
+            menu.classList.toggle('hidden', hidden); menu.inert = hidden || modalOpen; menu.setAttribute('aria-hidden', String(hidden));
+            document.body.classList.toggle('ui-hidden', hidden);
+            const restore = document.getElementById('restore-ui-btn');
+            restore.tabIndex = hidden ? 0 : -1;
+            restore.setAttribute('aria-hidden', String(!hidden));
+            restore.setAttribute('aria-expanded', String(!hidden));
+        }
+        toggleUI() { this.setUIHidden(!document.getElementById('ui-container').classList.contains('hidden')); }
+        toggleMixer() {
+            const panel = document.getElementById('xy-pad-container');
+            const visible = panel.style.display !== 'flex';
+            panel.style.display = visible ? 'flex' : 'none';
+            ['mixer-toggle','desktop-viz-toggle'].forEach(id => {
+                const button = document.getElementById(id); button.classList.toggle('active', visible); button.setAttribute('aria-expanded', String(visible));
+            });
+            if (!visible && panel.contains(document.activeElement)) {
+                const opener = document.getElementById('desktop-viz-toggle').getClientRects().length ? document.getElementById('desktop-viz-toggle') : document.getElementById('mixer-toggle');
+                if (!opener.closest('[inert]')) opener.focus({preventScroll:true});
+            }
+        }
         toggleXYPad() {
             const padWin = document.getElementById('xy-pad-window');
             padWin.style.display = padWin.style.display === 'flex' ? 'none' : 'flex';
+            const visible = padWin.style.display === 'flex';
+            const button = document.getElementById('xy-pad-toggle-btn'); button.classList.toggle('active', visible); button.setAttribute('aria-expanded', String(visible));
+            if (!visible && padWin.contains(document.activeElement)) button.focus({preventScroll:true});
         }
-        toggleInfo() { document.getElementById('info-overlay').classList.toggle('visible'); }
-        closeSummary() { document.getElementById('summary-modal').classList.remove('visible'); }
+        expandTopControl(id) {
+            ['color-control','volume-control'].forEach(name => {
+                const open = name === id && !document.getElementById(name).classList.contains('expanded');
+                document.getElementById(name).classList.toggle('expanded', open);
+                document.getElementById(name === 'color-control' ? 'color-toggle' : 'volume-toggle').setAttribute('aria-expanded', String(open));
+            });
+        }
+        setDialog(id, visible) {
+            const dialog = document.getElementById(id);
+            if (dialog.classList.contains('visible') === visible) return;
+            if (visible) ['info-overlay','summary-modal'].filter(name => name !== id).forEach(name => this.setDialog(name, false));
+            if (visible) this.dialogFocus.set(id, document.activeElement);
+            dialog.classList.toggle('visible', visible); dialog.inert = !visible; dialog.setAttribute('aria-hidden', String(!visible));
+            const top = ['info-overlay','summary-modal'].find(name => document.getElementById(name).classList.contains('visible'));
+            Array.from(document.body.children).filter(element => !['SCRIPT','STYLE'].includes(element.tagName)).forEach(element => {
+                if (top) element.inert = element.id !== top;
+                else element.inert = (element.id === 'ui-container' && element.classList.contains('hidden')) || ['info-overlay','summary-modal'].includes(element.id);
+            });
+            if (visible) {
+                const target = dialog.querySelector('button, [tabindex="0"]'); if (target) target.focus({preventScroll:true});
+            } else {
+                const previous = this.dialogFocus.get(id);
+                if (previous && previous.isConnected && !previous.closest('[inert]')) previous.focus({preventScroll:true});
+                this.dialogFocus.delete(id);
+            }
+        }
+        handleDialogKey(event) {
+            const modal = ['info-overlay','summary-modal'].map(id => document.getElementById(id)).find(element => element.classList.contains('visible'));
+            if (event.key === 'Escape') {
+                if (modal) this.setDialog(modal.id, false);
+                else if (document.getElementById('xy-pad-window').style.display === 'flex') this.toggleXYPad();
+                else if (document.getElementById('xy-pad-container').style.display === 'flex') this.toggleMixer();
+                else return false;
+                event.preventDefault(); return true;
+            }
+            if (!modal) return false;
+            if (event.key === 'Tab') {
+                const items = Array.from(modal.querySelectorAll('button, input, select, a[href], [tabindex="0"]')).filter(item => !item.disabled && item.getClientRects().length);
+                const index = items.indexOf(document.activeElement);
+                if (items.length && ((event.shiftKey && index <= 0) || (!event.shiftKey && index === items.length - 1))) {
+                    event.preventDefault(); items[event.shiftKey ? items.length - 1 : 0].focus();
+                }
+            }
+            return true;
+        }
+        setupAccessibleControls() {
+            const labels = { 'vol-slider':'Lautstärke', 'color-slider':'Farbschema', 'inTime':'Einatmen in Sekunden', 'outTime':'Ausatmen in Sekunden',
+                'holdFullTime':'Halten nach dem Einatmen in Sekunden', 'holdEmptyTime':'Pause nach dem Ausatmen in Sekunden', 'soundSelect':'Klang oder Musik auswählen',
+                'audioFileInput':'Eigene Audiodatei auswählen', 'drift-slider':'Mischbewegung in Atemzyklen', 'color-drift-slider':'Farbdrift in Atemzyklen' };
+            document.querySelectorAll('input[id], select[id]').forEach(control => {
+                const label = control.previousElementSibling && control.previousElementSibling.tagName === 'LABEL' ? control.previousElementSibling : control.parentElement.querySelector('label');
+                if (label && control.id) label.setAttribute('for', control.id);
+                if (control.closest('.lab-slider') && label && label.querySelector('span')) control.setAttribute('aria-label', label.querySelector('span').textContent);
+                if (labels[control.id]) control.setAttribute('aria-label', labels[control.id]);
+            });
+            const corners = {tl:'oben links',tr:'oben rechts',bl:'unten links',br:'unten rechts'};
+            Object.entries(corners).forEach(([key, label]) => document.querySelector('.xy-' + key).setAttribute('aria-label', 'Form ' + label));
+            document.querySelectorAll('.float-btn[title], .seed-console button[title]').forEach(button => button.setAttribute('aria-label', button.title));
+            document.querySelectorAll('button').forEach(button => {
+                button.type = 'button';
+                if (button.classList.contains('chip') || button.classList.contains('family-chip') || button.closest('.engine-switch')) button.setAttribute('aria-pressed', String(button.classList.contains('active')));
+            });
+            this.controlStateObserver = new MutationObserver(records => records.forEach(({target}) => {
+                if (target.matches('button.chip, button.family-chip, .engine-switch button')) target.setAttribute('aria-pressed', String(target.classList.contains('active')));
+            }));
+            this.controlStateObserver.observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
+            ['info-overlay','summary-modal'].forEach(id => { document.getElementById(id).inert = true; });
+            document.addEventListener('pointerdown', event => {
+                if (!event.target.closest('.top-ctrl')) {
+                    ['color-control','volume-control'].forEach(id => document.getElementById(id).classList.remove('expanded'));
+                    ['color-toggle','volume-toggle'].forEach(id => document.getElementById(id).setAttribute('aria-expanded', 'false'));
+                }
+            });
+            this.setUIHidden(false);
+            document.getElementById('volume-toggle').setAttribute('aria-pressed', String(this.audio.volume <= 0.01));
+        }
+        toggleInfo() { this.setDialog('info-overlay', !document.getElementById('info-overlay').classList.contains('visible')); }
+        closeSummary() { this.setDialog('summary-modal', false); }
         shuffleSession() { this.randomizeVisuals(); }
         setDuration(m, el) {
-            this.sessionDuration = parseInt(m) || 0;
+            this.sessionDuration = Math.max(0, parseInt(m) || 0);
             document.querySelectorAll('#duration-scroll .chip').forEach(c => c.classList.remove('active'));
             const customInput = document.querySelector('#duration-scroll input[type=number]');
             if (el) { el.classList.add('active'); if (customInput) customInput.value = ''; }
@@ -3301,117 +3705,256 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         updateInfoPanel() {
             const val = id => parseFloat(document.getElementById(id).value) || 0;
             const i=val('inTime'), hf=val('holdFullTime'), o=val('outTime'), he=val('holdEmptyTime');
-            const formatNum = n => (n % 1 === 0) ? n : n.toFixed(1);
+            const formatNum = n => formatNumberDE(n);
             const col = (n,l) => `<div class="pd-col"><span class="pd-num">${formatNum(n)}</span><span class="pd-meta">${l}</span></div>`;
             let h = col(i,'ein');
             if(hf>0) h += '<span class="pd-sep">:</span>' + col(hf,'halt');
             h += '<span class="pd-sep">:</span>' + col(o,'aus');
             if(he>0) h += '<span class="pd-sep">:</span>' + col(he,'pause');
             const displayEl = document.getElementById('preset-display');
-            displayEl.innerHTML = h; displayEl.classList.add('visible');
+            displayEl.innerHTML = h;
+            const pattern = [i,hf,o,he];
+            const presets = {p1:[5.5,0,5.5,0],p2:[4,0,4,0],p3:[4,7,8,0],p4:[5,5,5,5],p5:[6,0,6,0],p6:[7,0,7,0],p7:[8,0,8,0],p8:[5,0,5,0]};
+            document.querySelectorAll('#breath-presets button').forEach(button => {
+                const match = (button.getAttribute('onclick') || '').match(/'([^']+)'/);
+                const active = !!(match && presets[match[1]] && presets[match[1]].every((value,index) => value === pattern[index]));
+                button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
+            });
+        }
+        getRhythm() {
+            const track = COMPOSED_TRACKS[document.getElementById('soundSelect').value];
+            if (track) return [track.inhale, 0, track.exhale, 0];
+            return ['inTime','holdFullTime','outTime','holdEmptyTime'].map((id, index) => {
+                const input = document.getElementById(id);
+                const parsed = Number(input.value);
+                return Math.max(index % 2 === 0 ? 2 : 0, Number.isFinite(parsed) ? parsed : 0);
+            });
+        }
+        updateRhythmLock() {
+            const track = COMPOSED_TRACKS[document.getElementById('soundSelect').value];
+            const locked = !!track;
+            if (track) {
+                document.getElementById('inTime').value = track.inhale;
+                document.getElementById('outTime').value = track.exhale;
+                document.getElementById('holdFullTime').value = 0;
+                document.getElementById('holdEmptyTime').value = 0;
+                this._resetTapperState();
+            }
+            document.querySelectorAll('#timing-grid input, #breath-presets button, #bpm-selector button').forEach(control => {
+                control.disabled = locked;
+                if (locked) control.setAttribute('aria-describedby', 'track-timing-note');
+                else control.removeAttribute('aria-describedby');
+            });
+            const tap = document.getElementById('tap-float');
+            tap.disabled = locked;
+            tap.title = locked ? 'Dieser Musiktrack hat einen festen Atemrhythmus.' : 'Eigenen Rhythmus tippen';
+            const note = document.getElementById('track-timing-note');
+            note.hidden = !locked;
+            note.textContent = track ? 'Mit der Musik verbunden: ' + formatNumberDE(track.inhale) + ' Sekunden ein, ' +
+                formatNumberDE(track.exhale) + ' Sekunden aus. Für einen anderen Rhythmus wähle einen anderen Klang.' : '';
+            this.updateInfoPanel();
+        }
+        showSessionNotice(message = '', canResume = false) {
+            const notice = document.getElementById('session-notice');
+            document.getElementById('session-notice-text').textContent = message;
+            document.getElementById('resume-session-btn').hidden = !canResume;
+            notice.hidden = !message;
+        }
+        sessionElapsed() {
+            return this.elapsedBeforeTransport + (this.audio.transport ? Math.max(0, this.audio.position(false)) : 0);
+        }
+        updateSessionControls() {
+            const pending = ['loading','synchronizing','resuming'].includes(this.sessionState);
+            const paused = this.sessionState === 'paused';
+            const active = this.sessionState !== 'idle';
+            const button = document.getElementById('startBtn');
+            button.textContent = pending ? 'Abbrechen' : paused ? 'Fortsetzen' : active ? 'Beenden' : 'Beginnen';
+            button.classList.toggle('stop-mode', active);
+            button.setAttribute('aria-busy', String(pending));
+            document.body.classList.toggle('app-running', active);
+            document.getElementById('stop-float').style.display = active ? 'flex' : 'none';
+            document.getElementById('session-timer').classList.toggle('visible', active);
+            document.getElementById('preset-display').classList.toggle('visible', active);
+            document.getElementById('tap-float').classList.toggle('visible', this.sessionState === 'running');
+            document.getElementById('tap-float').tabIndex = this.sessionState === 'running' ? 0 : -1;
+            document.getElementById('tap-float').setAttribute('aria-hidden', String(this.sessionState !== 'running'));
+            document.getElementById('instruction').disabled = active;
+        }
+        async openAudioSession(type, fresh = false) {
+            const previousElapsed = fresh ? 0 : this.sessionElapsed();
+            const token = ++this.audioSyncToken;
+            this._stopPrecisionTimer();
+            this.audio.stop();
+            this.elapsedBeforeTransport = previousElapsed;
+            this.audioRhythmSignature = JSON.stringify(this.getRhythm());
+            this.sessionState = fresh ? 'loading' : 'synchronizing';
+            this.isStarting = true; this.isRunning = false;
+            this.updateSessionControls();
+            this.showSessionNotice(fresh ? 'Audio wird vorbereitet …' : 'Musik und Atemführung werden gemeinsam neu gestartet …');
+            if (fresh) {
+                this.sessionId = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + token;
+                this.startTime = Date.now();
+                this.closeSummary();
+            }
+            try {
+                await this.audio.play(type);
+                if (token !== this.audioSyncToken) return;
+                this.sessionState = 'running'; this.isStarting = false; this.isRunning = true;
+                this.updateSessionControls(); this.setUIHidden(true);
+                this.showSessionNotice(); this.beginPacing();
+                this.acquireWakeLock();
+                if (document.hidden) this.pauseSession('Die App ist im Hintergrund.');
+            } catch (error) {
+                if (token !== this.audioSyncToken) return;
+                this.stop('Audio konnte nicht gestartet werden. Bitte wähle einen Klang und starte erneut.');
+                if (error.name !== 'AbortError') console.warn('Audio start failed:', error);
+            }
         }
         async syncAudioAndPacer(type) {
-            if (!this.isRunning) return;
-            const syncToken = ++this.audioSyncToken;
-            if (this.abortCtrl) this.abortCtrl.abort();
-            this._stopPrecisionTimer();
-            const instruction = document.getElementById('instruction');
-            instruction.innerText = 'Synchronisiere…';
-            this.setVisualBreath(0.5, 'hold-empty');
+            if (this.sessionState === 'idle') return;
+            return this.openAudioSession(type, false);
+        }
+        toggle() {
+            if (this.sessionState === 'paused') return this.resumeSession();
+            if (this.sessionState !== 'idle') return this.stop();
+            return this.start();
+        }
+        start() {
+            if (this.sessionState !== 'idle') return;
+            this.updateRhythmLock();
+            return this.openAudioSession(document.getElementById('soundSelect').value, true);
+        }
+        acquireWakeLock() {
+            if (!navigator.wakeLock || document.hidden || this.wakelock) return;
+            const token = this.audioSyncToken;
+            navigator.wakeLock.request('screen').then(lock => {
+                if (this.sessionState !== 'running' || token !== this.audioSyncToken) { lock.release().catch(() => {}); return; }
+                this.wakelock = lock;
+                lock.addEventListener('release', () => { if (this.wakelock === lock) this.wakelock = null; });
+            }).catch(() => {});
+        }
+        releaseWakeLock() {
+            if (this.wakelock) { this.wakelock.release().catch(() => {}); this.wakelock = null; }
+        }
+        pauseSession(reason = 'Die Sitzung wurde unterbrochen.') {
+            if (this.sessionState !== 'running') return;
+            this.audio.pause(); this._stopPrecisionTimer(); this.releaseWakeLock();
+            const beat = this.msPerBeat; this.stopMetronome(); this.msPerBeat = beat;
+            this.sessionState = 'paused'; this.isRunning = false; this.isStarting = false;
+            this.updateSessionControls();
+            document.getElementById('instruction').textContent = 'Pausiert';
+            this.showSessionNotice(reason + ' Musik und Atemführung sind pausiert.', true);
+        }
+        async resumeSession() {
+            if (this.sessionState !== 'paused' || document.hidden) return;
+            const selected = document.getElementById('soundSelect').value;
+            if (selected !== this.audio.currentType || this.audioRhythmSignature !== JSON.stringify(this.getRhythm())) return this.openAudioSession(selected, false);
+            const token = ++this.audioSyncToken;
+            this.sessionState = 'resuming'; this.isStarting = true;
+            this.updateSessionControls(); this.showSessionNotice('Sitzung wird fortgesetzt …');
             try {
-                const audioStart = await this.audio.play(type);
-                if (!this.isRunning || syncToken !== this.audioSyncToken) return;
-                this.abortCtrl = createAbortController();
-                this.loop(this.abortCtrl.signal, audioStart);
+                await this.audio.resume();
+                if (token !== this.audioSyncToken) return;
+                this.sessionState = 'running'; this.isStarting = false; this.isRunning = true;
+                this.updateSessionControls(); this.showSessionNotice(); this.beginPacing(true); this.acquireWakeLock();
+                if (this.msPerBeat > 0) this.startMetronome();
+                if (document.hidden) this.pauseSession('Die App ist im Hintergrund.');
             } catch (error) {
-                if (syncToken !== this.audioSyncToken) return;
-                console.error('Audio resync failed:', error);
-                this.stop();
-                instruction.innerText = 'Audio nicht verfügbar – erneut starten';
+                if (token !== this.audioSyncToken) return;
+                this.sessionState = 'paused'; this.isStarting = false;
+                this.audio.pause(); this.updateSessionControls();
+                this.showSessionNotice('Audio kann gerade nicht fortgesetzt werden. Erneut versuchen oder einen anderen Klang wählen.', true);
             }
         }
-        async toggle() {
-            if (this.isStarting) return;
-            this.isRunning ? this.stop() : this.start();
-        }
-        async start() {
-            if (this.isRunning || this.isStarting) return;
-            this.isStarting = true;
-            this.viz.resize();
-            const btn = document.getElementById('startBtn'); btn.innerText = "Laden...";
-            try {
-                const audioStart = await this.audio.play(document.getElementById('soundSelect').value);
-                this.isRunning = true; this.startTime = Date.now();
-                this.audioSyncToken++;
-                document.getElementById('ui-container').classList.add('hidden'); document.body.classList.add('ui-hidden', 'app-running');
-                document.getElementById('summary-modal').classList.remove('visible');
-                btn.innerText = "Beenden"; btn.classList.add('stop-mode');
-                document.getElementById('stop-float').style.display = 'flex';
-                document.getElementById('preset-display').classList.add('visible'); document.getElementById('tap-float').classList.add('visible');
-                this.updateInfoPanel();
-                this.abortCtrl = createAbortController(); this.loop(this.abortCtrl.signal, audioStart);
-                if(navigator.wakeLock) navigator.wakeLock.request('screen').then(lock => { this.wakelock = lock; }).catch(() => {});
-                const timerEl = document.getElementById('session-timer'); timerEl.classList.add('visible');
-                this.sessInt = setInterval(() => {
-                    const elap = Date.now() - this.startTime;
-                    if(this.sessionDuration > 0 && elap >= this.sessionDuration*60000) this.stop();
-                    const ms = this.sessionDuration > 0 ? (this.sessionDuration*60000 - elap) : elap;
-                    const minutes = Math.floor(Math.max(0,ms)/60000);
-                    const seconds = Math.floor((Math.max(0,ms)%60000)/1000);
-                    timerEl.innerText = `${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-                }, 1000);
-            } catch (e) {
-                console.error("Start failed:", e);
-                this.audio.stop(); this.isRunning = false; btn.innerText = "Beginnen";
-                const inst = document.getElementById('instruction'); inst.innerText = "Audio freigeben und erneut starten";
-                if (inst.animate) inst.animate([{ opacity: 0.5 }, { opacity: 1 }, { opacity: 0.5 }], { duration: 800, iterations: 2, easing: 'ease-in-out' });
-            } finally {
-                this.isStarting = false;
-            }
-        }
-        stop() {
-            this.isRunning = false; this.isStarting = false; this.audioSyncToken++;
-            if(this.abortCtrl) this.abortCtrl.abort();
-            this._stopPrecisionTimer();
-            this.audio.stop(); clearInterval(this.sessInt);
-            if(this.wakelock) { this.wakelock.release().catch(() => {}); this.wakelock = null; }
-            this.viz.resize();
-            document.getElementById('ui-container').classList.remove('hidden'); document.body.classList.remove('ui-hidden', 'app-running');
-            document.getElementById('startBtn').innerText = "Beginnen"; document.getElementById('startBtn').classList.remove('stop-mode');
-            document.getElementById('stop-float').style.display = 'none'; document.getElementById('preset-display').classList.remove('visible');
-            document.getElementById('tap-float').classList.remove('visible'); document.getElementById('session-timer').classList.remove('visible');
-            document.getElementById('instruction').innerText = "Atmen"; document.getElementById('breath-timer').innerText = "";
+        stop(reason = '') {
+            const hadSession = this.sessionState !== 'idle';
+            const elapsed = hadSession ? this.sessionElapsed() : 0;
+            this.audioSyncToken++;
+            this.sessionState = 'idle'; this.isRunning = false; this.isStarting = false;
+            this._stopPrecisionTimer(); this.audio.stop(); this.releaseWakeLock();
+            this.elapsedBeforeTransport = 0;
+            this._resetTapperState();
+            this.setUIHidden(false); this.updateSessionControls();
+            document.getElementById('instruction').textContent = 'Atmen';
+            document.getElementById('breath-timer').textContent = '';
             this.setVisualBreath(0.5, 'hold-empty');
-            this.startIdleLoop();
-            if ((Date.now() - this.startTime)/1000 >= 30) {
-                const q = quotes[Math.floor(Math.random()*quotes.length)];
-                document.getElementById('summary-time').innerText = Math.floor((Date.now()-this.startTime)/60000) + " Min";
-                document.getElementById('quote-text').innerText = q.quote; document.getElementById('quote-author').innerText = q.source;
-                document.getElementById('summary-modal').classList.add('visible');
+            this.showSessionNotice(reason);
+            if (hadSession) this.lastSession = { id:this.sessionId, startedAt:this.startTime, activeSeconds:elapsed };
+            if (hadSession && elapsed >= 30) {
+                const reflection = quotes[Math.floor(Math.random() * quotes.length)];
+                document.getElementById('summary-time').textContent = formatNumberDE(elapsed / 60) + ' Min';
+                document.getElementById('quote-text').textContent = reflection.quote;
+                document.getElementById('quote-author').textContent = reflection.source;
+                this.setDialog('summary-modal', true);
             }
         }
-        async loop(signal, initialStart = Date.now()) {
-            document.getElementById('mixer-toggle').classList.remove('active');
-            const getVal = id => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
-            
-            let expectedNextStart = initialStart; // Absolute Time Tracking, anchored to audio start.
-
-            while(!signal.aborted && this.isRunning) {
-                const inT = Math.max(0.1, getVal('inTime'));
-                const holdF = getVal('holdFullTime');
-                const outT = Math.max(0.1, getVal('outTime'));
-                const holdE = getVal('holdEmptyTime');
-
-                expectedNextStart = await this.phase("Einatmen", inT, 0, 1, '#82B1FF', signal, expectedNextStart);
-                expectedNextStart = await this.phase("Halten", holdF, 1, 1, '#D1D1D1', signal, expectedNextStart);
-                expectedNextStart = await this.phase("Ausatmen", outT, 1, 0, '#EF9A9A', signal, expectedNextStart);
-                expectedNextStart = await this.phase("Pause", holdE, 0, 0, '#D1D1D1', signal, expectedNextStart);
-            }
+        beginPacing(resuming = false) {
+            this._stopPrecisionTimer();
+            this.pacingPattern = this.getRhythm();
+            let firstFrame = true;
+            this.lastPhaseKey = null; this.lastPacerFrame = performance.now();
+            const rawPosition = this.audio.position(false);
+            const current = breathPhaseAt(Math.max(0, rawPosition), this.pacingPattern);
+            // On resume inside a phase do not replay its beginning or its bell.
+            this.nextCuePosition = resuming ? current.end : 0;
+            const schedule = () => {
+                if (this.sessionState !== 'running' || !this.audio.hasPhaseCues()) return;
+                const position = this.audio.position(false);
+                const horizon = position + 0.25;
+                let scheduled = 0;
+                while (this.nextCuePosition <= horizon && scheduled++ < 8) {
+                    const phase = breathPhaseAt(this.nextCuePosition, this.pacingPattern);
+                    if (!this.audio.scheduleCue(phase.type, this.nextCuePosition)) {
+                        this.pauseSession('Die Audio-Zeitplanung wurde zu lange unterbrochen.');
+                        return;
+                    }
+                    this.nextCuePosition = phase.end;
+                }
+            };
+            this._startPrecisionTimer(schedule);
+            const frame = () => {
+                if (this.sessionState !== 'running') return;
+                const position = this.audio.position(true);
+                const phase = breathPhaseAt(position, this.pacingPattern);
+                const key = String(phase.start) + ':' + phase.type;
+                if (position < 0) {
+                    document.getElementById('instruction').textContent = 'Bereit …';
+                    this.setVisualBreath(this.isReverse ? 1 : 0, 'hold-empty');
+                } else {
+                    if (this.lastPhaseKey !== key) {
+                        document.getElementById('instruction').textContent = phase.label;
+                        document.getElementById('instruction').style.color = phase.color;
+                        document.getElementById('breath-timer').setAttribute('data-phase', phase.type);
+                        if (!resuming || !firstFrame) this.triggerBreathTurn(phase.type.startsWith('hold') ? 0.62 : 0.52);
+                        this.lastPhaseKey = key;
+                    }
+                    const breath = this.isReverse ? 1 - phase.value : phase.value;
+                    this.setVisualBreath(breath, phase.type); this.audio.updateGenerator(breath);
+                    const timer = document.getElementById('breath-timer');
+                    const remaining = String(Math.max(0, Math.ceil(phase.end - position)));
+                    if (timer.textContent !== remaining) { timer.textContent = remaining; timer.style.color = phase.color; }
+                }
+                const now = performance.now();
+                firstFrame = false;
+                this.updateDrift(Math.max(0, Math.min(0.1, (now - this.lastPacerFrame) / 1000)));
+                this.lastPacerFrame = now;
+                const elapsed = this.sessionElapsed();
+                if (this.sessionDuration > 0 && elapsed >= this.sessionDuration * 60) { this.stop(); return; }
+                const seconds = Math.max(0, Math.floor(this.sessionDuration > 0 ? this.sessionDuration * 60 - elapsed : elapsed));
+                const display = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+                const timer = document.getElementById('session-timer');
+                if (timer.textContent !== display) timer.textContent = display;
+                // Diagnostic values are not a claim about Bluetooth or physical speaker latency.
+                this.syncDiagnostics = { clock:this.audio.transport.clock, sourceSeconds:position, phase:phase.type,
+                    progress:phase.progress, frameAt:now, visualValue:this.isReverse ? 1 - phase.value : phase.value };
+                this.pacerFrame = requestAnimationFrame(frame);
+            };
+            if (this.sessionState === 'running') frame();
         }
         _startPrecisionTimer(tick) {
-            this._stopPrecisionTimer();
+            this.precisionTick = tick;
             if (this.timerWorker) {
-                this.timerWorker.onmessage = tick;
+                this.timerWorker.onmessage = () => { if (this.precisionTick === tick) tick(); };
                 this.timerWorker.postMessage('start');
             } else {
                 this.timerFallback = setInterval(tick, 25);
@@ -3419,67 +3962,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             tick();
         }
         _stopPrecisionTimer() {
-            if (this.timerWorker) this.timerWorker.postMessage('stop');
+            this.precisionTick = null;
+            if (this.timerWorker) { this.timerWorker.onmessage = null; this.timerWorker.postMessage('stop'); }
             if (this.timerFallback) clearInterval(this.timerFallback);
-            this.timerFallback = null;
-        }
-        phase(text, dur, startV, endV, col, signal, absoluteStart) {
-            if(signal.aborted || !this.isRunning) return absoluteStart || Date.now();
-            if(dur <= 0) return absoluteStart; // Kein UI-Update, sofort weiter
-            
-            document.getElementById('instruction').innerText = text; 
-            document.getElementById('instruction').style.color = col;
-            
-            let pType = startV < endV ? 'in' : (startV > endV ? 'out' : (startV === 1 ? 'hold-full' : 'hold-empty'));
-            document.getElementById('breath-timer').setAttribute('data-phase', pType);
-            this.triggerBreathTurn(pType === 'hold-full' || pType === 'hold-empty' ? 0.62 : 0.52);
-            
-            if ((this.audio.currentType === 'bowl' || this.audio.currentType === 'bowl-high') && (pType === 'in' || pType === 'out')) {
-                let detune = pType === 'in' ? 0 : -5; if (this.audio.currentType === 'bowl-high') detune += 12;
-                this.audio.triggerBowlSynth(detune);
-            } else if (this.audio.currentType === 'bowl-mp3' && (pType === 'in' || pType === 'out')) {
-                this.audio.triggerBowl(pType === 'in' ? 0 : -5);
-            } else if (['gentle','ambient'].includes(this.audio.currentType) && (pType==='in'||pType==='out')) {
-                this.audio.triggerImpulse(pType);
-            }
-            
-            const start = absoluteStart || Date.now();
-            const expectedEndTime = start + (dur * 1000);
-            
-            return new Promise(resolve => {
-                let lastTick = Date.now(); // nur für Drift-Update der Visuals
-                const tick = () => {
-                    if(signal.aborted || !this.isRunning) { this._stopPrecisionTimer(); return resolve(expectedEndTime); }
-                    
-                    const now = Date.now();
-                    const prog = Math.min(1, (now - start) / (dur * 1000));
-                    
-                    const currentBreath = startV + (endV - startV) * (0.5 * (1 - Math.cos(Math.PI * prog)));
-                    let visualBreath = this.isReverse ? (1 - currentBreath) : currentBreath;
-                    this.setVisualBreath(visualBreath, pType);
-                    this.audio.updateGenerator(visualBreath);
-                    
-                    const timeDisp = Math.ceil(dur * (1 - prog)).toString();
-                    const timerEl = document.getElementById('breath-timer');
-                    if(timerEl.innerText !== timeDisp) { timerEl.innerText = timeDisp; timerEl.style.color = col; }
-                    
-                    this.updateDrift((now - lastTick) / 1000); 
-                    lastTick = now;
-                    
-                    if(prog >= 1 || now >= expectedEndTime) { 
-                        this._stopPrecisionTimer();
-                        resolve(expectedEndTime); // Exakte Zeit weitergeben!
-                    }
-                };
-                this._startPrecisionTimer(tick);
-            });
+            if (this.pacerFrame) cancelAnimationFrame(this.pacerFrame);
+            this.timerFallback = null; this.pacerFrame = 0;
         }
     }
     document.addEventListener('DOMContentLoaded', () => {
         window.app = new BreathApp(); window.app.startIdleLoop();
         document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
         document.addEventListener('touchmove', function(e) {
-            if (!e.target.closest('#ui-container, #xy-pad-container, #xy-pad-window, #summary-modal')) e.preventDefault();
+            if (!e.target.closest('#ui-container, #xy-pad-container, #xy-pad-window, #summary-modal, #info-overlay, #session-notice')) e.preventDefault();
         }, { passive: false });
     });
     </script>
