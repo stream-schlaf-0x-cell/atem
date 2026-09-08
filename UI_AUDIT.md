@@ -26,7 +26,11 @@ Die Anwendungsskripte werden auf Byte-Gleichheit mit dem geprüften Quellstand
 kontrolliert. Audiodateien werden nicht dupliziert. Die Vorschau ist öffentlich,
 mit `noindex` markiert und weiterhin onlineabhängig (kein Offline-Release).
 
-Vorgesehene Testadresse: https://stream-schlaf-0x-cell.github.io/atem/preview/ui-audit/
+Veröffentlichte Testadresse: https://stream-schlaf-0x-cell.github.io/atem/preview/ui-audit/
+Auslieferung am 8. September 2026 geprüft: produktive HTML-Datei unverändert,
+Vorschau-HTML und Manifest bytegleich zum veröffentlichten Stand (HTTP 200).
+Klangschale und beide Yrrpheus-Dateien liefern HTTP 206 für Teilabrufe. Die 32
+automatisierten Logiktests sind grün; dies ersetzt keine echten Gerätetests.
 Ein bestehendes Homebildschirm-Symbol startet weiterhin die normale App. Für
 Standalone-Tests muss die Testadresse separat zum Homebildschirm hinzugefügt
 werden. Lautstärke, Qualitäts- und Engine-Präferenz teilen sich wegen derselben
