@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
-    <meta name="atem-build" content="v5.2-ui-audit-2026-09-08">
+    <meta name="atem-build" content="v5.3-unified-experimental-2026-09-08">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -49,7 +49,7 @@
         .viz-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; transition: opacity 0.8s ease; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
         #three-canvas { z-index: 1; opacity: 0; pointer-events: none; }
         body.three-active #three-canvas { opacity: var(--particle-mix-opacity, 1); }
-        body.three-active #viz-canvas { z-index: 2; opacity: var(--classic-mix-opacity, 0); pointer-events: none; mix-blend-mode: screen; }
+        body.three-active #viz-canvas { opacity: 0; pointer-events: none; visibility: hidden; }
         body.three-active .viz-canvas { transition: none; }
         body.visual-drag-enabled #visual-area { cursor: grab; touch-action: none; }
         body.visual-rotating #visual-area { cursor: grabbing; user-select: none; -webkit-user-select: none; }
@@ -487,7 +487,7 @@
                 <span>Tonglen-Modus</span>
             </button>
         </div>
-        <label style="margin-left: 5px;">Modus</label>
+        <label style="margin-left: 5px;">Classic-Formen · gemeinsame räumliche Szene</label>
         <div class="mode-row" id="viz-mode-chips" style="width: 100%; margin-bottom: 20px;">
             <button class="chip" onclick="app.setVisualMode('mist', this)">Nebel</button>
             <button class="chip" onclick="app.setVisualMode('circle', this)">Licht</button>
@@ -496,12 +496,15 @@
             <button class="chip" onclick="app.setVisualMode('leere', this)">Leere</button>
             <button class="chip" onclick="app.setVisualMode('aura', this)">Aura</button>
         </div>
-        <label style="margin-left: 5px;">Ruhige Lab-Grundformen</label>
+        <label style="margin-left: 5px;">Ruhige Standardsets · setzt die Visual-Regler zurück</label>
         <div class="pure-set-grid" id="pure-set-grid">
             <button class="chip" onclick="app.loadPureSet(0,this)">Blüte</button><button class="chip" onclick="app.loadPureSet(1,this)">Spirale</button>
             <button class="chip" onclick="app.loadPureSet(2,this)">Tunnel</button><button class="chip" onclick="app.loadPureSet(3,this)">Schleier</button>
             <button class="chip" onclick="app.loadPureSet(4,this)">Orbit</button><button class="chip" onclick="app.loadPureSet(5,this)">Kathedrale</button>
             <button class="chip" onclick="app.loadPureSet(6,this)">Mandala</button><button class="chip" onclick="app.loadPureSet(7,this)">Aurora</button>
+            <button class="chip" onclick="app.loadPureSet(8,this)">Nebel</button><button class="chip" onclick="app.loadPureSet(9,this)">Licht</button>
+            <button class="chip" onclick="app.loadPureSet(10,this)">Welle</button><button class="chip" onclick="app.loadPureSet(11,this)">Linien</button>
+            <button class="chip" onclick="app.loadPureSet(12,this)">Leere</button><button class="chip" onclick="app.loadPureSet(13,this)">Aura</button>
         </div>
         <label style="margin-left: 5px;">Atemrhythmen</label>
         <div class="preset-scroll" id="breath-presets">
@@ -600,14 +603,15 @@
     <div id="xy-pad-container" role="region" aria-label="Visuals anpassen">
         <section id="visual-lab">
             <div class="visual-lab-head">
-                <div class="visual-lab-title"><strong>Visual Lab</strong><small>V5.2 · räumlicher Form-Crossfader</small></div>
+                <div class="visual-lab-title"><strong>Visual Lab</strong><small>Experiment · 14 Formen, eine Szene</small></div>
                 <div class="engine-switch" role="group" aria-label="Darstellungsart">
-                    <button id="engine-three" type="button" onclick="app.changeVisualEngine('three')">V5 Lab</button>
-                    <button id="engine-canvas" class="active" type="button" onclick="app.changeVisualEngine('canvas')">Klassisch</button>
+                    <button id="engine-three" type="button" onclick="app.changeVisualEngine('three')">Räumlich · alle Formen</button>
+                    <button id="engine-canvas" class="active" type="button" onclick="app.changeVisualEngine('canvas')">Vereinfachte 2D-Ansicht</button>
                 </div>
             </div>
             <div id="three-unavailable">Das Visual Lab konnte nicht geladen werden. Die klassische Darstellung bleibt verfügbar.</div>
             <div id="three-controls">
+                <p class="lab-action-note">Alle Regler gelten für die gesamte Mischung. Die Formenauswahl behält deine Einstellungen bei; das XY-Pad überblendet die Formen.</p>
                 <div class="seed-console">
                     <button type="button" onclick="app.visualHistory(-1)" id="history-back" title="Vorherige Gestaltung">‹</button>
                     <output id="seed-display">00000000</output>
@@ -1409,7 +1413,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         { seed:0x0AB17005, color:72, form:.56, depth:.68, symmetry:.7,  warp:.18 },
         { seed:0xCA7ED006, color:84, form:.48, depth:.82, symmetry:.82, warp:.14 },
         { seed:0xADA1A007, color:96, form:.62, depth:.52, symmetry:.88, warp:.16 },
-        { seed:0xA070A008, color:42, form:.44, depth:.64, symmetry:.58, warp:.34, atmosphere:.46 }
+        { seed:0xA070A008, color:42, form:.44, depth:.64, symmetry:.58, warp:.34, atmosphere:.46 },
+        { seed:0xC1A55108, color:27, form:.5, depth:.65, symmetry:.6, warp:.2, atmosphere:.2, chaos:.12 },
+        { seed:0xC1A55109, color:8, form:.5, depth:.5, symmetry:.7, warp:.1, atmosphere:.14, chaos:0 },
+        { seed:0xC1A55110, color:52, form:.5, depth:.6, symmetry:.7, warp:.12, atmosphere:.16, chaos:.06 },
+        { seed:0xC1A55111, color:84, form:.55, depth:.6, symmetry:.68, warp:.2, atmosphere:.18, chaos:.12 },
+        { seed:0xC1A55112, color:72, form:.5, depth:.7, symmetry:.7, warp:.1, atmosphere:.12, chaos:.08 },
+        { seed:0xC1A55113, color:34, form:.5, depth:.6, symmetry:.6, warp:.18, atmosphere:.2, chaos:.1 }
     ];
 
     class InfiniteVisuals {
@@ -1450,7 +1460,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.layerFamilies = [0, 2, 3, 7]; this.layerWeights = [1, 0, 0, 0]; this.layerBudgetWeights = [1,0,0,0];
             this.mixStrength = 1; this.lastBudgetKey = '';
             this.particleLayers = []; this.currentPointCount = 0; this.coreBlend = 1; this.ringBlend = 1;
-            this.nebulaLayers = []; this.nebulaTexture = null;
+            this.nebulaLayers = []; this.nebulaTexture = null; this.surfaceLayers = [];
             this.ringProfiles = { bloom:1, spiral:0, tunnel:0, orbit:0, cathedral:0, mandala:0 };
             this.gpuRenderer = '';
             if (!window.THREE) return;
@@ -1498,6 +1508,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 preserveDrawingBuffer: true
             });
             this.renderer.sortObjects = false;
+            this.renderer.debug.onShaderError = (gl, program) => {
+                this.shaderError = gl.getProgramInfoLog(program) || 'Shader konnte nicht verbunden werden.';
+                console.warn('Räumliche Darstellung nicht verfügbar:', this.shaderError);
+                this.available = false; this.active = false;
+                window.dispatchEvent(new CustomEvent('visual-lab-fallback', {detail:'Die räumliche Darstellung wird von diesem Gerät nicht vollständig unterstützt. Die vereinfachte 2D-Ansicht bleibt nutzbar.'}));
+            };
             this.calibrateGpuTier();
             this.renderer.setClearColor(0x08080b, 1);
             this.renderer.outputColorSpace = T.SRGBColorSpace;
@@ -1510,7 +1526,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.uniforms = {
                 uTime: { value: 0 }, uFlowTime: { value: 0 }, uBreath: { value: 0.5 }, uPulse: { value: 0 }, uResponse: { value: 0.62 }, uColorVariance: { value: 0.38 }, uChaos: { value: 0.22 }, uCoreWeight: { value: 1 },
                 uFamily: { value: 0 }, uForm: { value: 0.5 }, uMotion: { value: 0.5 }, uDepth: { value: 0.6 },
-                uLight: { value: 0.55 }, uAtmosphere: { value: 0.45 },
+                uLight: { value: 0.55 }, uAtmosphere: { value: 0.45 }, uComplexity: { value: 0.62 }, uSeedPhase: { value: 0 },
                 uSymmetry: { value: 0.7 }, uWarp: { value: 0.42 }, uScale: { value: 0.55 },
                 uDrift: { value: new T.Vector2(0.5, 0.5) },
                 uPointScale: { value: 1 }, uColor: { value: new T.Color(0xa65959) },
@@ -1518,6 +1534,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             };
             this.buildParticles();
             this.buildNebula();
+            this.buildClassicSurfaces();
             this.buildCore();
             this.buildRings();
             this.reseed(this.recipe.seed);
@@ -1533,6 +1550,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Visual Lab pausiert. Classic bleibt aktiv; ein Neuladen reaktiviert V5.' }));
             });
             this.available = true;
+            // Compile the shared programs before selecting a new form mid-session.
+            // This does not render or clear the canvas; a compile failure leaves
+            // available=false so the app can explicitly select its safe fallback.
+            this.renderer.compile(this.scene, this.camera);
             this.animate();
         }
         buildParticles() {
@@ -1542,7 +1563,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 attribute vec4 aData;
                 uniform float uFlowTime, uBreath, uPulse, uResponse, uFamily, uLayerWeight, uForm, uMotion, uDepth, uLight, uAtmosphere, uSymmetry, uWarp, uScale, uPointScale, uColorVariance, uChaos;
                 uniform vec2 uDrift; uniform vec3 uColor, uAccent, uSecond;
-                varying mediump float vAlpha; varying mediump float vSpark; varying mediump float vDust; varying mediump vec3 vParticleColor;
+                varying mediump float vAlpha; varying mediump float vSpark; varying mediump float vDust; varying mediump float vMixWeight; varying mediump vec3 vParticleColor;
                 #define PI 3.14159265359
                 mat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}
                 vec3 visualShape(float family,vec3 base,float angle,float radius,float z,float energy,float space,float breathSignal,float breathe,float speed,float arms){
@@ -1622,10 +1643,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     vec4 mv=modelViewMatrix*vec4(p,1.0);
                     gl_Position=projectionMatrix*mv;
                     float perspective=clamp(250.0/max(2.0,-mv.z),0.55,5.5);
-                    float layerFade=smoothstep(0.0,0.025,uLayerWeight)*uLayerWeight;
+                    vMixWeight=uLayerWeight;
                     float lightHot=uLight*uLight*uLight;
                     gl_PointSize=(0.82+rnd*1.72+uLight*1.05+lightHot*2.8+dustIntensity*(0.35+uAtmosphere*0.9)+uPulse*1.32*uResponse)*uPointScale*perspective*(0.84+energy*0.22);
-                    vAlpha=(0.14+rnd*0.42)*(0.58+uLight*0.34+lightHot*0.98)*(0.82+dustIntensity*(0.24+uAtmosphere*0.72))*layerFade;
+                    vAlpha=(0.14+rnd*0.42)*(0.58+uLight*0.34+lightHot*0.98)*(0.82+dustIntensity*(0.24+uAtmosphere*0.72));
                     float spread=pow(clamp(uColorVariance,0.0,1.0),0.62);
                     float irisA=0.5+0.5*sin(angle*(2.0+floor(uSymmetry*3.0))+z*4.6+radius*8.2+uFamily*1.73+uFlowTime*(0.07+uMotion*0.07));
                     float irisB=0.5+0.5*sin(angle*(3.0+floor(uForm*4.0))-z*3.4+radius*5.7-uFlowTime*0.055);
@@ -1640,7 +1661,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const fragmentShader = `
                 precision highp float;
                 uniform float uLight, uAtmosphere, uPulse, uResponse;
-                varying mediump float vAlpha; varying mediump float vSpark; varying mediump float vDust; varying mediump vec3 vParticleColor;
+                varying mediump float vAlpha; varying mediump float vSpark; varying mediump float vDust; varying mediump float vMixWeight; varying mediump vec3 vParticleColor;
                 void main(){
                     vec2 q=gl_PointCoord-0.5; float d=length(q);
                     float halo=smoothstep(0.5,0.0,d);
@@ -1650,7 +1671,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     float lightHot=uLight*uLight*uLight;
                     color*=0.52+halo*uLight*0.14+core*(0.86+uLight*0.72+lightHot*1.65+uPulse*0.42*uResponse+vSpark);
                     float alpha=halo*vAlpha*(0.76+uAtmosphere*0.24)+core*(vSpark*(0.22+vDust*0.24)+lightHot*0.055);
-                    gl_FragColor=vec4(color,alpha);
+                    gl_FragColor=vec4(color,alpha*vMixWeight);
                 }`;
             const sharedPosition = new T.BufferAttribute(new Float32Array(this.maxPoints * 3), 3);
             const sharedData = new T.BufferAttribute(new Float32Array(this.maxPoints * 4), 4);
@@ -1721,6 +1742,149 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 sprite.visible = false;
                 this.root.add(sprite);
                 this.nebulaLayers.push({ sprite, material, baseScale, baseZ, phase:i * 2.17 + 0.4 });
+            }
+        }
+        buildClassicSurfaces() {
+            const T = window.THREE;
+            // Real parametric surfaces, not Canvas screenshots or camera-facing cards.
+            // Allocate once. All animation, color and breath use the existing shared
+            // uniforms; crossfading changes only uLayerWeight, never the geometry.
+            const vertexShader = `
+                precision highp float;
+                attribute float aBand;
+                uniform float uFamily,uFlowTime,uBreath,uResponse,uForm,uMotion,uDepth,uLight,uComplexity,uChaos,uScale,uSymmetry,uWarp,uSeedPhase;
+                varying vec2 vUv; varying float vBand,vCoverage,vFacing; varying vec3 vPosition;
+                #define PI 3.14159265359
+                mat2 turn(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}
+                void main(){
+                    float a=uv.x*2.0*PI, side=uv.y*2.0-1.0;
+                    float kinetic=uMotion*uMotion;
+                    float t=uFlowTime*kinetic*0.3+uSeedPhase;
+                    float breathEase=uBreath*uBreath*(3.0-2.0*uBreath);
+                    float response=uResponse*(0.55+0.45*uResponse);
+                    float breathe=mix(1.0,mix(0.32,1.22,breathEase),response);
+                    vec3 p=vec3(0.0),n=vec3(0.0,0.0,1.0);
+                    vCoverage=1.0; vUv=uv; vBand=aBand;
+                    if(uFamily<8.5){
+                        vec2 q=uv*2.0-1.0;
+                        p=vec3(q*(2.65+uForm*0.7), (aBand-1.0)*(0.25+uDepth*0.9));
+                        p.z+=(sin(q.x*2.4+t+aBand)*cos(q.y*2.2-t*0.7))*(0.12+uDepth*0.65);
+                        p.xy+=vec2(sin(t+aBand),cos(t*0.8+aBand))*kinetic*0.12;
+                        p.z+=sin(q.x*5.0+q.y*3.0+t)*uChaos*uChaos*0.18;
+                        vCoverage=1.0-smoothstep(0.3+uComplexity*2.8,1.1+uComplexity*2.8,aBand);
+                    }else if(uFamily<9.5){
+                        float phi=uv.y*PI;
+                        n=vec3(cos(a)*sin(phi),sin(a)*sin(phi),cos(phi));
+                        float contour=1.0+sin(a*5.0+t)*sin(phi)*uChaos*uChaos*0.035*kinetic;
+                        p=n*vec3(2.0+uForm*0.7,2.0+uForm*0.7,0.3+uDepth*2.25)*contour;
+                    }else if(uFamily<10.5){
+                        // Concentric, persistent wavefronts. No spawning/wrapping rings.
+                        float quietChaos=0.04+uChaos*0.04;
+                        float radius=(0.42+aBand*0.44)*(0.85+uForm*0.3)+side*(0.038+uLight*0.04);
+                        radius+=sin(a*3.0+t+aBand*0.65)*quietChaos*kinetic*0.24;
+                        p=vec3(cos(a)*radius,sin(a)*radius,(aBand-3.0)*uDepth*0.38);
+                        p.z+=sin(a*2.0+t+aBand*0.7)*uDepth*(0.06+kinetic*0.12);
+                        vCoverage=1.0-smoothstep(1.6+uComplexity*5.3,2.6+uComplexity*5.3,aBand);
+                    }else if(uFamily<11.5){
+                        // The Classic rosette becomes a bouquet of curved, closed tubes.
+                        float turnAngle=aBand*PI/4.0;
+                        float wave=sin(a*5.0+t)*uChaos*kinetic*0.08;
+                        p=vec3(cos(a)*(1.15+uForm*0.8)+0.5,sin(a)*(0.4+uForm*0.12),sin(a*2.0+turnAngle)*uDepth*0.65);
+                        float tube=0.023+uLight*0.018+uForm*0.012;
+                        n=vec3(cos(a)*cos(uv.y*PI*2.0),sin(a)*cos(uv.y*PI*2.0),sin(uv.y*PI*2.0));
+                        p+=n*tube; p.xy*=1.0+wave; p.xy=turn(turnAngle)*p.xy; n.xy=turn(turnAngle)*n.xy;
+                        vCoverage=1.0-smoothstep(1.8+uComplexity*6.2,2.8+uComplexity*6.2,aBand);
+                    }else if(uFamily<12.5){
+                        // A luminous hollow torus leaves the centre deliberately empty.
+                        float b=uv.y*PI*2.0;
+                        float tube=0.16+uForm*0.24;
+                        float radius=1.9+uForm*0.4+cos(b)*tube;
+                        p=vec3(cos(a)*radius,sin(a)*radius*(0.84+uForm*0.16),sin(b)*tube*(0.5+uDepth*3.0));
+                        p.z+=sin(a*3.0+t)*uChaos*kinetic*0.16;
+                        n=vec3(cos(a)*cos(b),sin(a)*cos(b),sin(b));
+                    }else{
+                        // Two soft, volumetric shells: no extra triangle-ball centre.
+                        float phi=uv.y*PI;
+                        n=vec3(cos(a)*sin(phi),sin(a)*sin(phi),cos(phi));
+                        float fluid=1.0+sin(a*3.0+phi*2.0+t+aBand)*sin(phi)*uChaos*kinetic*0.05;
+                        p=n*(2.1+aBand*0.32)*vec3(0.88+uForm*0.25,1.0,0.2+uDepth*0.75)*fluid;
+                        vCoverage=aBand<0.5?1.0:smoothstep(0.08,0.8,uComplexity);
+                    }
+                    p*=breathe*(0.72+uScale*0.62);
+                    vec4 viewPosition=modelViewMatrix*vec4(p,1.0);
+                    vFacing=abs(dot(normalize(normalMatrix*n),normalize(-viewPosition.xyz)));
+                    vPosition=p;
+                    gl_Position=projectionMatrix*viewPosition;
+                }`;
+            const fragmentShader = `
+                precision highp float;
+                uniform float uFamily,uFlowTime,uMotion,uForm,uLight,uColorVariance,uComplexity,uLayerWeight,uSeedPhase;
+                uniform vec3 uColor,uAccent,uSecond;
+                uniform sampler2D uCloud;
+                varying vec2 vUv; varying float vBand,vCoverage,vFacing; varying vec3 vPosition;
+                void main(){
+                    float coverage=vCoverage;
+                    float facing=clamp(vFacing,0.0,1.0);
+                    float rim=pow(1.0-facing,2.0);
+                    float kinetic=uMotion*uMotion;
+                    if(uFamily<8.5){
+                        vec2 q=vUv*2.0-1.0;
+                        float edge=1.0-smoothstep(0.55,1.0,length(q));
+                        vec2 drift=vec2(sin(uFlowTime*kinetic*0.025+vBand),cos(uFlowTime*kinetic*0.02+vBand))*0.035;
+                        float cloud=texture2D(uCloud,vUv+drift).a;
+                        coverage*=edge*(0.07+cloud*2.6);
+                    }else if(uFamily<9.5){
+                        float detail=0.5+0.5*cos(atan(vPosition.y,vPosition.x)*8.0+uSeedPhase);
+                        coverage*=0.08+pow(facing,3.0)*0.3+rim*(0.5+uComplexity*detail*0.14);
+                    }else if(uFamily<10.5){
+                        float edge=1.0-abs(vUv.y*2.0-1.0);
+                        coverage*=smoothstep(0.0,0.65,edge)*0.92;
+                    }else if(uFamily<11.5){
+                        coverage*=0.48+facing*0.32;
+                    }else if(uFamily<12.5){
+                        float filament=0.5+0.5*sin(vUv.y*6.2831853*(3.0+uForm*2.0));
+                        coverage*=0.18+rim*0.34+filament*uComplexity*0.2;
+                    }else{
+                        coverage*=0.035+pow(1.0-facing,2.6)*0.7;
+                    }
+                    float iris=0.5+0.5*sin(vPosition.x*1.3+vPosition.y*1.8+vPosition.z*0.9+vBand*0.85+uSeedPhase+uFlowTime*kinetic*0.04);
+                    float variance=pow(clamp(uColorVariance,0.0,1.0),0.62);
+                    vec3 chroma=mix(uSecond,uAccent,iris);
+                    vec3 color=mix(uColor,chroma,variance*(0.24+iris*0.66));
+                    float hot=uLight*uLight*uLight;
+                    float gain=0.025+uLight*0.55+hot*0.9;
+                    // Brightness never uses a breath-turn pulse: no pause flashes.
+                    float alpha=min(0.82,coverage*gain)*uLayerWeight;
+                    if(alpha<0.00001)discard;
+                    gl_FragColor=vec4(color*(0.85+uLight*0.42+hot*0.8),alpha);
+                }`;
+            const low = this.hardwareTier === 'low';
+            const specs = [
+                [8, low?18:28, low?14:22, 3], [9, low?48:80, low?20:32, 1],
+                [10, low?64:96, 6, 7], [11, low?64:96, 8, 8],
+                [12, low?64:96, low?12:18, 1], [13, low?48:80, low?20:32, 2]
+            ];
+            for (const [family, columns, rows, bands] of specs) {
+                const positions=[], uvs=[], bandIds=[], indices=[];
+                for(let band=0;band<bands;band++) {
+                    const offset=positions.length/3;
+                    for(let y=0;y<=rows;y++) for(let x=0;x<=columns;x++) {
+                        positions.push(x/columns,y/rows,0); uvs.push(x/columns,y/rows); bandIds.push(band);
+                    }
+                    for(let y=0;y<rows;y++) for(let x=0;x<columns;x++) {
+                        const a=offset+y*(columns+1)+x, b=a+columns+1;
+                        indices.push(a,b,a+1,b,b+1,a+1);
+                    }
+                }
+                const geometry=new T.BufferGeometry();
+                geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+                geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+                geometry.setAttribute('aBand',new T.Float32BufferAttribute(bandIds,1));
+                geometry.setIndex(indices);
+                const uniforms=Object.assign({},this.uniforms,{uFamily:{value:family},uLayerWeight:{value:0},uCloud:{value:this.nebulaTexture}});
+                const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,side:T.DoubleSide,depthTest:false,depthWrite:false,blending:T.AdditiveBlending});
+                const mesh=new T.Mesh(geometry,material); mesh.visible=false; mesh.frustumCulled=false;
+                this.root.add(mesh); this.surfaceLayers.push({family,geometry,material,mesh,uniforms});
             }
         }
         buildCore() {
@@ -1800,6 +1964,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const u = this.uniforms;
             u.uFamily.value = this.recipe.family; u.uForm.value = this.recipe.form; u.uMotion.value = this.recipe.motion; u.uDepth.value = this.recipe.depth;
             u.uLight.value = this.recipe.light; u.uAtmosphere.value = this.recipe.atmosphere;
+            u.uComplexity.value = this.recipe.complexity; u.uSeedPhase.value = (this.recipe.seed % 65521) / 65521 * Math.PI * 2;
             u.uResponse.value = this.recipe.response; u.uColorVariance.value = this.recipe.colorVariance; u.uChaos.value = this.recipe.chaos;
             u.uSymmetry.value = this.recipe.symmetry; u.uWarp.value = this.recipe.warp; u.uScale.value = this.recipe.scale;
             this.camera.fov = 44 + this.recipe.depth * 38; this.camera.updateProjectionMatrix();
@@ -1821,7 +1986,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.layerBudgetWeights = [0,0,0,0];
             const firstSlot = new Map();
             this.layerFamilies.forEach((family,index) => {
-                if (family < 0 || family >= THREE_FAMILY_COUNT || incomingWeights[index] <= 0) return;
+                if (family < 0 || family >= VISUAL_FAMILIES.length || incomingWeights[index] <= 0) return;
                 if (firstSlot.has(family)) this.layerBudgetWeights[firstSlot.get(family)] += incomingWeights[index];
                 else { firstSlot.set(family,index); this.layerBudgetWeights[index] = incomingWeights[index]; }
             });
@@ -1834,7 +1999,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const family = Number(this.layerFamilies[index] || 0);
                 const weight = this.layerWeights[index], budgetWeight = this.layerBudgetWeights[index];
                 layer.uniforms.uFamily.value = family; layer.uniforms.uLayerWeight.value = weight;
-                layer.points.visible = budgetWeight > 0.002;
+                layer.points.visible = family < THREE_FAMILY_COUNT && budgetWeight > 0;
                 const familyConfig = VISUAL_FAMILIES[family];
                 if (familyConfig && familyConfig.centerMesh) this.coreBlend += budgetWeight * familyConfig.centerMesh;
                 if (familyConfig && familyConfig.ringProfile) {
@@ -1842,12 +2007,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     this.ringProfiles[familyConfig.ringProfile] += budgetWeight;
                 }
             });
-            // The triangular mesh belongs to Blüte only and fades faster away from that
-            // corner. It no longer leaks into Orbit, Kathedrale, Mandala or Spirale mixes.
-            this.coreBlend = Math.pow(Math.min(1, this.coreBlend), 1.45);
+            this.surfaceLayers.forEach(layer => {
+                const weight=this.layerFamilies.reduce((sum,family,index)=>sum+(family===layer.family?this.layerBudgetWeights[index]:0),0);
+                layer.uniforms.uLayerWeight.value=weight; layer.mesh.visible=weight>0;
+            });
+            // Blüte alone owns the triangular centre. Every component fades with
+            // its family's exact crossfader weight, including glows and surfaces.
+            this.coreBlend = Math.min(1, this.coreBlend);
             this.ringBlend = Math.min(1, this.ringBlend);
             this.uniforms.uCoreWeight.value = this.coreBlend;
-            const budgetKey = this.layerFamilies.join(',') + '|' + this.layerBudgetWeights.map(weight => Math.round(weight*24)).join(',');
+            const budgetKey = this.layerFamilies.join(',') + '|' + this.layerBudgetWeights.map(weight => weight>0?1:0).join(',');
             if (budgetKey !== this.lastBudgetKey) { this.lastBudgetKey = budgetKey; this.updateDrawRange(); }
         }
         beginManualRotation() {
@@ -1919,7 +2088,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const perLayerBudget = Math.max(this.minPoints, Math.floor(requested * this.qualityScale));
             this.currentPointCount = 0;
             this.particleLayers.forEach((layer, index) => {
-                const active = this.layerBudgetWeights[index] > 0.025;
+                const active = this.layerFamilies[index] < THREE_FAMILY_COUNT && this.layerBudgetWeights[index] > 0;
                 const count = active ? Math.min(this.maxPoints, perLayerBudget) : 0;
                 layer.geometry.setDrawRange(0, count);
                 layer.points.visible = count > 0;
@@ -2012,9 +2181,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
             this.root.rotation.y = this.autoYaw + this.manualYaw;
             this.root.rotation.x = this.manualPitch;
-            this.core.visible = this.coreBlend > 0.004;
+            this.core.visible = this.coreBlend > 0;
             this.coreGlow.visible = this.core.visible;
-            this.rings.visible = this.ringBlend > 0.004;
+            this.rings.visible = this.ringBlend > 0;
             this.core.rotation.x += flowDt * 0.000018 * rotationEnergy;
             this.core.rotation.y += flowDt * 0.000032 * rotationEnergy;
             this.coreGlow.scale.setScalar(1 + (u.uBreath.value-0.5)*0.34*this.recipe.response);
@@ -2069,6 +2238,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if (this.raf) cancelAnimationFrame(this.raf);
                 if (this.resizeObserver) this.resizeObserver.disconnect();
                 this.nebulaLayers.forEach(layer => layer.material.dispose());
+                this.surfaceLayers.forEach(layer => { layer.geometry.dispose(); layer.material.dispose(); });
                 if (this.nebulaTexture) this.nebulaTexture.dispose();
                 if (this.renderer) this.renderer.dispose();
             } catch (error) {}
@@ -2897,6 +3067,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
 
         setVisualMode(mode, el) {
+            if (this.infiniteViz && this.infiniteViz.available && CLASSIC_FAMILY_BY_MODE[mode] !== undefined) {
+                this.selectVisualFamily(CLASSIC_FAMILY_BY_MODE[mode]);
+                return;
+            }
             this.rememberVisualRecipe();
             if (el) {
                 document.querySelectorAll('#viz-mode-chips .chip').forEach(c => c.classList.remove('active'));
@@ -2952,6 +3126,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     this.updateLabMix(this.currentX, this.currentY);
                 }
             } else {
+                const fallbackModes=['luma','mist','ripple','mist','leere','luma','luma','aura'];
+                const fallbackWeights={mist:0,circle:0,ripple:0,luma:0,leere:0,aura:0};
+                const cornerWeights=[(1-this.currentX)*(1-this.currentY),this.currentX*(1-this.currentY),(1-this.currentX)*this.currentY,this.currentX*this.currentY];
+                ['tl','tr','bl','br'].forEach((corner,index)=>{
+                    const family=this.labPadCorners[corner];
+                    const mode=VISUAL_FAMILIES[family]?.classicMode || fallbackModes[family] || 'mist';
+                    this.padCorners[corner]=mode; fallbackWeights[mode]+=cornerWeights[index];
+                });
+                this.syncClassicLabParameters(fallbackWeights,1);
                 this.updateXY(this.currentX, this.currentY);
             }
             this.updateDropdownOptions();
@@ -2979,7 +3162,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             };
             this.visualRecipe = {
                 seed: (recipe.seed >>> 0) || 1,
-                family: Math.max(0, Math.min(THREE_FAMILY_COUNT - 1, Math.round(Number(recipe.family) || 0))),
+                family: Math.max(0, Math.min(VISUAL_FAMILIES.length - 1, Math.round(Number(recipe.family) || 0))),
                 form: clamp(recipe.form), motion: clamp(recipe.motion), depth: clamp(recipe.depth),
                 light: clamp(recipe.light), complexity: Math.max(0.08, clamp(recipe.complexity)), atmosphere: clamp(recipe.atmosphere),
                 rotation: clampRotation(recipe.rotation), response: clamp(recipe.response, 0.62), colorVariance: clamp(recipe.colorVariance, 0.38), chaos: clamp(recipe.chaos, 0.22),
@@ -3005,7 +3188,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             host.innerHTML = '';
             VISUAL_FAMILIES.forEach((family, index) => {
                 const button = document.createElement('button'); button.type = 'button'; button.className = 'family-chip';
-                if (family.classicMode) button.classList.add('classic-family');
+                button.title = family.classicMode ? 'Räumliche Classic-Form · globale Einstellungen bleiben erhalten' : 'Räumliche Lab-Form · globale Einstellungen bleiben erhalten';
                 button.dataset.family = String(index); button.innerText = family.name;
                 button.addEventListener('click', () => this.selectVisualFamily(index, true));
                 host.appendChild(button);
@@ -3033,8 +3216,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             };
             const structuralTarget = !respectTargets || this.visualTargets.has('family') || this.visualTargets.has('form');
             const geometryTarget = structuralTarget || !respectTargets || this.visualTargets.has('complexity');
-            const particleFamily = family < THREE_FAMILY_COUNT ? family : Math.max(0, Math.min(THREE_FAMILY_COUNT - 1, this.visualRecipe.family));
-            const next = { seed: geometryTarget ? seed : this.visualRecipe.seed, family:particleFamily, selectedFamily:family };
+            const next = { seed: geometryTarget ? seed : this.visualRecipe.seed, family, selectedFamily:family };
             ['form','motion','depth','light','complexity','atmosphere','chaos'].forEach(key => {
                 next[key] = respectTargets && !this.visualTargets.has(key) ? this.visualRecipe[key] : sample(ranges[key]);
             });
@@ -3056,8 +3238,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (remember) this.rememberVisualRecipe();
             family = Math.max(0, Math.min(VISUAL_FAMILIES.length - 1, Math.round(Number(family) || 0)));
             this.selectedVisualOption = family;
-            const seed = this.nextVisualSeed();
-            const next = this.beautifulVisualRecipe(seed, family, true);
+            const next = Object.assign({},this.visualRecipe,{family});
             this.applyVisualRecipe(next, false);
             this.setVisualEngine('three');
             this.labPadCorners.tl = family;
@@ -3184,11 +3365,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const mood = family.classicMode ? family.mood : (r.atmosphere > 0.76 ? 'Nebel' : r.motion > 0.7 ? 'Strom' : r.light > 0.78 ? 'Leuchten' : family.mood);
             document.getElementById('lab-family').innerText = mix.mix > 0.03 && mix.a !== mix.b ? `${family.name} × ${second.name}` : `${family.name} · ${mood}`;
             const stats = this.infiniteViz.getStats();
-            document.getElementById('lab-performance').innerText = this.classicMixStrength > 0.98
-                ? 'Klassisch · sparsam'
-                : (this.classicMixStrength > 0.002
-                    ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · Hybrid`
-                    : (stats.points ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · Automatisch` : 'V5 bereit'));
+            document.getElementById('lab-performance').innerText = this.visualEngine === 'three'
+                ? (stats.points ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · eine 3D-Szene` : 'Räumliche Flächen · eine 3D-Szene')
+                : 'Vereinfachte 2D-Darstellung';
         }
         triggerVisualPulse(amount = 1) {
             this.viz.triggerPulse(amount); if (this.infiniteViz) this.infiniteViz.triggerPulse(amount);
@@ -3286,23 +3465,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const mode = VISUAL_FAMILIES[family] && VISUAL_FAMILIES[family].classicMode;
                 if (mode) { classicWeights[mode] += weights[index]; classicStrength += weights[index]; }
             });
-            const particleStrength = Math.max(0, 1 - classicStrength);
             this.classicMixStrength = classicStrength;
             if (this.visualEngine === 'three') {
-                if (classicStrength > 0.002) {
-                    this.syncClassicLabParameters(classicWeights, classicStrength);
-                    if (!this.viz.active || !this.viz.hybridActive) this.viz.setActive(true, true);
-                    this.viz.setHybridMix(classicWeights, classicStrength);
-                } else {
-                    this.viz.setHybridMix({}, 0);
-                    if (this.viz.active) this.viz.setActive(false, false);
-                }
-                if (particleStrength > 0.002) {
-                    if (!this.infiniteViz.active) this.infiniteViz.setActive(true);
-                } else if (this.infiniteViz.active) this.infiniteViz.setActive(false);
+                // Every family is now rendered by the same WebGL scene. The old
+                // Canvas is a fallback only, never a second animated overlay.
+                if (this.viz.active || this.viz.hybridActive) this.viz.setActive(false, false);
+                if (!this.infiniteViz.active) this.infiniteViz.setActive(true);
             }
             this.selectedVisualOption = a.family;
-            if (a.family < THREE_FAMILY_COUNT) this.visualRecipe.family = a.family;
+            this.visualRecipe.family = a.family;
             const now = performance.now();
             if (now - this.lastMixUiUpdate > 100) {
                 this.lastMixUiUpdate = now;

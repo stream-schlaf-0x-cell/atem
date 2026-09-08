@@ -167,6 +167,132 @@ test('opening the menu docks the same running timer without resetting its state'
         assert.equal(timer.textContent,'04:12');
     }
 });
+
+test('all 14 form choices preserve the same global controls and keep Canvas inactive',()=>{
+    const env=environment(), app=env.app();
+    const keys=['seed','form','motion','depth','light','complexity','atmosphere','rotation','response','colorVariance','chaos'];
+    const original=Object.fromEntries(keys.map(key=>[key,app.visualRecipe[key]]));
+    for(let family=0;family<14;family++) {
+        app.selectVisualFamily(family); env.render();
+        assert.equal(app.visualEngine,'three'); assert.equal(app.infiniteViz.active,true);
+        assert.equal(app.viz.active,false,`Canvas must not render family ${family}`);
+        assert.equal(app.labPadCorners.tl,family);
+        assert.equal(app.visualRecipe.family,family);
+        assert.deepEqual(Object.fromEntries(keys.map(key=>[key,app.visualRecipe[key]])),original);
+    }
+});
+
+test('all 14 pure sets exist; Licht is calm and Welle has six percent Chaos',()=>{
+    const env=environment(), app=env.app();
+    for(let family=0;family<14;family++) {
+        app.loadPureSet(family); env.render();
+        assert.deepEqual(plain(app.labPadCorners),{tl:family,tr:family,bl:family,br:family});
+        assert.equal(app.visualEngine,'three'); assert.equal(app.viz.active,false);
+        assert.equal(app.visualRecipe.complexity,0.45);
+        assert.equal(app.visualRecipe.motion,0.18);
+        if(family===9)assert.equal(app.visualRecipe.chaos,0);
+        if(family===10)assert.equal(app.visualRecipe.chaos,0.06);
+    }
+});
+
+// Real bundled Three.js geometry/materials, but no browser/GPU: shader compilation,
+// pixel output and frame times must still be accepted on actual devices.
+function spatialSubject(tier='low') {
+    const env=environment();
+    const library=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(match=>match[1]).find(source=>source.includes('e.REVISION=') || source.includes('t.REVISION='));
+    assert(library,'The embedded Three.js library must be available to geometry tests');
+    vm.runInContext(library,env.context);
+    const T=env.context.THREE;
+    const subject=Object.create(env.InfiniteVisuals.prototype);
+    const recipe={seed:7,family:0,form:.5,motion:.18,depth:.6,light:.62,complexity:.45,atmosphere:.28,rotation:0,response:.6,colorVariance:.35,chaos:.12,symmetry:.7,warp:.2,density:.52,scale:.52};
+    const uniforms={};
+    for(const key of ['Time','FlowTime','Breath','Pulse','Response','ColorVariance','Chaos','CoreWeight','Family','Form','Motion','Depth','Light','Atmosphere','Complexity','SeedPhase','Symmetry','Warp','Scale','PointScale'])uniforms['u'+key]={value:0};
+    for(const key of ['Color','Accent','Second'])uniforms['u'+key]={value:new T.Color('#a65959')};
+    uniforms.uDrift={value:new T.Vector2(.5,.5)};
+    Object.assign(subject,{available:true,root:new T.Group(),camera:new T.PerspectiveCamera(58,1,.05,80),uniforms,recipe,
+        hardwareTier:tier,surfaceLayers:[],particleLayers:[],nebulaTexture:new T.Texture(),maxPoints:400,minPoints:100,qualityScale:.8,
+        layerFamilies:[0,1,2,3],layerWeights:[1,0,0,0],layerBudgetWeights:[1,0,0,0],lastBudgetKey:''});
+    subject.buildParticles(); subject.buildClassicSurfaces(); subject.setRecipe(recipe);
+    return {env,subject,T};
+}
+
+test('all six spatial Classic meshes share the Lab root, camera parameters and global uniforms',()=>{
+    const {subject}=spatialSubject();
+    assert.deepEqual(Array.from(subject.surfaceLayers,layer=>layer.family),[8,9,10,11,12,13]);
+    for(const layer of subject.surfaceLayers) {
+        assert.equal(layer.mesh.parent,subject.root);
+        assert.equal(layer.mesh.isMesh,true); assert.equal(layer.mesh.isSprite,undefined);
+        assert.equal(layer.material.side,2,'Surfaces must remain visible from both sides');
+        for(const key of ['uBreath','uFlowTime','uResponse','uForm','uMotion','uDepth','uLight','uAtmosphere','uComplexity','uColorVariance','uChaos','uColor'])assert.equal(layer.uniforms[key],subject.uniforms[key],key);
+        const vertices=layer.geometry.getAttribute('position');
+        const indices=layer.geometry.getIndex();
+        assert(vertices.count>100); assert(indices.count>100);
+        for(const index of indices.array)assert(index>=0 && index<vertices.count);
+        for(const value of vertices.array)assert(Number.isFinite(value));
+    }
+    for(const [key,uniform] of Object.entries({form:'Form',motion:'Motion',depth:'Depth',light:'Light',complexity:'Complexity',atmosphere:'Atmosphere',response:'Response',colorVariance:'ColorVariance',chaos:'Chaos'})) {
+        for(const value of [0,.5,1]) {
+            subject.setRecipe({...subject.recipe,[key]:value});
+            for(const layer of [...subject.surfaceLayers,...subject.particleLayers])assert.equal(layer.uniforms['u'+uniform].value,value);
+        }
+    }
+});
+
+test('pure Classic never stops the shared scene; repeated corners combine and tiny weights fade continuously',()=>{
+    const {subject}=spatialSubject();
+    for(let family=8;family<14;family++) {
+        subject.setFamilyMix([family,family,family,family],[.25,.25,.25,.25]);
+        assert.equal(subject.mixStrength,1);
+        assert.equal(subject.currentPointCount,0);
+        assert.equal(subject.surfaceLayers.filter(layer=>layer.mesh.visible).length,1);
+        assert.equal(subject.surfaceLayers.find(layer=>layer.family===family).uniforms.uLayerWeight.value,1);
+    }
+    subject.setFamilyMix([9,9,0,10],[.125,.375,.25,.25]);
+    assert.equal(subject.surfaceLayers.find(layer=>layer.family===9).uniforms.uLayerWeight.value,.5);
+    assert.equal(subject.surfaceLayers.find(layer=>layer.family===10).uniforms.uLayerWeight.value,.25);
+    const positions=Array.from(subject.sharedParticleAttributes.position.array);
+    const form=subject.uniforms.uForm.value;
+    for(const weight of [0,.0001,.001,.02,.5,1]) {
+        subject.setFamilyMix([9,0,9,0],[1-weight,weight,0,0]);
+        assert.equal(subject.surfaceLayers.find(layer=>layer.family===9).uniforms.uLayerWeight.value,1-weight);
+        assert.equal(subject.particleLayers[1].uniforms.uLayerWeight.value,weight);
+        assert.equal(subject.particleLayers[1].points.visible,weight>0);
+        assert.equal(subject.particleLayers[1].geometry.drawRange.count>0,weight>0);
+        assert.deepEqual(Array.from(subject.sharedParticleAttributes.position.array),positions);
+        assert.equal(subject.uniforms.uForm.value,form);
+    }
+});
+
+test('Classic surfaces have no breath-turn brightness impulse and particle glow respects crossfade weight',()=>{
+    const {subject}=spatialSubject();
+    for(const layer of subject.surfaceLayers) {
+        assert(!layer.material.fragmentShader.includes('uPulse'));
+        assert.match(layer.material.fragmentShader,/coverage\*gain\)\*uLayerWeight/);
+        assert.match(layer.material.vertexShader,/modelViewMatrix\*vec4\(p,1\.0\)/);
+    }
+    assert.match(subject.particleLayers[0].material.fragmentShader,/vec4\(color,alpha\*vMixWeight\)/);
+});
+
+test('switching to the explicit fallback preserves Classic corner identities and restores the spatial mix',()=>{
+    const env=environment(), app=env.app();
+    app.labPadCorners={tl:9,tr:10,bl:11,br:13}; app.updateXY(.3,.7); env.render();
+    app.setVisualEngine('canvas'); env.render();
+    assert.deepEqual(plain(app.padCorners),{tl:'circle',tr:'ripple',bl:'luma',br:'aura'});
+    assert.equal(app.viz.active,true); assert.equal(app.infiniteViz.active,false);
+    app.setVisualEngine('three'); env.render();
+    assert.deepEqual(plain(app.labPadCorners),{tl:9,tr:10,bl:11,br:13});
+    assert.equal(app.viz.active,false); assert.equal(app.infiniteViz.active,true);
+    assert.equal(app.currentX,.3); assert.equal(app.currentY,.7);
+});
+
+test('the six Classic start-menu buttons select spatial families instead of forcing Canvas',()=>{
+    const env=environment(), app=env.app();
+    for(const [index,mode] of ['mist','circle','ripple','luma','leere','aura'].entries()) {
+        app.setVisualMode(mode); env.render();
+        assert.equal(app.visualEngine,'three'); assert.equal(app.viz.active,false);
+        assert.equal(app.labPadCorners.tl,8+index);
+    }
+});
 test('all 14 families remain available',()=>assert.equal(environment().VISUAL_FAMILIES.length,14));
 test('phase boundaries, holds, and 30-minute fixed rhythms have no accumulating drift',()=>{
     const {breathPhaseAt:phase}=environment();
