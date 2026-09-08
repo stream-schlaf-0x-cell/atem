@@ -1,0 +1,17 @@
+{
+  "name": "Tonglen · Unified Visuals",
+  "short_name": "Tonglen Spatial",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "../../icon.png",
+      "sizes": "1228x1228",
+      "type": "image/png"
+    }
+  ]
+}
