@@ -78,6 +78,19 @@ Shaderfehler lösen einen sichtbaren Rückfall aus statt unbemerkt weiterzulaufe
 
 ## Prüfstand und ehrliche Grenzen
 
+Separate Testadresse: https://stream-schlaf-0x-cell.github.io/atem/preview/unified-visuals/
+
+Das Testpaket wird mit `scripts/package-audit-preview.cjs OUTPUT_DIRECTORY
+unified-visuals` erzeugt. Der App-Code bleibt dabei bytegleich; nur Basisadresse,
+Titel und Manifest werden für die separate Vorschau angepasst. Der vollständige
+Git-Baumvergleich der Veröffentlichung bestätigt, dass alle 18 vorhandenen Dateien
+(einschließlich normaler App und Audit-Vorschau) unverändert bleiben. Ergänzt
+werden ausschließlich die HTML-Datei und das Manifest unter `preview/unified-visuals/`.
+
+Für den iPad-Homebildschirm diese Testadresse separat hinzufügen („Tonglen
+Spatial“). Bestehende App-Symbole bleiben bei ihren bisherigen Adressen. Wie
+die Audit-Vorschau benötigt auch dieses Experiment noch Internet.
+
 `node --test tests/ui-audit.test.cjs` prüft sowohl die Audit-Regressionen als auch
 die neue Szenen-/Mischlogik. **40 Tests bestanden**, ebenso `git diff --check`.
 Die Geometrietests verwenden die tatsächlich in der
