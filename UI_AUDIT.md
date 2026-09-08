@@ -3,15 +3,34 @@
 Stand: 8. September 2026 · Branch `agent/ui-audit`
 
 Ausgangspunkt: `785ecfbe874920130f5530c8a4fbb6640139915f` auf
-`agent/v5.2-spatial-classic`. Dieser Ausgangsbranch wurde nicht verändert.
-Keine Veröffentlichung, kein Merge und keine Änderung der öffentlichen Website.
+`agent/v5.2-spatial-classic`. Der ursprüngliche Stand bleibt unter diesem Commit
+erhalten. Die produktive `index.html` wird durch die Audit-Vorschau nicht ersetzt.
 
 ## Status
 
-Das erste Arbeitspaket ist als lokaler Prüfstand implementiert. Die Abnahme auf
+Das erste Arbeitspaket ist als separater Prüfstand implementiert. Die Abnahme auf
 echten Geräten und das musikalische Gegenhören sind **noch offen**. Der neue
 räumliche Renderer, Offline-Pakete, Apple-Apps und HealthKit wurden ausdrücklich
 nicht vor dieser Abnahme begonnen.
+
+## Getrennte Testveröffentlichung
+
+Die verifizierte GitHub-Pages-Quelle ist `agent/v5.2-spatial-classic`, Verzeichnis
+`/`. Für Gerätetests wird dort ausschließlich `preview/ui-audit/` ergänzt; die
+vorhandenen App- und Audiodateien bleiben unverändert. Die Audit-Entwicklung liegt
+weiter auf `agent/ui-audit` und wird nicht in die produktive App übernommen.
+
+`scripts/package-audit-preview.cjs` erstellt die zwei Vorschaudateien. Nur Titel,
+Startadresse, Manifest und Auflösung relativer Ressourcen unterscheiden sich.
+Die Anwendungsskripte werden auf Byte-Gleichheit mit dem geprüften Quellstand
+kontrolliert. Audiodateien werden nicht dupliziert. Die Vorschau ist öffentlich,
+mit `noindex` markiert und weiterhin onlineabhängig (kein Offline-Release).
+
+Vorgesehene Testadresse: https://stream-schlaf-0x-cell.github.io/atem/preview/ui-audit/
+Ein bestehendes Homebildschirm-Symbol startet weiterhin die normale App. Für
+Standalone-Tests muss die Testadresse separat zum Homebildschirm hinzugefügt
+werden. Lautstärke, Qualitäts- und Engine-Präferenz teilen sich wegen derselben
+Webdomain den lokalen Speicher mit der normalen App.
 
 ## Implementiert
 
