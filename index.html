@@ -387,6 +387,11 @@
         .float-btn.active { opacity: 1; border-color: var(--accent-primary); }
         .handle { width: 80px; height: 44px; border: 0; margin: 0 auto 14px; padding: 0; background: transparent; display: block; }
         .handle::after { content: ''; display: block; width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.3); margin: auto; }
+        .menu-heading { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; min-height: 48px; margin-bottom: 14px; position: sticky; top: 0; z-index: 20; border-radius: 14px; background: rgba(14,14,17,0.96); }
+        .menu-heading .handle { margin: 0; }
+        #menu-session-time { justify-self: start; min-width: 0; }
+        #menu-session-time #session-timer { font-size: 1rem; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+        #menu-shuffle-btn { position: static; justify-self: end; width: 44px; height: 44px; box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
         .ctrl-toggle { display: flex; align-items: center; justify-content: center; flex: 0 0 36px; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
         .top-ctrl input { min-width: 0; }
         input[type=range] { min-height: 32px; }
@@ -465,10 +470,13 @@
         <button class="btn" style="margin-top: 40px; width: auto; padding: 14px 40px;" onclick="app.closeSummary()">Schließen</button>
     </div>
     <div id="ui-container">
+        <div class="menu-heading">
+        <div id="menu-session-time"></div>
         <button class="handle" type="button" aria-label="Menü schließen"></button>
-        <button id="menu-shuffle-btn" class="float-btn" title="Zufall: Visuals und Klang; feste Musik bleibt erhalten" style="position:absolute; top:15px; right:20px; box-shadow:none; border:1px solid rgba(255,255,255,0.1);" onclick="app.shuffleSession()">
+        <button id="menu-shuffle-btn" class="float-btn" title="Zufall: Visuals und Klang; feste Musik bleibt erhalten" onclick="app.shuffleSession()">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
         </button>
+        </div>
         <div id="bpm-selector-container" style="display: none; margin-bottom: 20px; animation: fadeIn 0.5s ease;">
             <label style="margin-left: 5px; color: var(--accent-secondary);">Gefundene Takte (Tippen)</label>
             <div id="bpm-selector" class="preset-scroll" style="flex-wrap: wrap; justify-content: flex-start; overflow: visible;"></div>
@@ -3580,6 +3588,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         setUIHidden(hidden) {
             const menu = document.getElementById('ui-container');
+            // One live timer: dock it in the menu's layout instead of covering it
+            // with the drawer (notably on landscape iPads). No timing is restarted.
+            const timer = document.getElementById('session-timer');
+            const timerHost = document.getElementById(hidden ? 'bottom-controls' : 'menu-session-time');
+            if (timer.parentElement !== timerHost) timerHost.appendChild(timer);
             if (hidden && menu.contains(document.activeElement)) document.activeElement.blur();
             const modalOpen = ['info-overlay','summary-modal'].some(id => document.getElementById(id).classList.contains('visible'));
             menu.classList.toggle('hidden', hidden); menu.inert = hidden || modalOpen; menu.setAttribute('aria-hidden', String(hidden));

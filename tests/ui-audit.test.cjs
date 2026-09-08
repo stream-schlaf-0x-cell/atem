@@ -43,7 +43,7 @@ class Element extends Events {
     setAttribute(name,value) { this.attrs[name]=String(value); if(name==='inert')this.inert=true; }
     getAttribute(name) { return this.attrs[name] ?? null; }
     removeAttribute(name) { delete this.attrs[name]; }
-    appendChild(child) { child.parent=this; this.children.push(child); return child; }
+    appendChild(child) { child.remove(); child.parent=this; this.children.push(child); return child; }
     add(option) { this.appendChild(option); }
     remove() { if(this.parent)this.parent.children=this.parent.children.filter(child=>child!==this); }
     contains(element) { return element===this || this.children.some(child=>child.contains(element)); }
@@ -150,6 +150,22 @@ test('HTML scripts parse and every declared id is unique',()=>{
     for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
     const ids=[...html.slice(0,html.indexOf('    <script>')).matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
     assert.equal(new Set(ids).size,ids.length);
+});
+
+test('opening the menu docks the same running timer without resetting its state',()=>{
+    const env=environment(), app=env.app();
+    const timer=env.document.getElementById('session-timer');
+    timer.textContent='04:12'; timer.classList.add('visible');
+    for(let i=0;i<4;i++) {
+        app.setUIHidden(false);
+        assert.equal(timer.parentElement.id,'menu-session-time');
+        assert.equal(env.document.querySelectorAll('#session-timer').length,1);
+        assert.equal(timer.textContent,'04:12');
+        assert.equal(timer.classList.contains('visible'),true);
+        app.setUIHidden(true);
+        assert.equal(timer.parentElement.id,'bottom-controls');
+        assert.equal(timer.textContent,'04:12');
+    }
 });
 test('all 14 families remain available',()=>assert.equal(environment().VISUAL_FAMILIES.length,14));
 test('phase boundaries, holds, and 30-minute fixed rhythms have no accumulating drift',()=>{
