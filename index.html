@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
+    <meta name="atem-build" content="v5.2-start-menu-2026-11-04">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -376,6 +377,11 @@
                 max-height: calc(100dvh - 84px - var(--safe-top));
             }
         }
+        .start-heading { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 14px; border-radius: 14px; background: rgba(14,14,17,0.96); }
+        .start-heading #startBtn { grid-column: 1 / -1; min-height: 52px; margin: 0; }
+        .start-heading .handle { display: flex; align-items: center; justify-content: center; width: 80px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; }
+        .start-heading .handle::after { content: ''; width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.3); }
+        .start-heading #menu-shuffle-btn { position: static; justify-self: end; width: 44px; height: 44px; box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
     </style>
 </head>
 <body class="theme-lotusabend layout-edge">
@@ -417,9 +423,13 @@
         <button class="btn" style="margin-top: 40px; width: auto; padding: 14px 40px;" onclick="app.closeSummary()">Schließen</button>
     </div>
     <div id="ui-container">
-        <div class="handle"></div>
-        <div id="menu-shuffle-btn" class="float-btn" style="position:absolute; top:15px; right:20px; box-shadow:none; border:1px solid rgba(255,255,255,0.1);" onclick="app.shuffleSession()">
+        <div class="start-heading">
+        <button class="btn" id="startBtn" type="button">Beginnen</button>
+        <span aria-hidden="true"></span>
+        <button class="handle" type="button" aria-label="Menü schließen"></button>
+        <div id="menu-shuffle-btn" class="float-btn" title="Zufällige Visuals; Klang bleibt erhalten" onclick="app.shuffleSession()">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
+        </div>
         </div>
         <div id="bpm-selector-container" style="display: none; margin-bottom: 20px; animation: fadeIn 0.5s ease;">
             <label style="margin-left: 5px; color: var(--accent-secondary);">Gefundene Takte (Tippen)</label>
@@ -479,7 +489,7 @@
                         <option value="ambient">Generator: Ambient</option>
                         <option value="bowl">Tibetische Klangschale (Synth)</option>
                         <option value="bowl-high">Tibetische Klangschale (Hell)</option>
-                        <option value="bowl-mp3">Tibetische Klangschale (Original)</option>
+                        <option value="bowl-mp3" selected>Tibetische Klangschale (Original)</option>
                         <option value="water">Fließendes Wasser</option>
                         <option value="audio/accede_atem_track-5_5.mp3">Accede: Atem Track (5.5)</option>
                         <option value="audio/altus_session3.mp3">Altus: Session 3 (5.5)</option>
@@ -502,7 +512,6 @@
             <button class="chip" onclick="app.setDuration(30, this)">30</button>
             <input type="number" placeholder="Min" onchange="app.setDuration(this.value, null)">
         </div>
-        <button class="btn" id="startBtn">Beginnen</button>
     </div>
     <button id="tap-float">♫ Takt tippen</button>
     <button id="stop-float" class="btn stop-mode" style="display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:26px; z-index:200; width:220px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">Beenden</button>
@@ -2289,6 +2298,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.currentColorValue = 8;
             document.getElementById('color-slider').value = 8;
             this.updateThemeColor(8);
+            document.getElementById('soundSelect').value = 'bowl-mp3';
             this.loadPreset('p1', document.querySelector('#breath-presets .chip:first-child'));
             this.setDuration(0, null);
             this.cachedInTimeEl = document.getElementById('inTime');
@@ -3183,11 +3193,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
             if (full && this.visualEngine === 'three') this.randomizeVisualLab();
 
-            // Preserve the existing shuffle behavior, but keep audio and pacer synchronized in-session.
-            const audioPool = ['gentle', 'ambient', 'bowl-mp3'];
-            const randomAudio = audioPool[Math.floor(Math.random() * audioPool.length)];
-            document.getElementById('soundSelect').value = randomAudio;
-            if (this.isRunning) this.syncAudioAndPacer(randomAudio);
+            // Visual exploration preserves the selected sound and its running timeline.
         }
 
         toggleDrift(state) {
