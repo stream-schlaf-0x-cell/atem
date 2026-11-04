@@ -2,6 +2,15 @@
 
 Experimenteller Branch: `agent/unified-visuals` · 8. September 2026
 
+## Einstieg vom 4. November 2026
+
+„Beginnen“ steht nun an erster Stelle der angehefteten Menü-Kopfzeile. Damit
+bleibt die Hauptaktion beim Öffnen und beim Scrollen sichtbar, einschließlich
+kleiner eingebetteter Fenster. Der bisherige Button mit seiner bestehenden
+Start-/Abbruch-/Fortsetzen-Steuerung wird lediglich verschoben; die Presets
+bleiben verfügbar. Der Browser-Prüfstand `tests/start-button-layout.cjs` prüft
+Sichtbarkeit und Trefferfläche auf Smartphones, Tablets, Desktop und in Iframes.
+
 ## Rückkehrpunkt und Umfang
 
 Ausgangspunkt ist der geprüfte Audit-Stand, ergänzt um die Menü-/Zeitanzeige-

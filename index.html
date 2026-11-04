@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
-    <meta name="atem-build" content="v5.3-unified-experimental-2026-09-08">
+    <meta name="atem-build" content="v5.3-unified-experimental-2026-11-04">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -389,6 +389,7 @@
         .handle::after { content: ''; display: block; width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.3); margin: auto; }
         .menu-heading { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; min-height: 48px; margin-bottom: 14px; position: sticky; top: 0; z-index: 20; border-radius: 14px; background: rgba(14,14,17,0.96); }
         .menu-heading .handle { margin: 0; }
+        .menu-heading #startBtn { grid-column: 1 / -1; min-height: 52px; margin: 0; }
         #menu-session-time { justify-self: start; min-width: 0; }
         #menu-session-time #session-timer { font-size: 1rem; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
         #menu-shuffle-btn { position: static; justify-self: end; width: 44px; height: 44px; box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
@@ -471,6 +472,7 @@
     </div>
     <div id="ui-container">
         <div class="menu-heading">
+        <button class="btn" id="startBtn" type="button">Beginnen</button>
         <div id="menu-session-time"></div>
         <button class="handle" type="button" aria-label="Menü schließen"></button>
         <button id="menu-shuffle-btn" class="float-btn" title="Zufall: Visuals und Klang; feste Musik bleibt erhalten" onclick="app.shuffleSession()">
@@ -562,7 +564,6 @@
             <button class="chip" onclick="app.setDuration(30, this)">30</button>
             <input type="number" placeholder="Min" min="0" aria-label="Eigene Sitzungsdauer in Minuten, null bedeutet unbegrenzt" onchange="app.setDuration(this.value, null)">
         </div>
-        <button class="btn" id="startBtn">Beginnen</button>
     </div>
     <button id="tap-float">♫ Takt tippen</button>
     <button id="stop-float" class="btn stop-mode" style="display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:26px; z-index:200; width:220px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">Beenden</button>

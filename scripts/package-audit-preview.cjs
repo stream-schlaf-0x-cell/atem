@@ -10,7 +10,7 @@ const destination = process.argv[2];
 const variant = process.argv[3] || 'ui-audit';
 const variants = {
     'ui-audit': {build:'v5.2-ui-audit-2026-09-08', title:'Tonglen · Audit-Test', shortName:'Tonglen Test'},
-    'unified-visuals': {build:'v5.3-unified-experimental-2026-09-08', title:'Tonglen · Unified Visuals', shortName:'Tonglen Spatial'}
+    'unified-visuals': {build:'v5.3-unified-experimental-2026-11-04', title:'Tonglen · Unified Visuals', shortName:'Tonglen Spatial'}
 };
 const config = variants[variant];
 assert(destination && config, 'Usage: node scripts/package-audit-preview.cjs OUTPUT_DIRECTORY [ui-audit|unified-visuals]');
