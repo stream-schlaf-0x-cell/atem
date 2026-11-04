@@ -14,6 +14,15 @@ werden an der von „Atmen“ verwendeten Hauptadresse auf dem bisherigen V5.2-S
 veröffentlicht. Der Browser-Prüfstand `tests/start-button-layout.cjs` prüft
 Sichtbarkeit und Trefferfläche auf Smartphones, Tablets, Desktop und in Iframes.
 
+Abnahme am 4. November: Hauptseite und Unified-Vorschau liefern die neuen Dateien
+exakt aus. Der Browser-Test besteht mit installiertem Chrome in allen neun
+Konfigurationen je Adresse: 320×480, 390×844, 844×390, 768×1024, 1024×768,
+1440×900, Einbettungen 320×240 und 640×200 sowie 375×667 mit 200 Prozent
+Schriftgröße. Geprüft werden Öffnen und Scrollen, der Original-Klangschalen-
+Standard und der Erhalt des gewählten Klangs beim Visual-Zufall. Dies sind
+Browserprüfungen mit diesen Fenstergrößen, keine erneute native iPad-Abnahme.
+Die 40 bestehenden Logiktests bestehen ebenfalls.
+
 ## Rückkehrpunkt und Umfang
 
 Ausgangspunkt ist der geprüfte Audit-Stand, ergänzt um die Menü-/Zeitanzeige-
