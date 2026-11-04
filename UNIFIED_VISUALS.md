@@ -4,7 +4,7 @@ Experimenteller Branch: `agent/unified-visuals` · 8. September 2026
 
 ## Einstieg vom 4. November 2026
 
-„Beginnen“ steht nun an erster Stelle der angehefteten Menü-Kopfzeile. Damit
+„Beginnen“ steht nun in einer eigenen angehefteten Startleiste vor der Menü-Kopfzeile. Damit
 bleibt die Hauptaktion beim Öffnen und beim Scrollen sichtbar, einschließlich
 kleiner eingebetteter Fenster. Der bisherige Button mit seiner bestehenden
 Start-/Abbruch-/Fortsetzen-Steuerung wird lediglich verschoben; die Presets
@@ -30,8 +30,9 @@ Arbeitspakete.
 
 Die laufende Zeitanzeige wird beim Öffnen des Startmenüs in dessen Kopfzeile
 eingehängt. Beim Schließen kehrt derselbe Knoten an seinen bisherigen Platz
-zurück. Keine zweite Uhr, keine Timer-Neustarts. Die Kopfzeile bleibt beim
-Scrollen sichtbar; Zeit, Menügriff und Zufallsbutton besitzen getrennte Plätze.
+zurück. Keine zweite Uhr, keine Timer-Neustarts. Zeit, Menügriff und
+Zufallsbutton besitzen getrennte Plätze. Beim Scrollen bleibt die eigene
+Startleiste angeheftet, auch wenn das Fenster für die gesamte Kopfzeile zu klein ist.
 
 ## Classic wird tatsächlich räumlich
 
