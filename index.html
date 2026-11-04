@@ -377,8 +377,9 @@
                 max-height: calc(100dvh - 84px - var(--safe-top));
             }
         }
-        .start-heading { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 14px; border-radius: 14px; background: rgba(14,14,17,0.96); }
-        .start-heading #startBtn { grid-column: 1 / -1; min-height: 52px; margin: 0; }
+        .start-action { position: sticky; top: 0; z-index: 21; padding-bottom: 8px; background: rgba(14,14,17,0.98); }
+        .start-action #startBtn { min-height: 52px; margin: 0; }
+        .start-heading { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; margin-bottom: 14px; border-radius: 14px; background: rgba(14,14,17,0.96); }
         .start-heading .handle { display: flex; align-items: center; justify-content: center; width: 80px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; }
         .start-heading .handle::after { content: ''; width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.3); }
         .start-heading #menu-shuffle-btn { position: static; justify-self: end; width: 44px; height: 44px; box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
@@ -423,8 +424,10 @@
         <button class="btn" style="margin-top: 40px; width: auto; padding: 14px 40px;" onclick="app.closeSummary()">Schließen</button>
     </div>
     <div id="ui-container">
-        <div class="start-heading">
+        <div class="start-action">
         <button class="btn" id="startBtn" type="button">Beginnen</button>
+        </div>
+        <div class="start-heading">
         <span aria-hidden="true"></span>
         <button class="handle" type="button" aria-label="Menü schließen"></button>
         <div id="menu-shuffle-btn" class="float-btn" title="Zufällige Visuals; Klang bleibt erhalten" onclick="app.shuffleSession()">

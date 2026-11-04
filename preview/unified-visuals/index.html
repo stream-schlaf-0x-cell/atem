@@ -390,9 +390,10 @@
         .float-btn.active { opacity: 1; border-color: var(--accent-primary); }
         .handle { width: 80px; height: 44px; border: 0; margin: 0 auto 14px; padding: 0; background: transparent; display: block; }
         .handle::after { content: ''; display: block; width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.3); margin: auto; }
-        .menu-heading { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; min-height: 48px; margin-bottom: 14px; position: sticky; top: 0; z-index: 20; border-radius: 14px; background: rgba(14,14,17,0.96); }
+        .menu-heading { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; min-height: 48px; margin-bottom: 14px; position: relative; border-radius: 14px; background: rgba(14,14,17,0.96); }
         .menu-heading .handle { margin: 0; }
-        .menu-heading #startBtn { grid-column: 1 / -1; min-height: 52px; margin: 0; }
+        .start-action { position: sticky; top: 0; z-index: 21; padding-bottom: 8px; background: rgba(14,14,17,0.98); }
+        .start-action #startBtn { min-height: 52px; margin: 0; }
         #menu-session-time { justify-self: start; min-width: 0; }
         #menu-session-time #session-timer { font-size: 1rem; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
         #menu-shuffle-btn { position: static; justify-self: end; width: 44px; height: 44px; box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
@@ -474,8 +475,10 @@
         <button class="btn" style="margin-top: 40px; width: auto; padding: 14px 40px;" onclick="app.closeSummary()">Schließen</button>
     </div>
     <div id="ui-container">
-        <div class="menu-heading">
+        <div class="start-action">
         <button class="btn" id="startBtn" type="button">Beginnen</button>
+        </div>
+        <div class="menu-heading">
         <div id="menu-session-time"></div>
         <button class="handle" type="button" aria-label="Menü schließen"></button>
         <button id="menu-shuffle-btn" class="float-btn" title="Zufällige Visuals; Klang bleibt erhalten" onclick="app.shuffleSession()">
