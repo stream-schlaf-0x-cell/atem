@@ -42,7 +42,14 @@ async function checkButton(frame, label) {
                 frame=await page.locator('iframe').elementHandle().then(element=>element.contentFrame());
             } else await page.goto(url,{waitUntil:'domcontentloaded'});
             await frame.locator('#startBtn').waitFor();
+            await frame.waitForFunction(()=>Boolean(window.app));
             await frame.evaluate(()=>document.fonts.ready);
+            assert.equal(await frame.locator('#soundSelect').inputValue(),'bowl-mp3',scenario.name+' must open with the original Tibetan bowl');
+            if(scenario.name==='small phone') {
+                await frame.locator('#soundSelect').selectOption('water');
+                await frame.evaluate(()=>app.randomizeVisuals());
+                assert.equal(await frame.locator('#soundSelect').inputValue(),'water','Visual randomization must preserve the selected sound');
+            }
             if(scenario.largeText)await frame.evaluate(()=>{document.documentElement.style.fontSize='200%';});
             await checkButton(frame,scenario.name+' on opening');
             await frame.locator('#ui-container').evaluate(menu=>{menu.scrollTop=menu.scrollHeight;});

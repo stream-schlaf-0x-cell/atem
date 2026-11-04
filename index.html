@@ -452,7 +452,7 @@
         <button id="info-toggle-btn" class="float-btn" style="left: 20px; top: 100px;" onclick="app.toggleInfo()" title="Über Tonglen">
             <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
         </button>
-        <button id="top-random-btn" class="float-btn" title="Zufall: Visuals und Klang; feste Musik bleibt erhalten" onclick="app.randomizeVisuals()">
+        <button id="top-random-btn" class="float-btn" title="Zufällige Visuals; Klang bleibt erhalten" onclick="app.randomizeVisuals()">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
         </button>
         <button id="desktop-viz-toggle" class="float-btn" onclick="app.toggleMixer()" title="Visuals bearbeiten">
@@ -475,7 +475,7 @@
         <button class="btn" id="startBtn" type="button">Beginnen</button>
         <div id="menu-session-time"></div>
         <button class="handle" type="button" aria-label="Menü schließen"></button>
-        <button id="menu-shuffle-btn" class="float-btn" title="Zufall: Visuals und Klang; feste Musik bleibt erhalten" onclick="app.shuffleSession()">
+        <button id="menu-shuffle-btn" class="float-btn" title="Zufällige Visuals; Klang bleibt erhalten" onclick="app.shuffleSession()">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
         </button>
         </div>
@@ -2676,6 +2676,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.currentColorValue = 8;
             document.getElementById('color-slider').value = 8;
             this.updateThemeColor(8);
+            document.getElementById('soundSelect').value = 'bowl-mp3';
             this.loadPreset('p1', document.querySelector('#breath-presets .chip:first-child'));
             this.setDuration(0, null);
             this.cachedInTimeEl = document.getElementById('inTime');
@@ -3673,14 +3674,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (full && this.visualEngine === 'three') this.randomizeVisualLab();
             this.rememberVisualRecipe();
 
-            // Preserve the existing shuffle behavior, but keep audio and pacer synchronized in-session.
-            if (!COMPOSED_TRACKS[document.getElementById('soundSelect').value]) {
-                const audioPool = ['gentle', 'ambient', 'bowl-mp3'];
-                const randomAudio = audioPool[Math.floor(Math.random() * audioPool.length)];
-                document.getElementById('soundSelect').value = randomAudio;
-                this.updateRhythmLock();
-                if (['running','loading','synchronizing','resuming'].includes(this.sessionState)) this.syncAudioAndPacer(randomAudio);
-            }
+            // Visual exploration preserves the selected sound and its running timeline.
         }
 
         toggleDrift(state) {

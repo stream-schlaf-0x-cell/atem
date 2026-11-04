@@ -8,7 +8,10 @@ Experimenteller Branch: `agent/unified-visuals` · 8. September 2026
 bleibt die Hauptaktion beim Öffnen und beim Scrollen sichtbar, einschließlich
 kleiner eingebetteter Fenster. Der bisherige Button mit seiner bestehenden
 Start-/Abbruch-/Fortsetzen-Steuerung wird lediglich verschoben; die Presets
-bleiben verfügbar. Der Browser-Prüfstand `tests/start-button-layout.cjs` prüft
+bleiben verfügbar. Beim Laden ist die Original-Klangschale ausdrücklich gesetzt;
+Visual-Zufall verändert den Klang nicht mehr. Dieselben Einstiegskorrekturen
+werden an der von „Atmen“ verwendeten Hauptadresse auf dem bisherigen V5.2-Stand
+veröffentlicht. Der Browser-Prüfstand `tests/start-button-layout.cjs` prüft
 Sichtbarkeit und Trefferfläche auf Smartphones, Tablets, Desktop und in Iframes.
 
 ## Rückkehrpunkt und Umfang
