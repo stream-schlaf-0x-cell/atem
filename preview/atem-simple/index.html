@@ -1551,9 +1551,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const gl = this.renderer.getContext();
                 const debug = gl.getExtension('WEBGL_debug_renderer_info');
                 this.gpuRenderer = String(debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+                const softwareGpu = /SwiftShader|llvmpipe|softpipe|software|Microsoft Basic Render/i.test(this.gpuRenderer);
                 const legacyDesktopGpu = !this.mobile && /(Intel.*(?:HD|Iris)|NVIDIA.*GeForce GT\s*\d{3}M|AMD.*Radeon R9 M)/i.test(this.gpuRenderer);
                 const appleSiliconGpu = !this.mobile && /Apple\s*(?:M\d|GPU)/i.test(this.gpuRenderer) && this.cores >= 8;
-                if (legacyDesktopGpu) this.configureHardwareTier('low');
+                if (softwareGpu) {
+                    this.configureHardwareTier('low');
+                    this.maxPoints = Math.min(this.maxPoints, 2000); this.minPoints = Math.min(this.minPoints, 600);
+                    this.dprCap = Math.min(this.dprCap, 0.75);
+                    this.renderPixelRatio = Math.min(window.devicePixelRatio || 1, this.dprCap) * Math.sqrt(this.qualityScale);
+                } else if (legacyDesktopGpu) this.configureHardwareTier('low');
                 else if (appleSiliconGpu) this.configureHardwareTier('high');
                 document.body.dataset.visualTier = this.hardwareTier;
             } catch (error) {
