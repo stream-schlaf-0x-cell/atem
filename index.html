@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
-    <meta name="atem-build" content="v5.2-start-menu-2026-11-04">
+    <meta name="atem-build" content="v5.2-ui-polish-2026-11-27">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -383,6 +383,14 @@
         .start-heading .handle { display: flex; align-items: center; justify-content: center; width: 80px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; }
         .start-heading .handle::after { content: ''; width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.3); }
         .start-heading #menu-shuffle-btn { position: static; justify-self: end; width: 44px; height: 44px; box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
+        #advanced-visuals { margin-top: 18px; }
+        #advanced-visuals > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+        #advanced-visuals .lab-locks { display: flex; }
+        #advanced-visuals .lab-target-label { display: block; }
+        .collapsible-time[open] #timing-grid { display: grid; }
+        @media (max-width: 767px) {
+            #desktop-viz-toggle { display: flex; right: calc(150px + var(--safe-right)); }
+        }
     </style>
 </head>
 <body class="theme-lotusabend layout-edge">
@@ -409,9 +417,9 @@
         <div id="top-random-btn" class="float-btn" onclick="app.randomizeVisuals()">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
         </div>
-        <div id="desktop-viz-toggle" class="float-btn" onclick="app.toggleMixer()" title="Visuals bearbeiten">
+        <button id="desktop-viz-toggle" type="button" class="float-btn" onclick="app.toggleMixer()" title="Visuals bearbeiten" aria-label="Visuals bearbeiten">
             <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-        </div>
+        </button>
         <div id="layout-toggle-btn" class="float-btn" onclick="app.cycleLayout()" title="Text-Position ändern">
             <svg viewBox="0 0 24 24"><path d="M4 15h16v-2H4v2zm0 4h16v-2H4v2zm0-8h16V9H4v2zm0-6v2h16V5H4z"/></svg>
         </div>
@@ -438,29 +446,7 @@
             <label style="margin-left: 5px; color: var(--accent-secondary);">Gefundene Takte (Tippen)</label>
             <div id="bpm-selector" class="preset-scroll" style="flex-wrap: wrap; justify-content: flex-start; overflow: visible;"></div>
         </div>
-        <div class="action-row" style="margin-bottom: 20px;">
-            <button class="chip active" id="mixer-toggle" onclick="app.toggleMixer()">Visuals anpassen</button>
-            <button id="reverse-mode-btn" class="chip" onclick="app.toggleReverse();">
-                <span>Tonglen-Modus</span>
-            </button>
-        </div>
-        <label style="margin-left: 5px;">Modus</label>
-        <div class="mode-row" id="viz-mode-chips" style="width: 100%; margin-bottom: 20px;">
-            <button class="chip" onclick="app.setVisualMode('mist', this)">Nebel</button>
-            <button class="chip" onclick="app.setVisualMode('circle', this)">Licht</button>
-            <button class="chip" onclick="app.setVisualMode('ripple', this)">Welle</button>
-            <button class="chip" onclick="app.setVisualMode('luma', this)">Linien</button>
-            <button class="chip" onclick="app.setVisualMode('leere', this)">Leere</button>
-            <button class="chip" onclick="app.setVisualMode('aura', this)">Aura</button>
-        </div>
-        <label style="margin-left: 5px;">Pure Lab Sets</label>
-        <div class="pure-set-grid" id="pure-set-grid">
-            <button class="chip" onclick="app.loadPureSet(0,this)">Blüte</button><button class="chip" onclick="app.loadPureSet(1,this)">Spirale</button>
-            <button class="chip" onclick="app.loadPureSet(2,this)">Tunnel</button><button class="chip" onclick="app.loadPureSet(3,this)">Schleier</button>
-            <button class="chip" onclick="app.loadPureSet(4,this)">Orbit</button><button class="chip" onclick="app.loadPureSet(5,this)">Kathedrale</button>
-            <button class="chip" onclick="app.loadPureSet(6,this)">Mandala</button><button class="chip" onclick="app.loadPureSet(7,this)">Aurora</button>
-        </div>
-        <label style="margin-left: 5px;">Presets</label>
+        <label style="margin-left: 5px;">Atemrhythmen</label>
         <div class="preset-scroll" id="breath-presets">
             <button class="chip" onclick="app.loadPreset('p1', this)">5.5 : 5.5</button>
             <button class="chip" onclick="app.loadPreset('p2', this)">4 : 4</button>
@@ -521,7 +507,7 @@
     <button id="restore-ui-btn" aria-label="Menü öffnen">
         <svg viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
     </button>
-    <button id="xy-pad-toggle-btn" class="float-btn" onclick="app.toggleXYPad()" title="XY-Pad">
+    <button id="xy-pad-toggle-btn" type="button" class="float-btn" onclick="app.toggleXYPad()" title="XY-Pad" aria-label="XY-Pad öffnen">
         <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
     </button>
     <div id="xy-pad-window">
@@ -553,15 +539,17 @@
         <button class="close-btn" onclick="app.toggleXYPad()">Schließen</button>
     </div>
     <div id="xy-pad-container">
+        <button id="mixer-toggle" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+        <div id="viz-mode-chips" hidden aria-hidden="true"></div>
         <section id="visual-lab">
             <div class="visual-lab-head">
-                <div class="visual-lab-title"><strong>Visual Lab</strong><small>V5.2 · räumlicher Form-Crossfader</small></div>
-                <div class="engine-switch" role="group" aria-label="Visual Engine">
+                <div class="visual-lab-title"><strong>Visual Lab</strong><small>14 Formen · ein gemeinsamer Editor</small></div>
+                <div class="engine-switch" style="display:none" aria-hidden="true" inert>
                     <button id="engine-three" type="button" onclick="app.setVisualEngine('three')">V5 Lab</button>
                     <button id="engine-canvas" class="active" type="button" onclick="app.setVisualEngine('canvas')">Classic</button>
                 </div>
             </div>
-            <div id="three-unavailable">Das Visual Lab konnte nicht geladen werden. Classic bleibt vollständig verfügbar.</div>
+            <div id="three-unavailable">Die Grafik wurde für dieses Gerät vereinfacht. Deine Atmung bleibt nutzbar.</div>
             <div id="three-controls">
                 <div class="seed-console">
                     <button type="button" onclick="app.visualHistory(-1)" title="Vorheriger Seed">‹</button>
@@ -571,28 +559,34 @@
                     <button type="button" onclick="app.resetVisualOrientation()" title="Ansicht zentrieren" aria-label="Ansicht zentrieren">◎</button>
                 </div>
                 <div id="family-selector" class="family-scroll" aria-label="Visual Set"></div>
+                <div class="lab-actions">
+                    <button id="mutate-visual" type="button" class="lab-action primary" onclick="app.mutateVisual()">Mutieren</button>
+                    <button type="button" class="lab-action" onclick="app.randomizeVisualLab()">Alles neu</button>
+                </div>
                 <div class="lab-slider-grid">
-                    <div class="lab-slider"><label><span>Form</span><output id="lab-form-val">63</output></label><input id="lab-form" type="range" min="0" max="1" step="0.001" value="0.63"></div>
                     <div class="lab-slider"><label><span>Bewegung</span><output id="lab-motion-val">46</output></label><input id="lab-motion" type="range" min="0" max="1" step="0.001" value="0.46"></div>
-                    <div class="lab-slider"><label><span>Tiefe</span><output id="lab-depth-val">68</output></label><input id="lab-depth" type="range" min="0" max="1" step="0.001" value="0.68"></div>
                     <div class="lab-slider"><label><span>Licht</span><output id="lab-light-val">72</output></label><input id="lab-light" type="range" min="0" max="1" step="0.001" value="0.72"></div>
-                    <div class="lab-slider"><label><span>Komplexität</span><output id="lab-complexity-val">62</output></label><input id="lab-complexity" type="range" min="0.05" max="1" step="0.01" value="0.62"></div>
-                    <div class="lab-slider"><label><span>Atmosphäre</span><output id="lab-atmosphere-val">42</output></label><input id="lab-atmosphere" type="range" min="0" max="1" step="0.001" value="0.42"></div>
-                    <div class="lab-slider"><label><span>Rotation</span><output id="lab-rotation-val">20</output></label><input id="lab-rotation" type="range" min="-1" max="1" step="0.01" value="0.2"></div>
                     <div class="lab-slider"><label><span>Atem-Reaktion</span><output id="lab-response-val">68</output></label><input id="lab-response" type="range" min="0" max="1" step="0.01" value="0.68"></div>
-                    <div class="lab-slider"><label><span>Farbvarianz</span><output id="lab-colorVariance-val">46</output></label><input id="lab-colorVariance" type="range" min="0" max="1" step="0.01" value="0.46"></div>
-                    <div class="lab-slider"><label><span>Chaos</span><output id="lab-chaos-val">22</output></label><input id="lab-chaos" type="range" min="0" max="1" step="0.01" value="0.22"></div>
                 </div>
                 <div class="lab-drift-panel">
                     <div class="lab-drive-toggles">
                         <button id="lab-drift-btn" type="button" class="chip" onclick="app.toggleDrift()"><span>Visual-Drive</span><span id="lab-drift-status" style="opacity:0.55">Aus</span></button>
                         <button id="lab-color-drift-btn" type="button" class="chip" onclick="app.toggleColorDrift()"><span>Farb-Drive</span><span id="lab-color-drift-status" style="opacity:0.55">Aus</span></button>
                     </div>
-                    <div class="lab-slider-grid">
-                        <div class="lab-slider"><label><span>Visual-Rhythmus</span><output id="lab-drift-speed-val">4×</output></label><input id="lab-drift-speed" type="range" min="1" max="12" step="0.5" value="4"></div>
-                        <div class="lab-slider"><label><span>Farb-Rhythmus</span><output id="lab-color-drift-val">4×</output></label><input id="lab-color-drift" type="range" min="1" max="12" step="0.5" value="4"></div>
-                    </div>
                 </div>
+                <details id="advanced-visuals" class="master-section">
+                    <summary>Erweitert</summary>
+                    <div class="lab-slider-grid">
+                        <div class="lab-slider"><label><span>Form</span><output id="lab-form-val">63</output></label><input id="lab-form" type="range" min="0" max="1" step="0.001" value="0.63"></div>
+                        <div class="lab-slider"><label><span>Tiefe</span><output id="lab-depth-val">68</output></label><input id="lab-depth" type="range" min="0" max="1" step="0.001" value="0.68"></div>
+                        <div class="lab-slider"><label><span>Komplexität</span><output id="lab-complexity-val">62</output></label><input id="lab-complexity" type="range" min="0.05" max="1" step="0.01" value="0.62"></div>
+                        <div class="lab-slider"><label><span>Atmosphäre</span><output id="lab-atmosphere-val">42</output></label><input id="lab-atmosphere" type="range" min="0" max="1" step="0.001" value="0.42"></div>
+                        <div class="lab-slider"><label><span>Rotation</span><output id="lab-rotation-val">20</output></label><input id="lab-rotation" type="range" min="-1" max="1" step="0.01" value="0.2"></div>
+                        <div class="lab-slider"><label><span>Farbvarianz</span><output id="lab-colorVariance-val">46</output></label><input id="lab-colorVariance" type="range" min="0" max="1" step="0.01" value="0.46"></div>
+                        <div class="lab-slider"><label><span>Chaos</span><output id="lab-chaos-val">22</output></label><input id="lab-chaos" type="range" min="0" max="1" step="0.01" value="0.22"></div>
+                        <div class="lab-slider"><label><span>Visual-Rhythmus</span><output id="lab-drift-speed-val">7×</output></label><input id="lab-drift-speed" type="range" min="1" max="12" step="0.5" value="7"></div>
+                        <div class="lab-slider"><label><span>Farb-Rhythmus</span><output id="lab-color-drift-val">7×</output></label><input id="lab-color-drift" type="range" min="1" max="12" step="0.5" value="7"></div>
+                    </div>
                 <div class="lab-target-label">Mutationsziele · aktiv wird verändert</div>
                 <div class="lab-locks" aria-label="Parameter zum Mutieren auswählen">
                     <button id="target-family" type="button" class="chip active" onclick="app.toggleVisualTarget('family')">Set</button>
@@ -608,16 +602,21 @@
                     <button id="target-chaos" type="button" class="chip active" onclick="app.toggleVisualTarget('chaos')">Chaos</button>
                     <button id="target-color" type="button" class="chip active" onclick="app.toggleVisualTarget('color')">Farbe</button>
                 </div>
-                <div class="lab-actions">
-                    <button type="button" class="lab-action primary" onclick="app.mutateVisual()">Mutieren</button>
-                    <button type="button" class="lab-action" onclick="app.randomizeVisualLab()">Reset & neu</button>
-                    <p class="lab-action-note"><strong>Mutieren</strong> verändert nur markierte Parameter. <strong>Reset & neu</strong> erzeugt unabhängig davon ein vollständiges neues Universum.</p>
+                <p class="lab-action-note"><strong>Mutieren</strong> verändert nur markierte Parameter. <strong>Alles neu</strong> erzeugt unabhängig davon ein vollständiges neues Muster.</p>
+                <label>Standardsets</label>
+                <div class="pure-set-grid" id="pure-set-grid">
+                    <button class="chip" onclick="app.loadPureSet(0,this)">Blüte</button><button class="chip" onclick="app.loadPureSet(1,this)">Spirale</button>
+                    <button class="chip" onclick="app.loadPureSet(2,this)">Tunnel</button><button class="chip" onclick="app.loadPureSet(3,this)">Schleier</button>
+                    <button class="chip" onclick="app.loadPureSet(4,this)">Orbit</button><button class="chip" onclick="app.loadPureSet(5,this)">Kathedrale</button>
+                    <button class="chip" onclick="app.loadPureSet(6,this)">Mandala</button><button class="chip" onclick="app.loadPureSet(7,this)">Aurora</button>
                 </div>
+                <button id="reverse-mode-btn" type="button" class="chip" onclick="app.toggleReverse()">Tonglen-Modus</button>
+                </details>
                 <div class="lab-meter"><span id="lab-family">Breathfield</span><span id="lab-performance">Adaptive Qualität</span></div>
             </div>
         </section>
         <details id="classic-controls" class="master-section">
-            <summary>Classic Canvas bearbeiten</summary>
+            <summary>Zusätzliche Optionen</summary>
         <div class="slider-group" id="viz-sliders" style="display: block;">
             <label><span>Chaos / Varianz</span><span id="chaos-val">0%</span></label>
             <input type="range" id="randomness-slider" min="0" max="1" step="0.01" value="0">
@@ -640,14 +639,14 @@
                 <summary>Drift & Sync</summary>
                 <button id="drift-btn" class="chip" style="width:100%; justify-content: space-between; display: flex; margin-top: 10px;" onclick="app.toggleDrift()"><span>Auto-Drift</span><span id="drift-status" style="opacity:0.5">Aus</span></button>
                 <div id="drift-controls" style="display:none; margin-top:12px;">
-                    <label><span>Dauer: <span id="drift-val">4</span> Phase</span></label>
-                    <input type="range" id="drift-slider" min="1" max="12" step="0.5" value="4">
+                    <label><span>Dauer: <span id="drift-val">7</span> Zyklen</span></label>
+                    <input type="range" id="drift-slider" min="1" max="12" step="0.5" value="7">
                 </div>
                 <div style="margin-top: 10px;">
                     <button id="color-drift-btn" class="chip" style="width:100%; justify-content: space-between; display: flex;" onclick="app.toggleColorDrift()"><span>Farb-Drift</span><span id="color-drift-status" style="opacity:0.5">Aus</span></button>
                     <div id="color-drift-controls" style="display:none; margin-top:12px;">
-                        <label><span>Dauer: <span id="color-drift-val">4</span> Zyklen</span></label>
-                        <input type="range" id="color-drift-slider" min="1" max="12" step="0.5" value="4">
+                        <label><span>Dauer: <span id="color-drift-val">7</span> Zyklen</span></label>
+                        <input type="range" id="color-drift-slider" min="1" max="12" step="0.5" value="7">
                     </div>
                 </div>
             </details>
@@ -666,7 +665,7 @@
                 </div>
                 <div class="info-item">
                     <span class="icon">🎛️</span>
-                    <p><strong>Unendliches Visual Lab.</strong><br>Erkunde generative Atemräume, wähle Mutationsziele oder starte mit einem ruhigen Pure Set. Classic Canvas bleibt jederzeit verfügbar.</p>
+                    <p><strong>Visual Lab.</strong><br>Der Stift öffnet alle 14 Formen und Mutieren. Unter „Erweitert“ findest du zusätzliche Regler, Mutationsziele und Standardsets. Das XY-Pad mischt deine gewählten Formen.</p>
                 </div>
                 <div class="info-item">
                     <span class="icon">⚙️</span>
@@ -2266,9 +2265,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.tapTimes = []; this.isTapperActive = false; this.tapperTimeout = null; this.metronomeTimeout = null; this.msPerBeat = 0; this.tapBpm = 0;
             this.musicalLoopOptions = [];
             this.driftWasActiveBeforeDrag = false;
-            this.evolveActive = false; this.evolveCycles = 4; this.evolveProgress = 0;
+            this.evolveActive = false; this.evolveCycles = 7; this.evolveProgress = 0;
             this.driftOrbitPhase = 0; this.driftOrbitRadius = 0; this.driftOrbitShape = 'circle';
-            this.colorDriftActive = false; this.colorDriftDirection = 1; this.colorDriftCycles = 4;
+            this.colorDriftActive = false; this.colorDriftDirection = 1; this.colorDriftCycles = 7;
             this.currentColorValue = 0; this.currentPreset = ""; this.layoutState = 1;
             this.timerWorker = null; this.timerFallback = null;
             this.idleLoopStarted = false;
@@ -2290,7 +2289,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.addEventListener('keydown', (e) => {
                 if (e.code === 'Space' && !e.repeat) {
                     const activeEl = document.activeElement;
-                    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT' || activeEl.tagName === 'BUTTON' || activeEl.isContentEditable)) return;
+                    if (activeEl && (activeEl.closest('input, select, button, textarea, summary, a[href]') || activeEl.isContentEditable)) return;
                     e.preventDefault();
                     if (document.getElementById('summary-modal').classList.contains('visible')) this.closeSummary();
                     else this.toggle();
@@ -2310,8 +2309,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.updateInfoPanel();
             this.updateDropdownOptions();
             this.applyVisualRecipe(this.visualRecipe, true);
-            const preferredEngine = safeStorage.get('atem-visual-engine', 'three');
-            this.setVisualEngine(preferredEngine === 'canvas' ? 'canvas' : 'three');
+            this.setVisualEngine('three');
+            this.initializeVisualExperience();
+        }
+        initializeVisualExperience() {
+            const family = Math.floor(new SeededRandom(this.nextVisualSeed()).next() * VISUAL_FAMILIES.length);
+            this.randomizeVisualLab(family);
+            this.toggleDrift(true);
+            if (!this.colorDriftActive) this.toggleColorDrift();
         }
         syncUIState() {
             const getEl = id => document.getElementById(id);
@@ -2868,9 +2873,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
             this.applyVisualRecipe(next, true); this.setVisualEngine('three'); this.triggerVisualPulse(0.9);
         }
-        randomizeVisualLab() {
+        randomizeVisualLab(requestedFamily = null) {
             const seed = this.nextVisualSeed(); const random = new SeededRandom(seed);
-            const next = this.beautifulVisualRecipe(seed, null, false);
+            const next = this.beautifulVisualRecipe(seed, requestedFamily, false);
             this.randomizeLabCorners(random, next.selectedFamily);
             const color = random.next() * 100; this.currentColorValue = color;
             document.getElementById('color-slider').value = color; this.updateThemeColor(color);
@@ -3150,53 +3155,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.infiniteViz) this.infiniteViz.setColor({ r:rA, g:gA, b:bA }, { r, g, b });
         }
 
-        /* Full randomization is user-triggered; startup keeps the familiar single-mode behavior. */
+        /* Use the existing curated recipes for every public random action. */
         randomizeVisuals(full = true) {
-            // Random color
-            const r = Math.random() * 100;
-            this.currentColorValue = r;
-            document.getElementById('color-slider').value = r;
-            this.updateThemeColor(r);
-
-            const modes = ['mist', 'circle', 'ripple', 'luma', 'leere', 'aura'];
-            const randomMode = modes[Math.floor(Math.random() * modes.length)];
-
-            if (full) {
-                const shuffledModes = modes.slice().sort(() => Math.random() - 0.5);
-                this.padCorners = { tl: shuffledModes[0], tr: shuffledModes[1], bl: shuffledModes[2], br: shuffledModes[3] };
-
-                // Keep random values expressive but below sustained worst-case GPU load.
-                const chaos = Math.random() * 0.8;
-                const overdrive = Math.pow(Math.random(), 1.5) * 0.8;
-                const points = 3 + Math.floor(Math.random() * 10);
-                document.getElementById('randomness-slider').value = chaos;
-                document.getElementById('overdrive-slider').value = overdrive;
-                document.getElementById('points-slider').value = points;
-                document.getElementById('chaos-val').innerText = Math.round(chaos * 100) + '%';
-                document.getElementById('overdrive-val').innerText = Math.round(overdrive * 100) + '%';
-                document.getElementById('points-val').innerText = points;
-                this.viz.setRandomness(chaos);
-                this.viz.setOverdrive(overdrive);
-                this.viz.setLumaPoints(points);
-                this.updateXY(Math.random(), Math.random());
-            } else {
-                this.padCorners.tl = randomMode;
-                this.updateXY(0, 0);
-            }
-
-            // Sync dropdown UI
-            this.updateDropdownOptions();
-
-            // Highlight matching mode chip
-            document.querySelectorAll('#viz-mode-chips .chip').forEach(c => c.classList.remove('active'));
-            if (!full) {
-                const matchChip = document.querySelector(`#viz-mode-chips button[onclick*="'${randomMode}'"]`);
-                if (matchChip) matchChip.classList.add('active');
-            }
-
-            if (full && this.visualEngine === 'three') this.randomizeVisualLab();
-
-            // Visual exploration preserves the selected sound and its running timeline.
+            if (full) this.randomizeVisualLab();
+            else this.selectVisualFamily(Math.floor(new SeededRandom(this.nextVisualSeed()).next() * VISUAL_FAMILIES.length));
         }
 
         toggleDrift(state) {
