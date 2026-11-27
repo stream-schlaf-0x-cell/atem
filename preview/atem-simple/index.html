@@ -476,8 +476,8 @@
         #volume-control { right: calc(20px + var(--safe-right)); }
         .top-ctrl .ctrl-toggle { flex-basis: 48px; }
         .top-ctrl input, #volume-control input, #color-control input { display: none !important; }
-        .top-ctrl.expanded { width: min(200px, calc(100vw - 110px)) !important; padding: 0 10px !important; gap: 8px !important; }
-        .top-ctrl.expanded input { display: block !important; flex: 1; }
+        #volume-control.expanded { width: min(200px, calc(100vw - 110px)) !important; padding: 0 10px !important; gap: 8px !important; }
+        #volume-control.expanded input { display: block !important; flex: 1; min-width: 0; }
         body:not(.advanced-tools) #tap-float { display: none; }
         @media (max-width: 600px) {
             #ui-container { bottom: 0; padding: 12px max(20px, var(--safe-right)) calc(16px + var(--safe-bottom)) max(20px, var(--safe-left)); border-radius: 24px 24px 0 0; }
@@ -1527,7 +1527,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.ringProfiles = { bloom:1, spiral:0, tunnel:0, orbit:0, cathedral:0, mandala:0 };
             this.gpuRenderer = '';
             if (!window.THREE) return;
-            try { this.init(); } catch (error) { console.warn('Visual Lab unavailable; Classic Canvas remains active.', error); this.dispose(); }
+            try { this.init(); } catch (error) { console.warn('Räumliche Darstellung nicht verfügbar; vereinfachte Darstellung bleibt aktiv.', error); this.dispose(); }
         }
         configureHardwareTier(name) {
             const tier = {
@@ -1616,7 +1616,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Grafikkontext wurde zurückgesetzt.' }));
             });
             this.canvas.addEventListener('webglcontextrestored', () => {
-                window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Visual Lab pausiert. Classic bleibt aktiv; ein Neuladen reaktiviert V5.' }));
+                window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Die vereinfachte Darstellung bleibt aktiv. Neuladen stellt die räumliche Ansicht wieder her.' }));
             });
             this.available = true;
             // Compile the shared programs before selecting a new form mid-session.
@@ -2741,7 +2741,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if (this.handleDialogKey(e)) return;
                 if (e.code === 'Space' && !e.repeat) {
                     const activeEl = document.activeElement;
-                    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT' || activeEl.tagName === 'BUTTON' || activeEl.isContentEditable)) return;
+                    if (activeEl && (activeEl.closest('input, select, button, textarea, summary, a[href], [role="button"], [role="slider"]') || activeEl.isContentEditable)) return;
                     e.preventDefault();
                     if (document.getElementById('summary-modal').classList.contains('visible')) this.closeSummary();
                     else this.toggle();
