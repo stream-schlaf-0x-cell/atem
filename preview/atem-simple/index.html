@@ -506,7 +506,7 @@
         </div>
         <div id="color-control" class="top-ctrl">
             <button id="color-toggle" class="ctrl-toggle" type="button" aria-label="Farbschema wählen" aria-controls="color-slider"><svg class="ctrl-icon" id="color-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5S18.33 12 17.5 12z"/></svg>
-            </button><input type="range" id="color-slider" min="0" max="100" step="0.1" value="0">
+            </button>
         </div>
         <button id="info-toggle-btn" class="float-btn" hidden style="left: 20px; top: 100px;" onclick="app.toggleInfo()" title="Über Tonglen">
             <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
@@ -538,18 +538,15 @@
         </button>
         </div>
         <p class="start-copy">Ein Moment für deinen Atem.<span id="start-rhythm">5,5 s ein · 5,5 s aus</span></p>
-        <div class="action-row simple-actions">
-            <button class="chip" id="quick-mutate" onclick="app.mutateVisual()">Mutieren</button>
-            <button class="chip" id="mixer-toggle" aria-controls="xy-pad-container" aria-expanded="false" onclick="app.toggleMixer()">Visuals anpassen</button>
-        </div>
         <details id="session-settings" class="disclosure">
-        <summary>Atmung &amp; Klang anpassen</summary>
+        <summary>Einstellungen</summary>
         <div class="disclosure-content">
         <div id="bpm-selector-container" style="display: none; margin-bottom: 20px; animation: fadeIn 0.5s ease;">
             <label style="margin-left: 5px; color: var(--accent-secondary);">Gefundene Takte (Tippen)</label>
             <div id="bpm-selector" class="preset-scroll" style="flex-wrap: wrap; justify-content: flex-start; overflow: visible;"></div>
         </div>
         <div class="action-row" style="margin-bottom: 20px;">
+            <button class="chip" id="mixer-toggle" aria-controls="xy-pad-container" aria-expanded="false" onclick="app.toggleMixer()">Visuals erkunden</button>
             <button id="reverse-mode-btn" class="chip" onclick="app.toggleReverse();">
                 <span>Tonglen-Modus</span>
             </button>
@@ -689,6 +686,7 @@
                     <button class="chip" onclick="app.loadPureSet(12,this)">Leere</button><button class="chip" onclick="app.loadPureSet(13,this)">Aura</button>
                 </div>
                 <div class="lab-slider-grid">
+                    <div class="lab-slider"><label for="color-slider"><span>Farbschema</span></label><input type="range" id="color-slider" min="0" max="100" step="0.1" value="0"></div>
                     <div class="lab-slider"><label><span>Form</span><output id="lab-form-val">63</output></label><input id="lab-form" type="range" min="0" max="1" step="0.001" value="0.63"></div>
                     <div class="lab-slider"><label><span>Tiefe</span><output id="lab-depth-val">68</output></label><input id="lab-depth" type="range" min="0" max="1" step="0.001" value="0.68"></div>
                     <div class="lab-slider"><label><span>Komplexität</span><output id="lab-complexity-val">62</output></label><input id="lab-complexity" type="range" min="0.08" max="1" step="0.01" value="0.62"></div>
@@ -2866,9 +2864,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             getEl('color-toggle').addEventListener('click', (e) => {
                 e.preventDefault();
-                this.expandTopControl('color-control');
-                getEl('color-slider').focus({ preventScroll:true });
+                this.toggleMixer();
             });
+            getEl('color-toggle').setAttribute('aria-label','Darstellung öffnen');
+            getEl('color-toggle').setAttribute('aria-controls','xy-pad-container');
+            getEl('color-toggle').setAttribute('aria-expanded','false');
             const colorSlider = getEl('color-slider');
             colorSlider.addEventListener('input', (e) => {
                 this.currentColorValue = parseFloat(e.target.value);
@@ -3853,12 +3853,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             } else if (this.mixerReturnToMenu) this.setUIHidden(false);
             panel.style.display = visible ? 'flex' : 'none';
             panel.setAttribute('aria-hidden', String(!visible));
-            ['mixer-toggle','desktop-viz-toggle'].forEach(id => {
+            ['mixer-toggle','desktop-viz-toggle','color-toggle'].forEach(id => {
                 const button = document.getElementById(id); button.classList.toggle('active', visible); button.setAttribute('aria-expanded', String(visible));
             });
             if (visible) document.getElementById('mutate-visual').focus({preventScroll:true});
             if (!visible && panel.contains(document.activeElement)) {
-                const opener = document.getElementById('desktop-viz-toggle').getClientRects().length ? document.getElementById('desktop-viz-toggle') : document.getElementById('mixer-toggle');
+                const opener = document.getElementById('color-toggle');
                 if (!opener.closest('[inert]')) opener.focus({preventScroll:true});
             }
         }
@@ -3873,7 +3873,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             ['color-control','volume-control'].forEach(name => {
                 const open = name === id && !document.getElementById(name).classList.contains('expanded');
                 document.getElementById(name).classList.toggle('expanded', open);
-                document.getElementById(name === 'color-control' ? 'color-toggle' : 'volume-toggle').setAttribute('aria-expanded', String(open));
+                if (name === 'volume-control') document.getElementById('volume-toggle').setAttribute('aria-expanded', String(open));
             });
         }
         setDialog(id, visible) {
@@ -3940,8 +3940,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             ['info-overlay','summary-modal'].forEach(id => { document.getElementById(id).inert = true; });
             document.addEventListener('pointerdown', event => {
                 if (!event.target.closest('.top-ctrl')) {
-                    ['color-control','volume-control'].forEach(id => document.getElementById(id).classList.remove('expanded'));
-                    ['color-toggle','volume-toggle'].forEach(id => document.getElementById(id).setAttribute('aria-expanded', 'false'));
+                    document.getElementById('volume-control').classList.remove('expanded');
+                    document.getElementById('volume-toggle').setAttribute('aria-expanded', 'false');
                 }
             });
             this.setUIHidden(false);
