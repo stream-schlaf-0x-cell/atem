@@ -1030,7 +1030,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.active === Boolean(active) && this.hybridActive === Boolean(active && hybrid)) return;
             this.active = Boolean(active); this.hybridActive = Boolean(this.active && hybrid);
             this.dpr = this.hybridActive ? 1 : this.config.dpr;
-            if (this.active) this.resize();
+            if (this.active) { this.resize(); this.refreshColorPalette(); }
             this.lastFrameTime = performance.now(); this.lastHybridFrame = 0; this.lowFpsFrames = 0;
             this.ctx.globalCompositeOperation = 'source-over';
             if (this.hybridActive) {
@@ -1531,9 +1531,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         configureHardwareTier(name) {
             const tier = {
-                low:{ points:3800, min:1400, quality:0.78, maxQuality:0.88, minQuality:0.58, dpr:1, frame:33.34, classicFrame:34 },
-                balanced:{ points:this.mobile ? 4800 : 6200, min:1700, quality:0.82, maxQuality:0.94, minQuality:0.52, dpr:1.16, frame:22.23, classicFrame:25 },
-                high:{ points:this.mobile ? 7200 : 9000, min:2400, quality:0.86, maxQuality:1, minQuality:0.42, dpr:this.mobile ? 1.35 : 1.48, frame:0, classicFrame:17 }
+                low:{ points:3800, min:1400, quality:0.78, maxQuality:0.88, minQuality:0.18, dpr:1, frame:33.34, classicFrame:34 },
+                balanced:{ points:this.mobile ? 4800 : 6200, min:1700, quality:0.82, maxQuality:0.94, minQuality:0.2, dpr:1.16, frame:22.23, classicFrame:25 },
+                high:{ points:this.mobile ? 7200 : 9000, min:2400, quality:0.86, maxQuality:1, minQuality:0.24, dpr:this.mobile ? 1.35 : 1.48, frame:0, classicFrame:17 }
             }[name];
             this.hardwareTier = name;
             this.maxPoints = this.iosStandalone ? Math.min(tier.points, 6500) : tier.points;
@@ -2148,7 +2148,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const density = 0.42 + this.recipe.density * 0.58;
             const requested = this.minPoints + Math.pow(this.recipe.complexity, 1.3) * density * (this.maxPoints - this.minPoints);
             // Crossfader contract: geometry stays intact; distance only changes opacity.
-            const perLayerBudget = Math.max(this.minPoints, Math.floor(requested * this.qualityScale));
+            const perLayerBudget = Math.max(Math.min(180, this.minPoints), Math.floor(requested * this.qualityScale));
             this.currentPointCount = 0;
             this.particleLayers.forEach((layer, index) => {
                 const active = this.layerFamilies[index] < THREE_FAMILY_COUNT && this.layerBudgetWeights[index] > 0;
@@ -2172,8 +2172,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
             this.uniforms.uPointScale.value = Math.min(width, height) / 720;
         }
+        recordFrameTiming(frameMs, now) {
+            const slow = frameMs >= Math.max(80, Math.max(16.67, this.targetFrameInterval || 0) * 2.5);
+            this.consecutiveSlowFrames = slow ? (this.consecutiveSlowFrames || 0) + 1 : 0;
+            // Ignore one-off tab/UI stalls, but learn from sustained overload too.
+            if (slow && this.consecutiveSlowFrames < 3) return;
+            this.adaptQuality(Math.min(frameMs, 250), now);
+        }
         adaptQuality(frameMs, now) {
-            this.frameSamples.push(frameMs); if (this.frameSamples.length < 20) return;
+            this.frameSamples.push(frameMs);
+            this.qualitySampleMs = (this.qualitySampleMs || 0) + frameMs;
+            if (this.frameSamples.length < 20 && (this.frameSamples.length < 6 || this.qualitySampleMs < 1200)) return;
+            this.qualitySampleMs = 0;
             const samples = this.frameSamples.slice(); this.frameSamples.length = 0;
             const avg = samples.reduce((a,b)=>a+b,0) / samples.length;
             const sorted = samples.slice().sort((a,b)=>a-b);
@@ -2288,9 +2298,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.camera.position.y = Math.cos(this.flowTime*0.065)*this.recipe.warp*0.16;
             this.camera.lookAt(0,0,0);
             this.renderer.render(this.scene, this.camera);
-            // Ignore long browser/UI stalls: they are not GPU load and must not
-            // permanently lower visual quality after a tab switch or open menu.
-            if (rawDt < Math.max(80, Math.max(16.67, this.targetFrameInterval || 0) * 2.5)) this.adaptQuality(rawDt, now);
+            this.recordFrameTiming(rawDt, now);
         }
         getStats() {
             if (!this.available) return { points: 0, calls: 0, scale: 0 };
@@ -3686,63 +3694,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const lerp = (a, b) => Math.round(a + (b - a) * t);
             const r = lerp(c1.r, c2.r), g = lerp(c1.g, c2.g), b = lerp(c1.b, c2.b);
             const rA = lerp(c1.ar, c2.ar), gA = lerp(c1.ag, c2.ag), bA = lerp(c1.ab, c2.ab);
+            const key = `${r},${g},${b}|${rA},${gA},${bA}`;
+            if (key === this.lastThemeKey) return;
+            this.lastThemeKey = key;
             document.body.style.setProperty('--bg-color', `rgb(${r},${g},${b})`);
             document.body.style.setProperty('--accent-primary', `rgb(${rA},${gA},${bA})`);
             this.viz.bgR = r; this.viz.bgG = g; this.viz.bgB = b;
             this.viz.colors = { r: rA, g: gA, b: bA };
-            this.viz.refreshColorPalette();
+            if (this.viz.active) this.viz.refreshColorPalette();
             if (this.infiniteViz) this.infiniteViz.setColor({ r:rA, g:gA, b:bA }, { r, g, b });
         }
 
-        /* Full randomization is user-triggered; startup keeps the familiar single-mode behavior. */
+        /* One random path for all fourteen forms, including external app callers. */
         randomizeVisuals(full = true) {
-            this.rememberVisualRecipe();
-            // Random color
-            const r = Math.random() * 100;
-            this.currentColorValue = r;
-            document.getElementById('color-slider').value = r;
-            this.updateThemeColor(r);
-
-            const modes = ['mist', 'circle', 'ripple', 'luma', 'leere', 'aura'];
-            const randomMode = modes[Math.floor(Math.random() * modes.length)];
-
-            if (full) {
-                const shuffledModes = modes.slice().sort(() => Math.random() - 0.5);
-                this.padCorners = { tl: shuffledModes[0], tr: shuffledModes[1], bl: shuffledModes[2], br: shuffledModes[3] };
-
-                // Keep random values expressive but below sustained worst-case GPU load.
-                const chaos = Math.random() * 0.8;
-                const overdrive = Math.pow(Math.random(), 1.5) * 0.8;
-                const points = 3 + Math.floor(Math.random() * 10);
-                document.getElementById('randomness-slider').value = chaos;
-                document.getElementById('overdrive-slider').value = overdrive;
-                document.getElementById('points-slider').value = points;
-                document.getElementById('chaos-val').innerText = Math.round(chaos * 100) + '%';
-                document.getElementById('overdrive-val').innerText = Math.round(overdrive * 100) + '%';
-                document.getElementById('points-val').innerText = points;
-                this.viz.setRandomness(chaos);
-                this.viz.setOverdrive(overdrive);
-                this.viz.setLumaPoints(points);
-                this.updateXY(Math.random(), Math.random());
-            } else {
-                this.padCorners.tl = randomMode;
-                this.updateXY(0, 0);
-            }
-
-            // Sync dropdown UI
-            this.updateDropdownOptions();
-
-            // Highlight matching mode chip
-            document.querySelectorAll('#viz-mode-chips .chip').forEach(c => c.classList.remove('active'));
-            if (!full) {
-                const matchChip = document.querySelector(`#viz-mode-chips button[onclick*="'${randomMode}'"]`);
-                if (matchChip) matchChip.classList.add('active');
-            }
-
-            if (full && this.visualEngine === 'three') this.randomizeVisualLab();
-            this.rememberVisualRecipe();
-
-            // Visual exploration preserves the selected sound and its running timeline.
+            if (full) this.randomizeVisualLab();
+            else this.selectVisualFamily(Math.floor(new SeededRandom(this.nextVisualSeed()).next()*VISUAL_FAMILIES.length));
         }
 
         reanchorVisualDrift() {
