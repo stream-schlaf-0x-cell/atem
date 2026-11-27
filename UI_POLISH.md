@@ -48,3 +48,12 @@ Chrome nutzt auf diesem headless Testrechner ausdrücklich Software-Grafik.
 Dies ersetzt weder einen physischen iPhone-/iPad-Test noch beweist es eine
 universelle Bildfrequenz. Die früheren FPS-/Detailänderungen wurden gerade
 nicht übernommen, um den bewährten visuellen Stand zu erhalten.
+
+## Veröffentlichung
+
+Die Hauptadresse `https://stream-schlaf-0x-cell.github.io/atem/` verwendet
+`agent/ui-polish`. Der ausgelieferte App-Stand `7eef863` wurde exakt mit der
+lokalen Datei verglichen. Alle drei Chrome-Bedienläufe, neun Startbutton-Layouts
+und der native Firefox-Test bestehen auch direkt an dieser Hauptadresse.
+Die beiden früheren Vorschauen sind unverändert erreichbar; Klangschale und
+beide Yrrpheus-Dateien beantworten Byte-Range-Anfragen mit HTTP 206.
