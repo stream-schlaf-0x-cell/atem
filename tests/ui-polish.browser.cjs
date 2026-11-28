@@ -1,11 +1,18 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
-const url=process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/atem/preview/ui-polish/';
+const local=process.env.ATEM_LOCAL_HTML==='1';
+const url=local?'https://atem-layout-test.invalid/':process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/atem/preview/ui-polish/';
+const html=local?fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'):null;
+async function serveLocal(page) {
+    if(local)await page.route('**/*',route=>route.request().url()===url
+        ?route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}):route.abort());
+}
 (async()=>{
     const browser=await chromium.launch({headless:true,channel:'chrome',args:process.env.ATEM_SOFTWARE_GL==='1'?['--use-angle=swiftshader','--disable-gpu-compositing','--enable-unsafe-swiftshader']:[]});
     try {
         for(const viewport of [{width:390,height:844},{width:1024,height:768},{width:1440,height:900}]) {
             const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[];
+            await serveLocal(page);
             await context.addInitScript(()=>localStorage.setItem('atem-visual-engine','canvas'));
             page.on('pageerror',error=>errors.push(error.message));
             await page.goto(url,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.app&&app.visualRecipe);
@@ -55,6 +62,7 @@ const url=process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/at
             console.log('PASS original-look UI '+viewport.width+'×'+viewport.height);await context.close();
         }
         const layout=await browser.newPage({viewport:{width:390,height:844}});
+        await serveLocal(layout);
         await layout.goto(url,{waitUntil:'domcontentloaded'});await layout.waitForFunction(()=>window.app);
         for(const [width,height,large] of [[320,480],[390,844],[844,390],[768,1024],[1024,768],[1440,900],[320,240],[640,200],[375,667,true]]) {
             await layout.setViewportSize({width,height});
@@ -68,6 +76,7 @@ const url=process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/at
         }
         await layout.close();
         const fallback=await browser.newPage({viewport:{width:390,height:844}}),fallbackErrors=[];
+        await serveLocal(fallback);
         fallback.on('pageerror',error=>fallbackErrors.push(error.message));
         await fallback.addInitScript(()=>{const getContext=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:getContext.call(this,type,...args);};});
         await fallback.goto(url,{waitUntil:'domcontentloaded'});await fallback.waitForFunction(()=>window.app);

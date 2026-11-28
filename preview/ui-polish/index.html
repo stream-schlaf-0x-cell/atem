@@ -143,8 +143,9 @@
         #desktop-viz-toggle { right: 380px; display: none; }
         @media (min-width: 768px) { #desktop-viz-toggle { display: flex; } }
         #xy-pad-toggle-btn { top: auto; bottom: calc(var(--safe-bottom) + 20px); left: calc(var(--safe-left) + 20px); }
-        #xy-pad-container { display: none; flex-direction: column; align-items: stretch; position: fixed; z-index: 2000; background: rgba(10, 10, 13, 0.965); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.12); padding: 20px; transition: opacity 0.3s, transform 0.3s; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
-        #xy-pad-container > .btn { position: sticky; bottom: -1px; z-index: 3; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+        #xy-pad-container { display: none; flex-direction: column; align-items: stretch; position: fixed; z-index: 2000; background: rgba(10, 10, 13, 0.965); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.12); padding: 0; transition: opacity 0.3s, transform 0.3s; overflow: hidden; }
+        .visual-editor-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 24px 24px 16px; scroll-padding: 14px 0 24px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
+        #xy-pad-container > .btn { flex: 0 0 auto; position: static; width: calc(100% - 48px); min-height: 46px; margin: 8px 24px 20px !important; padding: 10px 18px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.07); box-shadow: none; font-size: 0.78rem; letter-spacing: 0.08em; }
         #visual-lab { width: 100%; }
         @media (max-width: 767px) { #xy-pad-container { bottom: 0; left: 0; width: 100%; border-radius: 24px 24px 0 0; max-height: 88vh; max-height: 88dvh; box-shadow: 0 -10px 50px rgba(0,0,0,0.72); } }
         @media (min-width: 768px) { #xy-pad-container { top: calc(var(--safe-top) + 14px); bottom: calc(var(--safe-bottom) + 14px); right: calc(var(--safe-right) + 24px); width: min(520px, calc(100vw - 72px)); border-radius: 22px; box-shadow: 0 16px 70px rgba(0,0,0,0.62); } }
@@ -217,7 +218,6 @@
         @media (max-width: 767px) and (orientation: portrait) {
             .lab-slider-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
             .lab-locks, .lab-target-label, .lab-meter { display: none; }
-            #xy-pad-container { padding-bottom: calc(25px + var(--safe-bottom)); }
         }
         @media (min-width: 768px) {
             .family-scroll { grid-template-columns: repeat(7, minmax(0,1fr)); gap: 5px; }
@@ -233,7 +233,7 @@
             .lab-meter { margin-top: 10px; }
         }
         @media (min-width: 768px) and (max-height: 720px) {
-            #xy-pad-container { padding: 14px 16px; }
+            .visual-editor-content { padding-top: 18px; }
             .visual-lab-head { margin-bottom: 8px; }
             .seed-console { margin: 6px 0 10px; }
             .family-scroll { gap: 5px; padding-bottom: 7px; }
@@ -242,7 +242,6 @@
             .lab-drive-toggles button { padding-top: 6px; padding-bottom: 6px; }
             .lab-action-note, .lab-meter { display: none; }
             #classic-controls { margin-top: 10px; padding-top: 10px; }
-            #xy-pad-container > .btn { margin-top: 10px !important; }
         }
         @media (max-width: 520px) {
             .visual-lab-head { align-items: flex-start; }
@@ -390,6 +389,50 @@
         #advanced-visuals .lab-locks { display: flex; }
         #advanced-visuals .lab-target-label { display: block; }
         .collapsible-time[open] #timing-grid { display: grid; }
+        /* One calm, readable editor; the visual scene and its controls stay unchanged. */
+        #xy-pad-container .visual-lab-head { margin-bottom: 16px; }
+        #xy-pad-container .visual-lab-title strong { font-size: 1.5rem; }
+        #xy-pad-container .visual-lab-title small { opacity: 0.62; letter-spacing: 0.07em; }
+        #xy-pad-container .seed-console { grid-template-columns: 38px minmax(0,1fr) 38px 38px 38px; gap: 7px; margin: 12px 0 18px; }
+        #xy-pad-container .seed-console button, #xy-pad-container .seed-console output { min-width: 0; min-height: 42px; }
+        #xy-pad-container .seed-console button { position: relative; height: 42px; align-self: center; }
+        #xy-pad-container .seed-console button::before { content: ''; position: absolute; inset: -1px -3px; }
+        #xy-pad-container .seed-console output { height: auto; padding: 6px; color: rgba(255,255,255,0.82); font-size: 0.76rem; line-height: 1.15; text-align: center; word-break: break-all; overflow-wrap: anywhere; }
+        #xy-pad-container .lab-section-caption { margin: 0 0 9px; color: rgba(255,255,255,0.62); font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase; }
+        #xy-pad-container .family-scroll { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-columns: repeat(auto-fit,minmax(min(100%,11ch),1fr)); gap: 7px; padding: 0; margin: 0; }
+        #xy-pad-container .family-chip { min-width: 0; min-height: 44px; padding: 8px 10px; overflow: visible; white-space: normal; word-wrap: break-word; overflow-wrap: anywhere; text-overflow: clip; font-size: 0.75rem; color: rgba(255,255,255,0.76); border-style: solid; background: rgba(255,255,255,0.04); }
+        #xy-pad-container .family-chip.active { color: #fff; border-color: rgba(225,216,180,0.42); background: linear-gradient(135deg, rgba(74,99,140,0.65), rgba(230,198,90,0.18)); }
+        #xy-pad-container .lab-actions { gap: 10px; margin: 20px 0 18px; }
+        #xy-pad-container .lab-action { min-height: 46px; }
+        #xy-pad-container #three-controls > .lab-slider-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 16px; }
+        #xy-pad-container .lab-slider { display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; }
+        #xy-pad-container #three-controls .lab-slider label { gap: 6px; margin: 0; color: rgba(255,255,255,0.72); font-size: 0.75rem; letter-spacing: 0.035em; line-height: 1.3; }
+        #xy-pad-container .lab-slider label span { min-width: 0; overflow-wrap: anywhere; }
+        #xy-pad-container .lab-slider output { flex: 0 0 auto; color: rgba(255,255,255,0.88); }
+        #xy-pad-container .lab-drift-panel { margin-top: 20px; padding: 0; border: 0; background: none; }
+        #xy-pad-container .lab-drive-toggles { margin-bottom: 0; gap: 8px; }
+        #xy-pad-container .lab-drive-toggles button { min-height: 44px; gap: 8px; padding: 9px 14px; font-size: 0.75rem; }
+        #xy-pad-container .lab-drive-toggles button.active { background: rgba(160,153,120,0.24); border-color: rgba(225,216,180,0.38); }
+        #xy-pad-container #advanced-visuals { margin-top: 22px; padding-top: 12px; }
+        #xy-pad-container #advanced-visuals > summary { min-height: 44px; }
+        #xy-pad-container #advanced-visuals > .lab-slider-grid { margin: 12px 0 20px; gap: 20px 18px; }
+        #xy-pad-container :focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 2px; }
+        @media (max-width: 767px) {
+            .visual-editor-content { padding: 16px 20px 10px; }
+            #xy-pad-container > .btn { width: calc(100% - 40px); margin-left: 20px !important; margin-right: 20px !important; margin-bottom: calc(14px + var(--safe-bottom)) !important; }
+            #xy-pad-container .visual-lab-head { margin-bottom: 10px; }
+            #xy-pad-container .seed-console { margin: 8px 0 12px; }
+            #xy-pad-container .lab-actions { margin: 14px 0 12px; }
+            #xy-pad-container .lab-drift-panel { margin-top: 14px; }
+            #xy-pad-container #advanced-visuals { margin-top: 14px; }
+            #xy-pad-container #three-controls > .lab-slider-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            #xy-pad-container #three-controls > .lab-slider-grid > :last-child { grid-column: 1 / -1; }
+        }
+        @media (max-width: 360px) {
+            #xy-pad-container .seed-console { grid-template-columns: repeat(4,minmax(0,1fr)); }
+            #xy-pad-container .seed-console output { grid-column: 1 / -1; grid-row: 1; }
+            #xy-pad-container .seed-console button:first-child { grid-column: 1; grid-row: 2; }
+        }
         @media (max-width: 767px) {
             #desktop-viz-toggle { display: flex; right: calc(150px + var(--safe-right)); }
         }
@@ -541,6 +584,7 @@
         <button class="close-btn" onclick="app.toggleXYPad()">Schließen</button>
     </div>
     <div id="xy-pad-container">
+        <div class="visual-editor-content">
         <button id="mixer-toggle" type="button" hidden aria-hidden="true" tabindex="-1"></button>
         <div id="viz-mode-chips" hidden aria-hidden="true"></div>
         <section id="visual-lab">
@@ -554,12 +598,13 @@
             <div id="three-unavailable">Die Grafik wurde für dieses Gerät vereinfacht. Deine Atmung bleibt nutzbar.</div>
             <div id="three-controls">
                 <div class="seed-console">
-                    <button type="button" onclick="app.visualHistory(-1)" title="Vorheriger Seed">‹</button>
-                    <output id="seed-display">00000000</output>
-                    <button type="button" onclick="app.visualHistory(1)" title="Nächster Seed">›</button>
-                    <button type="button" onclick="app.newVisualSeed()" title="Neuer Seed">✦</button>
+                    <button type="button" onclick="app.visualHistory(-1)" title="Vorheriger Seed" aria-label="Vorheriger Seed">‹</button>
+                    <output id="seed-display" aria-label="Muster-ID">00000000</output>
+                    <button type="button" onclick="app.visualHistory(1)" title="Nächster Seed" aria-label="Nächster Seed">›</button>
+                    <button type="button" onclick="app.newVisualSeed()" title="Neuer Seed" aria-label="Neuer Seed">✦</button>
                     <button type="button" onclick="app.resetVisualOrientation()" title="Ansicht zentrieren" aria-label="Ansicht zentrieren">◎</button>
                 </div>
+                <div class="lab-section-caption" aria-hidden="true">Formen</div>
                 <div id="family-selector" class="family-scroll" aria-label="Visual Set"></div>
                 <div class="lab-actions">
                     <button id="mutate-visual" type="button" class="lab-action primary" onclick="app.mutateVisual()">Mutieren</button>
@@ -654,7 +699,8 @@
             </details>
         </div>
         </details>
-        <button class="btn" style="margin-top: 25px; padding: 12px; font-size: 1rem; background: rgba(255,255,255,0.1);" onclick="app.toggleMixer()">Schließen</button>
+        </div>
+        <button type="button" class="btn" onclick="app.toggleMixer()">Schließen</button>
     </div>
     <div id="info-overlay" onclick="app.toggleInfo()">
         <div class="info-content" onclick="event.stopPropagation()">

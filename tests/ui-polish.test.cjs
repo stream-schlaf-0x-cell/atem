@@ -27,6 +27,12 @@ test('the curated recipe generator is unchanged from the previous live version',
 test('the audio controller remains exactly the previous live version',()=>{
     assert.equal(hash(block(source,'    class GentleAudio','    const quotes')),hash(block(baseline,'    class GentleAudio','    const quotes')));
 });
+test('editor styling leaves all application scripts and the start menu unchanged',()=>{
+    const prior=cp.execFileSync('git',['show','1ec3ab6:index.html'],{encoding:'utf8',maxBuffer:4000000});
+    const scripts=html=>[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(item=>item[1]);
+    assert.deepEqual(scripts(source),scripts(prior));
+    assert.equal(block(source,'    <div id="ui-container">','    <button id="tap-float">'),block(prior,'    <div id="ui-container">','    <button id="tap-float">'));
+});
 test('startup uses the existing curated generator across all fourteen families and enables both drives',()=>{
     const {BreathApp}=subjects(),seen=new Set();
     assert.equal(typeof BreathApp.prototype.initializeVisualExperience,'function');
