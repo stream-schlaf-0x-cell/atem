@@ -27,11 +27,19 @@ test('the curated recipe generator is unchanged from the previous live version',
 test('the audio controller remains exactly the previous live version',()=>{
     assert.equal(hash(block(source,'    class GentleAudio','    const quotes')),hash(block(baseline,'    class GentleAudio','    const quotes')));
 });
-test('editor styling leaves all application scripts and the start menu unchanged',()=>{
-    const prior=cp.execFileSync('git',['show','1ec3ab6:index.html'],{encoding:'utf8',maxBuffer:4000000});
-    const scripts=html=>[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(item=>item[1]);
-    assert.deepEqual(scripts(source),scripts(prior));
-    assert.equal(block(source,'    <div id="ui-container">','    <button id="tap-float">'),block(prior,'    <div id="ui-container">','    <button id="tap-float">'));
+test('adding the optional ramp does not replace the fixed scheduler or original start controls',()=>{
+    const prior=cp.execFileSync('git',['show','de0c8c3:index.html'],{encoding:'utf8',maxBuffer:4000000});
+    const currentApp=subjects().BreathApp.prototype, priorApp=subjects(prior).BreathApp.prototype;
+    for (const method of ['loop','phase','loadPreset','setDuration','updateInfoPanel','getBreathCycleDuration']) {
+        assert.equal(currentApp[method].toString(),priorApp[method].toString(),method);
+    }
+    assert.equal(currentApp.syncAudioAndPacer.toString().replace(' || this.slowingSession',''),priorApp.syncAudioAndPacer.toString());
+    const menu=html=>block(html,'    <div id="ui-container">','    <button id="tap-float">')
+        .replace(/        <details id="slowing-settings">[\s\S]*?<\/details>\n/,'')
+        .replace(/^ *<p id="slowing-(?:message|sounds)".*<\/p>\n/gm,'')
+        .replace(/ data-fixed-breath/g,'');
+    assert.equal(menu(source),menu(prior));
+    assert.equal(block(source,'    <div id="xy-pad-window">','    <script>'),block(prior,'    <div id="xy-pad-window">','    <script>'));
 });
 test('startup uses the existing curated generator across all fourteen families and enables both drives',()=>{
     const {BreathApp}=subjects(),seen=new Set();
