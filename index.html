@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
-    <meta name="atem-build" content="v5.2-ui-polish-2026-11-27">
+    <meta name="atem-build" content="v5.2-atemverlangsamung-2026-12-01">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -387,6 +387,19 @@
         #advanced-visuals .lab-locks { display: flex; }
         #advanced-visuals .lab-target-label { display: block; }
         .collapsible-time[open] #timing-grid { display: grid; }
+        #ui-container [data-fixed-breath][hidden], #uploadBtn[hidden], #slowing-resume[hidden] { display: none; }
+        #ui-container.slowing-drawer.hidden { visibility: hidden; }
+        #slowing-settings { margin: 0 0 14px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; }
+        #slowing-settings > summary { padding: 11px 12px; min-height: 44px; cursor: pointer; font-size: 0.85rem; line-height: 1.4; }
+        #slowing-active { margin-inline-start: 5px; font-size: 0.78em; color: var(--accent-secondary); }
+        .slowing-controls { padding: 0 12px 12px; }
+        .slowing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+        .slowing-grid label { display: block; min-width: 0; overflow-wrap: anywhere; color: rgba(255,255,255,0.72); }
+        .slowing-grid input { width: 100%; min-width: 0; min-height: 44px; margin-top: 5px; font-size: 1rem; text-align: center; }
+        .slowing-note { font-size: 0.78rem; line-height: 1.45; color: rgba(255,255,255,0.75); margin: 10px 0 0; }
+        #slowing-message { color: #ffddb9; margin: 0; }
+        #slowing-message:not(:empty) { margin: 7px 0 1px; }
+        #slowing-resume { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(94px + var(--safe-bottom)); z-index: 245; width: min(220px, calc(100vw - 32px)); min-height: 48px; margin: 0; }
         /* One calm, readable editor; the visual scene and its controls stay unchanged. */
         #xy-pad-container .visual-lab-head { margin-bottom: 16px; }
         #xy-pad-container .visual-lab-title strong { font-size: 1.5rem; }
@@ -477,6 +490,7 @@
     <div id="ui-container">
         <div class="start-action">
         <button class="btn" id="startBtn" type="button">Beginnen</button>
+        <p id="slowing-message" class="slowing-note" role="status"></p>
         </div>
         <div class="start-heading">
         <span aria-hidden="true"></span>
@@ -485,12 +499,12 @@
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
         </div>
         </div>
-        <div id="bpm-selector-container" style="display: none; margin-bottom: 20px; animation: fadeIn 0.5s ease;">
+        <div id="bpm-selector-container" data-fixed-breath style="display: none; margin-bottom: 20px; animation: fadeIn 0.5s ease;">
             <label style="margin-left: 5px; color: var(--accent-secondary);">Gefundene Takte (Tippen)</label>
             <div id="bpm-selector" class="preset-scroll" style="flex-wrap: wrap; justify-content: flex-start; overflow: visible;"></div>
         </div>
         <label style="margin-left: 5px;">Atemrhythmen</label>
-        <div class="preset-scroll" id="breath-presets">
+        <div class="preset-scroll" id="breath-presets" data-fixed-breath>
             <button class="chip" onclick="app.loadPreset('p1', this)">5.5 : 5.5</button>
             <button class="chip" onclick="app.loadPreset('p2', this)">4 : 4</button>
             <button class="chip" onclick="app.loadPreset('p8', this)">5 : 5</button>
@@ -500,7 +514,7 @@
             <button class="chip" onclick="app.loadPreset('p6', this)">7 : 7</button>
             <button class="chip" onclick="app.loadPreset('p7', this)">8 : 8</button>
         </div>
-        <details class="settings-group collapsible-time">
+        <details class="settings-group collapsible-time" data-fixed-breath>
           <summary>Individuelle Zeit anpassen</summary>
           <div class="input-wrapper">
             <div class="controls-grid" id="timing-grid">
@@ -510,6 +524,18 @@
                 <div><label>Pause (leer)</label><input type="number" id="holdEmptyTime" value="0" min="0" step="1"></div>
             </div>
           </div>
+        </details>
+        <details id="slowing-settings">
+            <summary>Atemverlangsamung <span id="slowing-active" hidden>· ausgewählt</span></summary>
+            <div class="slowing-controls">
+                <div class="slowing-grid">
+                    <label>Start (s je Hälfte)<input type="number" id="slowing-start" min="4" max="12" value="4" step="0.5" inputmode="decimal"></label>
+                    <label>Ziel (s je Hälfte)<input type="number" id="slowing-target" min="4" max="12" value="10" step="0.5" inputmode="decimal"></label>
+                    <label>Übergang (Min.)<input type="number" id="slowing-transition" min="5" max="60" value="20" step="1" inputmode="numeric"></label>
+                    <label>Zieltempo (Min.)<input type="number" id="slowing-dwell" min="1" max="30" value="5" step="1" inputmode="numeric"></label>
+                </div>
+                <p id="slowing-plan" class="slowing-note">Ca. 25 Min. · Ein und aus gleich lang · Ohne Anhalten</p>
+            </div>
         </details>
         <div class="controls-grid">
             <div class="full-width-col">
@@ -531,10 +557,11 @@
                     <input type="file" id="audioFileInput" accept="audio/*" style="display:none">
                     <button class="btn" id="uploadBtn" style="width:auto; padding:10px 14px;">+</button>
                 </div>
+                <p id="slowing-sounds" class="slowing-note" hidden>Variabler Takt: Original-Klangschale, Fließendes Wasser oder Stille.</p>
             </div>
         </div>
-        <label>Sitzungsdauer (Minuten)</label>
-        <div class="preset-scroll" id="duration-scroll">
+        <label data-fixed-breath>Sitzungsdauer (Minuten)</label>
+        <div class="preset-scroll" id="duration-scroll" data-fixed-breath>
             <button class="chip active" onclick="app.setDuration(0, this)">∞</button>
             <button class="chip" onclick="app.setDuration(3, this)">3</button>
             <button class="chip" onclick="app.setDuration(5, this)">5</button>
@@ -546,6 +573,7 @@
         </div>
     </div>
     <button id="tap-float">♫ Takt tippen</button>
+    <button id="slowing-resume" class="btn" type="button" aria-label="Unterbrochene Atemsitzung fortsetzen" hidden>Fortsetzen</button>
     <button id="stop-float" class="btn stop-mode" style="display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:26px; z-index:200; width:220px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">Beenden</button>
     <button id="restore-ui-btn" aria-label="Menü öffnen">
         <svg viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
@@ -2283,6 +2311,81 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         { quote: "Das Kultivieren der Stille lässt den Geist klar werden wie einen gereinigten Spiegel.", source: "Ulli Olvedi" }
     ];
 
+    // Sample a smooth curve only at full-cycle boundaries, so both halves always match.
+    function makeSlowingBreathPlan(start, target, transitionMinutes, targetMinutes) {
+        const validHalf = n => Number.isFinite(n) && n >= 4 && n <= 12 && Number.isInteger(n * 2);
+        const validMinutes = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+        if (!validHalf(start) || !validHalf(target) || target <= start ||
+            !validMinutes(transitionMinutes, 5, 60) || !validMinutes(targetMinutes, 1, 30)) return null;
+
+        const phases = [];
+        let duration = 0;
+        const addCycle = half => {
+            phases.push({ at: duration, half, phase: 'in' });
+            duration += half;
+            phases.push({ at: duration, half, phase: 'out' });
+            duration += half;
+        };
+        const transition = transitionMinutes * 60;
+        while (duration < transition) {
+            const t = duration / transition;
+            addCycle(start + (target - start) * t * t * (3 - 2 * t));
+        }
+        const targetAt = duration;
+        const targetCycles = Math.ceil(targetMinutes * 60 / (2 * target));
+        for (let i = 0; i < targetCycles; i++) addCycle(target);
+        return { phases, targetAt, duration };
+    }
+
+    function slowingBreathAt(plan, elapsed) {
+        if (elapsed >= plan.duration) return null;
+        let lo = 0, hi = plan.phases.length;
+        while (lo + 1 < hi) {
+            const mid = (lo + hi) >> 1;
+            if (plan.phases[mid].at <= elapsed) lo = mid;
+            else hi = mid;
+        }
+        const { at, phase, half } = plan.phases[lo];
+        const progress = Math.max(0, Math.min(1, (elapsed - at) / half));
+        const eased = 0.5 * (1 - Math.cos(Math.PI * progress));
+        return { index: lo, phase, half, value: phase === 'in' ? eased : 1 - eased, left: half * (1 - progress) };
+    }
+
+    class SlowingBreathClock {
+        constructor(plan) {
+            this.plan = plan;
+            this.elapsed = 0;
+            this.origin = null;
+            this.nextCue = 0;
+        }
+        resume(now, lead) {
+            this.readyAt = now + lead;
+            this.origin = this.readyAt - this.elapsed;
+            const index = this.plan.phases.findIndex(phase => phase.at >= this.elapsed);
+            this.nextCue = index < 0 ? this.plan.phases.length : index;
+        }
+        pause() { this.origin = null; }
+        advance(now) {
+            if (this.origin !== null && now >= this.readyAt) {
+                this.elapsed = Math.max(this.elapsed, Math.min(this.plan.duration, now - this.origin));
+            }
+            return this.elapsed;
+        }
+        takeCues(now, lookahead) {
+            if (this.origin === null) return [];
+            const cues = [];
+            for (let i = this.nextCue; i < this.plan.phases.length; i++) {
+                const { at, phase } = this.plan.phases[i];
+                const when = this.origin + at;
+                if (when < now) return null; // Never sound a phase that was already missed.
+                if (when > now + lookahead) break;
+                cues.push({ when, phase });
+            }
+            this.nextCue += cues.length;
+            return cues;
+        }
+    }
+
     class BreathApp {
         constructor() {
             const storedQuality = safeStorage.get('atem-quality', 'performance');
@@ -2403,6 +2506,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const getEl = id => document.getElementById(id);
             this.setupVisualRotationDrag();
             this.setupRangeDragging();
+            this.setupSlowingBreath();
             getEl('startBtn').addEventListener('click', () => this.toggle());
             const handle = document.querySelector('.handle');
             if(handle) handle.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.toggleUI(); });
@@ -2410,6 +2514,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             getEl('stop-float').addEventListener('click', () => this.stop());
             getEl('instruction').addEventListener('click', (e) => { e.stopPropagation(); if (!this.isRunning) this.start(); });
             getEl('soundSelect').addEventListener('change', (e) => {
+                if (this.slowingSession) return;
                 const val = e.target.value;
                 if(val.includes('yrrpheus_coherence 5.5') || val.includes('5_5')) {
                     this.loadPreset('p1', document.querySelector("#breath-presets button[onclick*='p1']"), false);
@@ -2420,6 +2525,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             getEl('uploadBtn').addEventListener('click', () => getEl('audioFileInput').click());
             getEl('audioFileInput').addEventListener('change', (e) => {
+                if (this.slowingMenu.settings.open || this.slowingSession) return;
                 if (e.target.files && e.target.files[0]) {
                     if (this.uploadedAudioUrl) URL.revokeObjectURL(this.uploadedAudioUrl);
                     const file = e.target.files[0]; const url = URL.createObjectURL(file);
@@ -3075,8 +3181,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const read = id => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
             return Math.max(0.2, read('inTime') + read('holdFullTime') + read('outTime') + read('holdEmptyTime'));
         }
-        updateDrift(dt) {
-            const cycleDur = this.getBreathCycleDuration();
+        updateDrift(dt, cycleDur = this.getBreathCycleDuration()) {
             // A delayed timer may report a large delta. Limit drive motion to roughly one
             // 30-fps step so a recovered frame cannot visibly jump across the pad or palette.
             const smoothDt = Math.max(0, Math.min(0.034, dt));
@@ -3328,7 +3433,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             displayEl.innerHTML = h; displayEl.classList.add('visible');
         }
         async syncAudioAndPacer(type) {
-            if (!this.isRunning) return;
+            if (!this.isRunning || this.slowingSession) return;
             const syncToken = ++this.audioSyncToken;
             if (this.abortCtrl) this.abortCtrl.abort();
             this._stopPrecisionTimer();
@@ -3348,11 +3453,308 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
         }
         async toggle() {
+            if (this.slowingSession) return this.stop();
             if (this.isStarting) return;
             this.isRunning ? this.stop() : this.start();
         }
+        setupSlowingBreath() {
+            const el = id => document.getElementById(id);
+            const ui = this.slowingMenu = {
+                drawer: el('ui-container'), settings: el('slowing-settings'), active: el('slowing-active'), message: el('slowing-message'),
+                plan: el('slowing-plan'), soundHelp: el('slowing-sounds'), sound: el('soundSelect'), upload: el('uploadBtn'),
+                fields: ['start', 'target', 'transition', 'dwell'].map(name => el('slowing-' + name)),
+                fixed: Array.from(document.querySelectorAll('[data-fixed-breath]')),
+                begin: el('startBtn'), resume: el('slowing-resume'), end: el('stop-float'),
+                instruction: el('instruction'), breathTimer: el('breath-timer'), timer: el('session-timer'), pace: el('preset-display')
+            };
+            const update = () => {
+                if (!ui.settings.open && this.slowingSession?.status === 'loading') this.stop();
+                ui.message.textContent = '';
+                this.updateSlowingMenu();
+            };
+            ui.settings.addEventListener('toggle', update);
+            ui.fields.forEach(input => input.addEventListener('input', update));
+            ui.sound.addEventListener('change', update);
+            ui.resume.addEventListener('click', () => this.resumeSlowingBreath());
+            const interrupt = () => this.pauseSlowingBreath();
+            document.addEventListener('visibilitychange', () => { if (document.hidden) interrupt(); });
+            window.addEventListener('pagehide', interrupt);
+            this.updateSlowingMenu();
+        }
+        readSlowingPlan() {
+            return makeSlowingBreathPlan(...this.slowingMenu.fields.map(field => field.valueAsNumber));
+        }
+        updateSlowingMenu() {
+            const ui = this.slowingMenu;
+            const selected = ui.settings.open;
+            const busy = Boolean(this.slowingSession);
+            ui.fixed.forEach(el => { el.hidden = selected; });
+            ui.soundHelp.hidden = !selected;
+            ui.active.hidden = !selected;
+            ui.upload.hidden = selected;
+            ui.upload.disabled = selected || busy;
+            ui.sound.disabled = busy;
+            ui.fields.forEach(el => { el.disabled = busy; });
+            if (!selected) return;
+            const plan = this.readSlowingPlan();
+            ui.plan.textContent = plan
+                ? 'Ca. ' + Math.round(plan.duration / 60) + ' Min. · Ein und aus gleich lang · Ohne Anhalten'
+                : '4–12 Sekunden je Hälfte; Ziel länger als Start. Übergang: 5–60 Min. · Zieltempo: 1–30 Min.';
+        }
+        async startSlowingBreath() {
+            const ui = this.slowingMenu;
+            const plan = this.readSlowingPlan();
+            if (!plan) {
+                ui.message.textContent = 'Bitte prüfe Start, Zieltempo und Dauer.';
+                (ui.fields.find(field => !field.validity.valid || field.value === '') || ui.fields[1]).focus();
+                return;
+            }
+            const sound = ui.sound.value;
+            if (!['none', 'bowl-mp3', 'water'].includes(sound)) {
+                ui.message.textContent = 'Bitte Klangschale (Original), Fließendes Wasser oder Stille wählen.';
+                ui.sound.focus();
+                return;
+            }
+            const run = this.slowingSession = {
+                clock: new SlowingBreathClock(plan), status: 'loading', sound, ctx: null,
+                sources: new Set(), frame: 0, lastPhase: -1, resumeAttempt: 0
+            };
+            this.isStarting = true;
+            ui.begin.textContent = 'Laden … · Abbrechen';
+            ui.message.textContent = '';
+            this.updateSlowingMenu();
+            try {
+                if (sound !== 'none') {
+                    if (!await this.audio.init()) throw new Error('Web Audio nicht verfügbar.');
+                    if (this.slowingSession !== run) return;
+                    const bowl = sound === 'bowl-mp3';
+                    const key = bowl ? 'bowl' : 'water';
+                    const file = bowl ? 'e-flat-tibetan-singing-bowl-struck-38746.mp3' : 'flowing-water-loop-1-183953.mp3';
+                    run.ctx = this.audio.ctx;
+                    run.buffer = await this.loadSlowingSound(run, key, file);
+                    if (this.slowingSession !== run) return;
+                    if (run.ctx.state !== 'running') throw new Error('Audio unterbrochen.');
+                    run.onAudioState = () => { if (run.ctx.state !== 'running') this.pauseSlowingBreath(); };
+                    run.ctx.addEventListener('statechange', run.onAudioState);
+                }
+                if (document.hidden || !ui.settings.open) return this.stop();
+                this._resetTapperState();
+                this.audio.currentType = sound;
+                this.isRunning = true;
+                this.isStarting = false;
+                this.startTime = Date.now();
+                this.viz.resize();
+                ui.drawer.classList.add('hidden', 'slowing-drawer');
+                ui.drawer.setAttribute('inert', '');
+                document.body.classList.add('ui-hidden', 'app-running');
+                document.getElementById('summary-modal').classList.remove('visible');
+                document.getElementById('mixer-toggle').classList.remove('active');
+                document.getElementById('tap-float').classList.remove('visible');
+                ui.begin.textContent = 'Beenden';
+                ui.begin.classList.add('stop-mode');
+                ui.end.style.display = 'flex';
+                ui.pace.innerHTML = '<div class="pd-col"><span class="pd-num"></span><span class="pd-meta">ein</span></div><span class="pd-sep">:</span><div class="pd-col"><span class="pd-num"></span><span class="pd-meta">aus</span></div>';
+                run.paceValues = ui.pace.querySelectorAll('.pd-num');
+                ui.pace.classList.add('visible');
+                ui.timer.classList.add('visible');
+                ui.timer.textContent = this.formatSlowingTime(plan.duration);
+                ui.instruction.textContent = 'Bereit';
+                ui.breathTimer.textContent = '';
+                ui.breathTimer.removeAttribute('data-phase');
+                this.setVisualBreath(this.isReverse ? 1 : 0, 'in');
+                this.startSlowingTimeline(run);
+                (run.status === 'paused' ? ui.resume : ui.end).focus({preventScroll: true});
+            } catch (error) {
+                if (this.slowingSession !== run) return;
+                console.warn('Atemverlangsamung: Audio konnte nicht starten.', error);
+                this.stop();
+                ui.message.textContent = 'Audio nicht verfügbar. Erneut versuchen oder Stille wählen.';
+            }
+        }
+        async loadSlowingSound(run, key, file) {
+            if (this.audio.buffers[key]) return this.audio.buffers[key];
+            run.loadAbort = typeof AbortController === 'function' ? new AbortController() : null;
+            try {
+                const response = await fetch('audio/' + file, {signal: run.loadAbort?.signal});
+                if (!response.ok) throw new Error('Klangdatei nicht verfügbar (' + response.status + ').');
+                const buffer = await run.ctx.decodeAudioData(await response.arrayBuffer());
+                if (this.slowingSession === run) this.audio.buffers[key] = buffer;
+                return buffer;
+            } finally { run.loadAbort = null; }
+        }
+        formatSlowingTime(seconds) {
+            const total = Math.ceil(Math.max(0, seconds));
+            return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+        }
+        startSlowingSource(run, when, phase) {
+            const source = run.ctx.createBufferSource();
+            const gain = run.ctx.createGain();
+            source.buffer = run.buffer;
+            const water = run.sound === 'water';
+            source.loop = water;
+            source.detune.value = phase === 'out' ? -500 : 0;
+            gain.gain.value = water ? 0 : 0.6;
+            if (water) {
+                gain.gain.setValueAtTime(0, when);
+                gain.gain.linearRampToValueAtTime(0.8, when + 1);
+            }
+            const release = () => {
+                if (run.sources.delete(dispose)) {
+                    source.onended = null;
+                    source.disconnect();
+                    gain.disconnect();
+                }
+            };
+            const dispose = () => { try { source.stop(); } catch (_) {} release(); };
+            run.sources.add(dispose);
+            source.onended = release;
+            source.connect(gain); gain.connect(this.audio.masterGain);
+            source.start(when, water ? run.clock.elapsed % run.buffer.duration : 0);
+        }
+        slowingOutputTime(ctx, wallTime) {
+            // Web Audio timestamps map the actual output position to performance.now().
+            if (typeof ctx.getOutputTimestamp === 'function') {
+                const stamp = ctx.getOutputTimestamp();
+                if (stamp.performanceTime > 0 && stamp.contextTime >= 0 && Math.abs(wallTime - stamp.performanceTime) < 1000) {
+                    return Math.max(0, Math.min(ctx.currentTime, stamp.contextTime + (wallTime - stamp.performanceTime) / 1000));
+                }
+            }
+            return Math.max(0, ctx.currentTime - (ctx.baseLatency || 0) - (ctx.outputLatency || 0));
+        }
+        startSlowingTimeline(run) {
+            const ui = this.slowingMenu;
+            run.status = 'running';
+            run.resuming = false;
+            ui.resume.hidden = true;
+            ui.resume.disabled = false;
+            ui.resume.textContent = 'Fortsetzen';
+            ui.pace.classList.add('visible');
+            run.needsPhaseLabel = true;
+            const clock = run.clock;
+            let lastWall = performance.now();
+            clock.resume(run.ctx ? run.ctx.currentTime : lastWall / 1000, run.ctx ? .12 : 0);
+            if (run.sound === 'water') this.startSlowingSource(run, clock.readyAt);
+            const tick = () => {
+                if (this.slowingSession !== run || run.status !== 'running') return;
+                const wall = performance.now();
+                if (document.hidden || wall - lastWall > 650 || (run.ctx && run.ctx.state !== 'running')) return this.pauseSlowingBreath();
+                lastWall = wall;
+                if (run.sound === 'bowl-mp3') {
+                    const cues = clock.takeCues(run.ctx.currentTime, .28);
+                    if (!cues) return this.pauseSlowingBreath();
+                    for (const cue of cues) this.startSlowingSource(run, cue.when, cue.phase);
+                }
+                const at = run.ctx ? this.slowingOutputTime(run.ctx, wall) : wall / 1000;
+                if (at >= clock.readyAt) {
+                    const previous = clock.elapsed;
+                    const elapsed = clock.advance(at);
+                    const breath = slowingBreathAt(clock.plan, elapsed);
+                    if (!breath) return this.stop();
+                    this.renderSlowingBreath(run, breath);
+                    this.updateDrift(elapsed - previous, 2 * breath.half);
+                }
+                run.frame = requestAnimationFrame(tick);
+            };
+            tick();
+            if (navigator.wakeLock && run.status === 'running') {
+                const origin = clock.origin;
+                navigator.wakeLock.request('screen').then(lock => {
+                    if (this.slowingSession === run && run.status === 'running' && clock.origin === origin) this.wakelock = lock;
+                    else return lock.release();
+                }).catch(() => {});
+            }
+        }
+        renderSlowingBreath(run, breath) {
+            const ui = this.slowingMenu;
+            const inhale = breath.phase === 'in';
+            const color = inhale ? '#82B1FF' : '#EF9A9A';
+            const instruction = inhale ? 'Einatmen' : 'Ausatmen';
+            if (ui.instruction.textContent !== instruction) ui.instruction.textContent = instruction;
+            if (run.needsPhaseLabel || run.lastPhase !== breath.index) {
+                ui.instruction.style.color = color;
+                ui.breathTimer.setAttribute('data-phase', breath.phase);
+                ui.breathTimer.style.color = color;
+                const half = breath.half.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+                run.paceValues.forEach(el => { el.textContent = half; });
+                if (run.lastPhase !== breath.index) this.triggerBreathTurn(.52);
+                run.lastPhase = breath.index;
+                run.needsPhaseLabel = false;
+            }
+            const left = String(Math.ceil(breath.left));
+            if (ui.breathTimer.textContent !== left) ui.breathTimer.textContent = left;
+            const seconds = Math.ceil(run.clock.plan.duration - run.clock.elapsed);
+            if (run.displayedSeconds !== seconds) {
+                ui.timer.textContent = this.formatSlowingTime(seconds);
+                run.displayedSeconds = seconds;
+            }
+            this.setVisualBreath(this.isReverse ? 1 - breath.value : breath.value, breath.phase);
+        }
+        pauseSlowingBreath() {
+            const run = this.slowingSession;
+            if (!run) return;
+            if (run.status === 'loading') return this.stop();
+            const ui = this.slowingMenu;
+            if (run.resuming) {
+                run.resumeAttempt++;
+                run.resuming = false;
+                ui.resume.disabled = false;
+                ui.resume.textContent = 'Fortsetzen';
+            }
+            if (run.status !== 'running') return;
+            run.status = 'paused';
+            run.clock.pause();
+            cancelAnimationFrame(run.frame);
+            run.sources.forEach(dispose => dispose());
+            if (this.wakelock) { this.wakelock.release().catch(() => {}); this.wakelock = null; }
+            ui.instruction.textContent = 'Unterbrochen';
+            ui.breathTimer.textContent = '';
+            ui.breathTimer.removeAttribute('data-phase');
+            ui.pace.classList.remove('visible');
+            ui.resume.hidden = false;
+        }
+        async resumeSlowingBreath() {
+            const run = this.slowingSession;
+            if (!run || run.status !== 'paused' || run.resuming || document.hidden) return;
+            const ui = this.slowingMenu;
+            const attempt = ++run.resumeAttempt;
+            run.resuming = true;
+            ui.resume.disabled = true;
+            ui.resume.textContent = 'Audio freigeben …';
+            const current = () => this.slowingSession === run && run.resumeAttempt === attempt && !document.hidden;
+            try {
+                if (run.ctx) await this.audio.resumeContext();
+                if (!current()) return;
+                this.startSlowingTimeline(run);
+                if (run.status === 'running') ui.end.focus({preventScroll: true});
+            } catch (error) {
+                if (!current()) return;
+                if (run.status === 'running') this.pauseSlowingBreath();
+                ui.instruction.textContent = 'Audio noch unterbrochen';
+            } finally {
+                if (current()) {
+                    run.resuming = false;
+                    ui.resume.disabled = false;
+                    ui.resume.textContent = 'Fortsetzen';
+                }
+            }
+        }
+        disposeSlowingBreath() {
+            const run = this.slowingSession;
+            this.slowingSession = null;
+            if (!run) return;
+            if (run.loadAbort) run.loadAbort.abort();
+            cancelAnimationFrame(run.frame);
+            run.sources.forEach(dispose => dispose());
+            if (run.ctx && run.onAudioState) run.ctx.removeEventListener('statechange', run.onAudioState);
+            this.slowingMenu.resume.hidden = true;
+            this.slowingMenu.resume.disabled = false;
+            this.slowingMenu.drawer.removeAttribute('inert');
+            this.slowingMenu.drawer.classList.remove('slowing-drawer');
+            this.updateSlowingMenu();
+        }
         async start() {
             if (this.isRunning || this.isStarting) return;
+            if (this.slowingMenu.settings.open) return this.startSlowingBreath();
             this.isStarting = true;
             this.viz.resize();
             const btn = document.getElementById('startBtn'); btn.innerText = "Laden...";
@@ -3387,10 +3789,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
         }
         stop() {
+            const run = this.slowingSession;
+            const wasRunning = this.isRunning;
+            const activeMs = run ? run.clock.elapsed * 1000 : Date.now() - this.startTime;
+            if (run) this.disposeSlowingBreath();
             this.isRunning = false; this.isStarting = false; this.audioSyncToken++;
             if(this.abortCtrl) this.abortCtrl.abort();
             this._stopPrecisionTimer();
             this.audio.stop(); clearInterval(this.sessInt);
+            if (run?.status === 'loading' && !wasRunning) {
+                this.slowingMenu.begin.textContent = 'Beginnen';
+                return;
+            }
             if(this.wakelock) { this.wakelock.release().catch(() => {}); this.wakelock = null; }
             this.viz.resize();
             document.getElementById('ui-container').classList.remove('hidden'); document.body.classList.remove('ui-hidden', 'app-running');
@@ -3400,11 +3810,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.getElementById('instruction').innerText = "Atmen"; document.getElementById('breath-timer').innerText = "";
             this.setVisualBreath(0.5, 'hold-empty');
             this.startIdleLoop();
-            if ((Date.now() - this.startTime)/1000 >= 30) {
+            if (activeMs >= 30000) {
                 const q = quotes[Math.floor(Math.random()*quotes.length)];
-                document.getElementById('summary-time').innerText = Math.floor((Date.now()-this.startTime)/60000) + " Min";
+                document.getElementById('summary-time').innerText = Math.floor(activeMs/60000) + " Min";
                 document.getElementById('quote-text').innerText = q.quote; document.getElementById('quote-author').innerText = q.source;
                 document.getElementById('summary-modal').classList.add('visible');
+            }
+            if (run) {
+                const focus = activeMs >= 30000 ? document.querySelector('#summary-modal button') : this.slowingMenu.begin;
+                focus.focus({preventScroll: true});
             }
         }
         async loop(signal, initialStart = Date.now()) {
