@@ -2,13 +2,15 @@
 
 Dies ist der Experimentalbranch. Die [normale Atem-App](https://stream-schlaf-0x-cell.github.io/atem/) ist unabhängig davon. Die 16 neuen Formen und die Gestaltungsregeln stehen im [Masterplan](superpowers/specs/2026-12-08-atem-resonanz.md). [Alle 16 neuen Formen im selben Licht ansehen](resonanz-formen.png): Dieser Kontaktbogen stammt aus dem Renderer, nicht aus einer Bildsimulation.
 
+**[Experiment im Browser öffnen · Open the preview](https://raw.githack.com/stream-schlaf-0x-cell/atem/69bc36ebfb5c49ba88cb146ab1e9be206d5779ef/index.html)** — der externe Anbieter zeigt beim ersten Besuch eventuell „Open the page“. Der Link ist an den getesteten Stand gebunden. Mikrofon aus; App-Musik und eigene Dateien sind nutzbar.
+
 **Vom Branch auf dem eigenen Rechner:** Branch auschecken oder als ZIP laden und entpacken. Im Ordner mit der `index.html` ausführen:
 
 ```sh
 node scripts/serve-resonanz.cjs
 ```
 
-[Lokal öffnen](http://localhost:4173/). Kein Installieren von Paketen, keine Anmeldung, keine Uploads. Der optionale Server ist nur auf diesem Rechner erreichbar und liefert ausschließlich die für die Vorschau aufgelisteten Dateien, nicht das Repository. Fürs Mikrofon ist die lokale Vorschau oder eine selbst kontrollierte HTTPS-Seite gedacht. Eine einfache HTTP-Adresse im WLAN reicht auf einem anderen Gerät dafür nicht. Auch ohne Mikrofon reagieren die Formen auf in der App abgespielte Musik und lokal ausgewählte Dateien. Ein externer Vorschau-Mirror erhält **keinen** Mikrofonzugriff durch die App.
+[Lokal öffnen](http://localhost:4173/). Kein Installieren von Paketen, keine Anmeldung, keine Uploads. Der optionale Server ist nur auf diesem Rechner erreichbar und liefert ausschließlich die für die Vorschau aufgelisteten Dateien, nicht das Repository. Fürs Mikrofon ist die lokale Vorschau oder eine selbst kontrollierte HTTPS-Seite gedacht. Eine einfache HTTP-Adresse im WLAN reicht auf einem anderen Gerät dafür nicht. Auch ohne Mikrofon reagieren die Formen auf in der App abgespielte Musik und lokal ausgewählte Dateien. Im oben verlinkten Vorschau-Mirror fordert die App **keinen** Mikrofonzugriff an.
 
 **English:** Open the branch locally with the command above. Choose **English** in the info panel. Select **Begin** for the usual session. Use the pencil to explore shapes; the XY pad blends four of them. Under **Music response**, choose app music, a local file or a microphone you explicitly enable. The shape can follow a beat without changing your breath. A separate control can link a free, even rhythm to the beat. Tracks composed for a fixed pace and gradual slowing keep their own timing.
 

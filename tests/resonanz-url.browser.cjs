@@ -8,6 +8,9 @@ const url=process.env.ATEM_TEST_URL||'http://127.0.0.1:4173/';
         const errors=[];page.on('pageerror',e=>errors.push(e.message));
         await page.addInitScript(()=>{window.micCalls=0;if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{++window.micCalls;throw new Error('test microphone disabled');};});
         const r=await page.goto(url,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);
+        // The preview provider shows first-time visitors a normal external-content notice.
+        if(/(^|\.)githack\.com$/i.test(new URL(url).hostname) && (await page.title()).includes('External Content Notice'))
+            await page.getByText('Open the page',{exact:true}).click();
         await page.waitForFunction(()=>window.app);
         assert.equal(await page.locator('#startBtn').textContent(),'Begin');
         assert.equal(await page.locator('.xy-tl option').count(),30);
