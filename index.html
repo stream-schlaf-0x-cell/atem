@@ -12,10 +12,11 @@
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Forum&family=Tenor+Sans&display=swap" rel="stylesheet">
     <style>
+        @font-face { font-family:Forum; src:url('assets/type/forum-latin.woff2') format('woff2'); font-display:swap; }
+        @font-face { font-family:'Tenor Sans'; src:url('assets/type/tenor-sans-latin.woff2') format('woff2'); font-display:swap; }
+        .language-setting { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.75rem; margin-bottom:1rem; }
+        #app-language { width:auto; min-height:44px; }
         :root {
             --bg-color: #0a0a0a; --text-color: #efece6;
             --accent-primary: #4a638c; --accent-secondary: #e6c65a;
@@ -272,6 +273,7 @@
         }
         #session-timer.visible { display: flex; opacity: 0.8; }
         #session-timer::after { content: 'ZEIT'; font-size: 0.5rem; opacity: 0.5; margin-top: 2px; letter-spacing: 0.1em; }
+        html[lang="en"] #session-timer::after { content: 'TIME'; }
         #preset-display, #tap-float {
             font-size: 0.9rem; letter-spacing: 0.1em; color: #fff;
             background: rgba(20,20,20,0.6); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
@@ -456,11 +458,11 @@
         @media (max-width: 767px) {
             .visual-editor-content { padding: 16px 20px 10px; }
             #xy-pad-container > .btn { width: calc(100% - 40px); margin-left: 20px !important; margin-right: 20px !important; margin-bottom: calc(14px + var(--safe-bottom)) !important; }
-            #xy-pad-container .visual-lab-head { margin-bottom: 10px; }
-            #xy-pad-container .seed-console { margin: 8px 0 12px; }
-            #xy-pad-container .lab-actions { margin: 14px 0 12px; }
-            #xy-pad-container .lab-drift-panel { margin-top: 14px; }
-            #xy-pad-container #advanced-visuals { margin-top: 14px; }
+            #xy-pad-container .visual-lab-head { margin-bottom: 6px; }
+            #xy-pad-container .seed-console { margin: 4px 0 8px; }
+            #xy-pad-container .lab-actions { margin: 9px 0 8px; }
+            #xy-pad-container .lab-drift-panel { margin-top: 9px; }
+            #xy-pad-container #advanced-visuals { margin-top: 10px; padding-top: 9px; }
             #xy-pad-container #three-controls > .lab-slider-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
             #xy-pad-container #three-controls > .lab-slider-grid > :last-child { grid-column: 1 / -1; }
         }
@@ -618,8 +620,6 @@
                         <option value="bowl-high">Tibetische Klangschale (Hell)</option>
                         <option value="bowl-mp3" selected>Tibetische Klangschale (Original)</option>
                         <option value="water">Fließendes Wasser</option>
-                        <option value="audio/accede_atem_track-5_5.mp3">Accede: Atem Track (5.5)</option>
-                        <option value="audio/altus_session3.mp3">Altus: Session 3 (5.5)</option>
                         <option value="audio/yrrpheus_coherence.mp3">Yrrpheus: Coherence 5</option>
                         <option value="audio/yrrpheus_coherence 5.5.mp3">Yrrpheus: Coherence 5.5</option>
                     </select>
@@ -805,23 +805,11 @@
     </div>
     <div id="info-overlay" onclick="app.toggleInfo()">
         <div class="info-content" onclick="event.stopPropagation()">
-            <h2>Willkommen bei Tonglen</h2>
-            <p class="intro-text">Digitaler Ruheraum. <br>Kostenlos, universell und für alle da.</p>
-            <div class="info-grid">
-                <div class="info-item">
-                    <span class="icon">∞</span>
-                    <p><strong>Dein Atem, dein Rhythmus.</strong><br>Fühle dich frei, so zu atmen, wie es dir gut tut. Du kannst jeden Rhythmus wählen oder via Tapping synchronisieren.</p>
-                </div>
-                <div class="info-item">
-                    <span class="icon">🎛️</span>
-                    <p><strong>Visual Lab.</strong><br>Der Stift öffnet alle 14 Formen und Mutieren. Unter „Erweitert“ findest du zusätzliche Regler, Mutationsziele und Standardsets. Das XY-Pad mischt deine gewählten Formen.</p>
-                </div>
-                <div class="info-item">
-                    <span class="icon">⚙️</span>
-                    <p><strong>Tonglen Praxis.</strong><br>Kehre die Atemrichtung um, um das Nehmen und Geben zu visualisieren.</p>
-                </div>
-            </div>
-            <p class="footer-text">Geschenk an alle.<br>May all beings be happy and free.</p>
+            <h2 id="info-title">Tonglen</h2>
+            <p class="intro-text" id="breathing-guide"></p>
+            <div class="language-setting"><label for="app-language">Deutsch / English</label><select id="app-language">
+                <option value="de" lang="de">Deutsch</option><option value="en" lang="en">English</option>
+            </select></div>
             <details id="music-resonance">
                 <summary>Musikresonanz</summary>
                 <label for="music-source">Bild folgt Musik</label>
@@ -865,6 +853,97 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             try { window.localStorage.setItem(key, value); } catch (error) {}
         }
     };
+    // German authoring keys are captured once, before the app replaces any labels.
+    // Only a language change repaints these bindings; the animation loop never walks the DOM.
+    const UI_EN = {
+        'Atmen':'Breathe','Beginnen':'Begin','Beenden':'End','Schließen':'Close','Sitzung beendet':'Session ended',
+        'Über Tonglen':'About Tonglen','Zufällige Visuals':'Random shapes','Visuals bearbeiten':'Edit shapes',
+        'Text-Position ändern':'Move breathing text','Menü öffnen':'Open menu','Menü schließen':'Close menu',
+        'Zufällige Visuals; Klang bleibt erhalten':'Random shapes; keep the sound','Gefundene Takte (Tippen)':'Rhythms from tapping',
+        'Atemrhythmen':'Breathing patterns','Individuelle Zeit anpassen':'Set your own timing',
+        'Einatmen':'Breathe in','Ausatmen':'Breathe out','Halten':'Hold','Pause':'Rest','Halten (voll)':'Hold after breathing in','Pause (leer)':'Rest after breathing out',
+        'Atemverlangsamung':'Slow down gradually','· ausgewählt':'· selected','Start (s je Hälfte)':'Start (s per half)',
+        'Ziel (s je Hälfte)':'Target (s per half)','Übergang (Min.)':'Transition (min)','Zieltempo (Min.)':'Time at target (min)',
+        'Audio / Musik':'Sound / music','Stille':'Silence','Generator: Sanft':'Generator: soft','Generator: Ambient':'Generator: ambient',
+        'Tibetische Klangschale (Synth)':'Tibetan singing bowl (synth)','Tibetische Klangschale (Hell)':'Tibetan singing bowl (bright)',
+        'Tibetische Klangschale (Original)':'Tibetan singing bowl (original)','Fließendes Wasser':'Flowing water',
+        'Variabler Takt: Original-Klangschale, Fließendes Wasser oder Stille.':'For a changing pace, choose the original singing bowl, flowing water or silence.',
+        'Sitzungsdauer (Minuten)':'Session length (minutes)','Mikro ausschalten':'Turn off microphone','♫ Takt tippen':'♫ Tap the beat',
+        'Fortsetzen':'Resume','Unterbrochene Atemsitzung fortsetzen':'Resume interrupted breathing session',
+        'XY-Pad':'Mix shapes','XY-Pad öffnen':'Mix shapes','ruhig':'calm','lebendig':'lively','nah':'near','tief':'deep',
+        '30 Formen · ein gemeinsamer Editor':'30 shapes · one editor','Die Grafik wurde für dieses Gerät vereinfacht. Deine Atmung bleibt nutzbar.':'Simpler graphics are in use. The breathing guide still works.',
+        'Vorheriger Seed':'Previous seed','Nächster Seed':'Next seed','Neuer Seed':'New seed','Ansicht zentrieren':'Centre view','Muster-ID':'Pattern ID',
+        'Formen':'Shapes','Sammlung':'Collection','Elemente':'Elements','Himmelskörper & Felder':'Space & fields','Licht & Landschaft':'Light & landscape','Mathematische Formen':'Mathematical shapes',
+        'Mutieren':'Vary','Alles neu':'New pattern','Bewegung':'Motion','Licht':'Light','Atem-Reaktion':'Breath response','Visual-Drive':'Shape drift','Farb-Drive':'Colour drift',
+        'Ein':'On','Aus':'Off','Erweitert':'Advanced','Form':'Shape','Tiefe':'Depth','Komplexität':'Complexity','Atmosphäre':'Atmosphere',
+        'Farbvarianz':'Colour variation','Visual-Rhythmus':'Shape rhythm','Farb-Rhythmus':'Colour rhythm',
+        'Mutationsziele · aktiv wird verändert':'Vary only the selected settings','Parameter zum Mutieren auswählen':'Choose settings to vary',
+        'Farbe':'Colour','verändert nur markierte Parameter.':'changes only the selected settings.',
+        'erzeugt unabhängig davon ein vollständiges neues Muster.':'creates a whole new pattern regardless of the selection.',
+        'Standardsets':'Starting shapes','Blüte':'Bloom','Spirale':'Spiral','Tunnel':'Tunnel','Schleier':'Veil','Orbit':'Orbit','Kathedrale':'Cathedral','Mandala':'Mandala','Aurora':'Aurora',
+        'Nebel':'Mist','Welle':'Wave','Linien':'Lines','Leere':'Emptiness','Aura':'Aura','Tonglen-Modus':'Reverse breathing direction','Adaptive Qualität':'Adaptive quality',
+        'Zusätzliche Optionen':'More options','Chaos / Varianz':'Chaos / variation','Intensität':'Intensity','Master Effekte & HD':'Effects & HD',
+        'Geometrie-Punkte':'Geometry points','Dauer:':'Duration:','Zyklen':'cycles','Farb-Drift':'Colour drift',
+        'Musikresonanz':'Music response','Bild folgt Musik':'Let shapes follow music','Musik aus der App oder Datei':'App music or a local file',
+        'Mikrofon verwenden':'Use microphone','Ton bleibt auf diesem Gerät. Es wird nichts aufgenommen oder gesendet.':'Sound is processed on this device. Nothing is recorded or sent.',
+        'Atem an Takt koppeln':'Match breathing to the beat','Verstanden':'Got it',
+        'ein':'in','aus':'out','halt':'hold','pause':'rest','fixiert':'locked','Tempo ungültig':'Tempo not recognised',
+        'Ca. 25 Min. · Ein und aus gleich lang · Ohne Anhalten':'About 25 min · Equal breaths in and out · No holds',
+        'Synchronisiere…':'Synchronising…','Audio nicht verfügbar – erneut starten':'Audio unavailable – start again',
+        'Bitte prüfe Start, Zieltempo und Dauer.':'Check your starting pace, target and duration.',
+        'Bitte Klangschale (Original), Fließendes Wasser oder Stille wählen.':'Choose the original singing bowl, flowing water or silence.',
+        'Laden … · Abbrechen':'Loading… · Cancel','Bereit':'Ready','Audio nicht verfügbar. Erneut versuchen oder Stille wählen.':'Audio unavailable. Try again or choose silence.',
+        'Unterbrochen':'Paused','Audio freigeben …':'Enabling audio…','Audio noch unterbrochen':'Audio is still paused','Laden...':'Loading…',
+        'Audio freigeben und erneut starten':'Enable audio and start again','4–12 Sekunden je Hälfte; Ziel länger als Start. Übergang: 5–60 Min. · Zieltempo: 1–30 Min.':'Use 4–12 seconds per half; the target must be longer than the start. Transition: 5–60 min · Time at target: 1–30 min.',
+        'organisch':'organic','kosmisch':'cosmic','cinematisch':'cinematic','weich':'soft','präzise':'precise','monumental':'monumental','rhythmisch':'rhythmic','fluid':'fluid',
+        'flächig':'layered','grafisch':'graphic','meditativ':'meditative','sanft':'gentle','Strom':'Flow','Leuchten':'Glow','flüssig':'liquid','schwebend':'floating','gefaltet':'folded',
+        'mineralisch':'mineral','gewunden':'twisting','gespannt':'taut','still':'still','strahlend':'radiant','körnig':'grainy','gebrochen':'refracted','seidig':'silken','klingend':'resonant',
+        'Lautstärke':'Volume','Eigene Audiodatei öffnen':'Open local audio file','Eigene Sitzungsdauer in Minuten':'Custom session length in minutes',
+        'Ohne Zeitlimit':'No time limit','Oben links':'Top left','Oben rechts':'Top right','Unten links':'Bottom left','Unten rechts':'Bottom right',
+        'Formen mischen':'Mix shapes','Min':'min','Set':'Set','Visual Set':'Shape collection',
+        'Tonglen · Atembegleitung':'Tonglen · Breathing guide','Tonglen - Eine meditative Atem-App mit generativen Visuals.':'A visual guide for breathing with moving shapes.'
+    };
+    function resolveLanguage(saved,languages) {
+        if (saved==='de'||saved==='en') return saved;
+        return (languages||[]).map(tag=>String(tag).toLowerCase().split('-')[0]).find(tag=>tag==='de'||tag==='en')||'en';
+    }
+    let uiLanguage='de';
+    const tr=key=>uiLanguage==='en'?(UI_EN[key]??key):key;
+    const say=(el,key)=>{el.dataset.messageKey=key;el.textContent=tr(key);};
+    const decimalFormats={de:new Intl.NumberFormat('de',{maximumFractionDigits:1}),en:new Intl.NumberFormat('en',{maximumFractionDigits:1})};
+    const uiNumber=n=>decimalFormats[uiLanguage].format(n);
+    const shapeName=family=>uiLanguage==='en'?(family.en||tr(family.name)):family.name;
+    const staticCopy=[];
+    function bindStaticCopy() {
+        // Labels that precede their input in the legacy layout need an explicit association.
+        document.querySelectorAll('#timing-grid input,.lab-slider input,#viz-sliders input').forEach(input=>{
+            const label=input.previousElementSibling;if(label?.tagName==='LABEL')label.htmlFor=input.id;
+        });
+        document.querySelector('#soundSelect').closest('.full-width-col').querySelector('label').htmlFor='soundSelect';
+        const labels={'#vol-slider':'Lautstärke','#color-slider':'Farbe','#uploadBtn':'Eigene Audiodatei öffnen','#duration-scroll input':'Eigene Sitzungsdauer in Minuten',
+            '#duration-scroll button:first-child':'Ohne Zeitlimit','.xy-tl':'Oben links','.xy-tr':'Oben rechts','.xy-bl':'Unten links','.xy-br':'Unten rechts'};
+        for(const [selector,key] of Object.entries(labels))document.querySelector(selector).setAttribute('aria-label',key);
+        const mix=document.querySelector('#xy-pad-toggle-btn');mix.setAttribute('aria-label','Formen mischen');mix.title='Formen mischen';
+        const info=document.querySelector('#info-overlay');info.setAttribute('role','dialog');info.setAttribute('aria-modal','true');info.setAttribute('aria-labelledby','info-title');
+        const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+        for(let n=walker.nextNode();n;n=walker.nextNode()){
+            const original=n.data,key=original.trim();if(Object.prototype.hasOwnProperty.call(UI_EN,key))staticCopy.push(()=>{if(n.isConnected)n.data=original.replace(key,tr(key));});
+        }
+        document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(el=>{
+            for(const attr of ['title','aria-label','placeholder']){
+                const key=el.getAttribute(attr);if(Object.prototype.hasOwnProperty.call(UI_EN,key))staticCopy.push(()=>el.setAttribute(attr,tr(key)));
+            }
+        });
+    }
+    function paintStaticCopy(){
+        document.documentElement.lang=uiLanguage;
+        document.title=tr('Tonglen · Atembegleitung');
+        document.querySelector('meta[name="description"]').content=tr('Tonglen - Eine meditative Atem-App mit generativen Visuals.');
+        document.getElementById('app-language').value=uiLanguage;
+        staticCopy.forEach(update=>update());
+        document.querySelector('#breath-presets button:first-child').textContent=uiNumber(5.5)+' : '+uiNumber(5.5);
+        document.querySelectorAll('[data-message-key]').forEach(el=>{el.textContent=tr(el.dataset.messageKey);});
+    }
     const createAbortController = () => {
         if ('AbortController' in window) return new AbortController();
         const signal = { aborted: false };
@@ -3048,13 +3127,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     /* --- APPLICATION LOGIC --- */
     const quotes = [
-        { quote: "Stellt euch euren Atem als den Weg vor, der die Energie um euch herum aufnimmt und sie mit eurer eigenen Energie verbindet.", source: "Nancy N. Chen" },
-        { quote: "Das Wesentliche im Qi Gong ist, das Herz nicht allzu sehr in den Atem zu legen, da der Atem direkt vom Bewusstsein kommt.", source: "Meister Lü Dsu" },
-        { quote: "Wenn du atmest, ist es die Natur, die dich atmet. In der tiefen Praxis können Geist und Körper leer werden.", source: "Ken Cohen" },
-        { quote: "Wenn die Stille ihren Höhepunkt erreicht hat, erzeugt sie ganz von selbst die Bewegung der Energie.", source: "Meister Zhi-Chang Li" },
-        { quote: "Der Atem ist die Verbindung, der Leim zwischen Körper, Geist und Seele.", source: "Mantak Chia" },
-        { quote: "Lasse dein Gewahrsein wie einen weiten Ozean sein, in dem die Wellen der Gedanken von selbst zur Ruhe kommen.", source: "Namkhai Norbu" },
-        { quote: "Das Kultivieren der Stille lässt den Geist klar werden wie einen gereinigten Spiegel.", source: "Ulli Olvedi" }
+        { quote: "Stellt euch euren Atem als den Weg vor, der die Energie um euch herum aufnimmt und sie mit eurer eigenen Energie verbindet.", en:"Imagine your breath as a path that draws in the energy around you and connects it with your own.", source: "Nancy N. Chen" },
+        { quote: "Das Wesentliche im Qi Gong ist, das Herz nicht allzu sehr in den Atem zu legen, da der Atem direkt vom Bewusstsein kommt.", en:"What matters in qigong is not to put too much of your heart into your breathing, for the breath comes directly from awareness.", source: "Meister Lü Dsu" },
+        { quote: "Wenn du atmest, ist es die Natur, die dich atmet. In der tiefen Praxis können Geist und Körper leer werden.", en:"When you breathe, it is nature that breathes you. In deep practice, mind and body can become empty.", source: "Ken Cohen" },
+        { quote: "Wenn die Stille ihren Höhepunkt erreicht hat, erzeugt sie ganz von selbst die Bewegung der Energie.", en:"When stillness reaches its height, the movement of energy arises of its own accord.", source: "Meister Zhi-Chang Li" },
+        { quote: "Der Atem ist die Verbindung, der Leim zwischen Körper, Geist und Seele.", en:"Breath is the bond that holds body, mind and soul together.", source: "Mantak Chia" },
+        { quote: "Lasse dein Gewahrsein wie einen weiten Ozean sein, in dem die Wellen der Gedanken von selbst zur Ruhe kommen.", en:"Let your awareness be like a wide ocean, where the waves of thought settle by themselves.", source: "Namkhai Norbu" },
+        { quote: "Das Kultivieren der Stille lässt den Geist klar werden wie einen gereinigten Spiegel.", en:"Cultivating stillness clears the mind like a polished mirror.", source: "Ulli Olvedi" }
     ];
 
     // Sample a smooth curve only at full-cycle boundaries, so both halves always match.
@@ -3180,6 +3259,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.cachedColorSliderEl = null;
             try { window.focus(); document.body.focus(); } catch(e) {}
             document.addEventListener('keydown', (e) => {
+                if(e.key==='Tab'&&document.getElementById('info-overlay').classList.contains('visible')){
+                    const first=document.getElementById('app-language'),last=document.querySelector('#info-overlay .info-dismiss');
+                    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+                    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+                    return;
+                }
                 if (e.key === 'Escape') {
                     if (document.getElementById('info-overlay').classList.contains('visible')) this.toggleInfo();
                     else if (document.getElementById('xy-pad-window').style.display === 'flex') this.toggleXYPad();
@@ -3196,6 +3281,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     else this.toggle();
                 }
             });
+            this.updateGuide();
+            document.getElementById('app-language').addEventListener('change',event=>this.changeLanguage(event.target.value));
             this.setupUI();
             this.musicResonance.bind();
             // Restore the warm luminous signature of the first experimental revamp.
@@ -3213,6 +3300,48 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.applyVisualRecipe(this.visualRecipe, true);
             this.setVisualEngine('three');
             this.initializeVisualExperience();
+        }
+        updateGuide(){
+            const reverse=this.isReverse;
+            document.getElementById('breathing-guide').textContent=uiLanguage==='en'
+                ? 'Tonglen is a visual guide for breathing. '+(reverse?'Breathe in as the shape gathers. Breathe out as it opens.':'Breathe in as the shape opens. Breathe out as it gathers.')+' Choose a pace that feels comfortable. You can stop at any time.'
+                : 'Tonglen begleitet deinen Atem mit bewegten Formen. '+(reverse?'Atme ein, wenn sich die Form sammelt, und aus, wenn sie sich wieder öffnet.':'Atme ein, wenn sich die Form öffnet, und aus, wenn sie sich wieder sammelt.')+' Wähle ein Tempo, das sich gut anfühlt. Du kannst jederzeit aufhören.';
+        }
+        barLabel(opt){
+            const bars=uiLanguage==='en'?(opt.multiplier===1?'bar':'bars'):(opt.multiplier===1?'Takt':'Takte');
+            return opt.multiplier+' '+bars+' ('+uiNumber(opt.duration)+' s)';
+        }
+        changeLanguage(next){
+            if(next!=='de'&&next!=='en')return;
+            uiLanguage=next;safeStorage.set('atem-language',next);
+            paintStaticCopy();this.updateGuide();
+            this.buildFamilySelector();this.updateDropdownOptions();this.updateVisualFamily();
+            const id=k=>document.getElementById(k);
+            for(const [slider,output,labOutput] of [['drift-slider','drift-val','lab-drift-speed-val'],['color-drift-slider','color-drift-val','lab-color-drift-val']]){
+                const n=uiNumber(+id(slider).value);id(output).textContent=n;id(labOutput).value=n+'×';
+            }
+            for(const chip of document.querySelectorAll('#bpm-selector [data-multiplier]')){
+                chip.textContent=this.barLabel({multiplier:+chip.dataset.multiplier,duration:+chip.dataset.duration});
+            }
+            if(this.isTapperActive)id('tap-float').textContent='♫ '+this.tapBpm+' BPM · '+tr('fixiert');
+            for(const option of id('soundSelect').querySelectorAll('[data-file-name]')){
+                option.textContent=(next==='en'?'Local: ':'Eigene: ')+option.dataset.fileName;
+            }
+            const run=this.slowingSession, pace=id('preset-display');
+            if(run?.paceValues){
+                const half=run.clock.plan.phases[Math.max(0,run.lastPhase)].half;
+                run.paceValues.forEach(el=>{el.textContent=uiNumber(half);});
+                pace.querySelectorAll('.pd-meta').forEach((el,i)=>{el.textContent=tr(i?'aus':'ein');});
+            }else{
+                const visible=pace.classList.contains('visible');this.updateInfoPanel();pace.classList.toggle('visible',visible);
+            }
+            this.updateSlowingMenu();this.musicResonance.show();
+            if(this.summaryQuote)this.paintSummary();
+        }
+        paintSummary(){
+            document.getElementById('summary-time').textContent=this.summaryMinutes+(uiLanguage==='en'?' min':' Min');
+            document.getElementById('quote-text').textContent=uiLanguage==='en'?this.summaryQuote.en:this.summaryQuote.quote;
+            document.getElementById('quote-author').textContent=this.summaryQuote.source;
         }
         initializeVisualExperience() {
             const family = Math.floor(new SeededRandom(this.nextVisualSeed()).next() * VISUAL_FAMILIES.length);
@@ -3237,9 +3366,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             getEl('overdrive-val').innerText = formatPct(val('overdrive-slider'));
             getEl('points-val').innerText = val('points-slider');
             const dVal = val('drift-slider');
-            getEl('drift-val').innerText = Number.isInteger(dVal) ? String(dVal) : dVal.toFixed(1);
+            getEl('drift-val').innerText = uiNumber(dVal);
             const colorCycles = val('color-drift-slider');
-            getEl('color-drift-val').innerText = Number.isInteger(colorCycles) ? String(colorCycles) : colorCycles.toFixed(1);
+            getEl('color-drift-val').innerText = uiNumber(colorCycles);
         }
         startIdleLoop() {
             if (this.idleLoopStarted) return;
@@ -3284,7 +3413,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     if (this.uploadedAudioUrl) URL.revokeObjectURL(this.uploadedAudioUrl);
                     const file = e.target.files[0]; const url = URL.createObjectURL(file);
                     this.uploadedAudioUrl = url;
-                    const option = document.createElement('option'); option.value = url; option.text = "Eigene: " + file.name;
+                    const option = document.createElement('option'); option.value = url; option.dataset.fileName=file.name; option.text = (uiLanguage==='en'?'Local: ':'Eigene: ') + file.name;
                     getEl('soundSelect').add(option); getEl('soundSelect').value = url;
                     if (this.isRunning) this.syncAudioAndPacer(url);
                 }
@@ -3328,7 +3457,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             bindSlider('color-drift-slider', 'colorDriftCycles', 'color-drift-val');
             const labDriftSpeed = getEl('lab-drift-speed');
             const labColorDrift = getEl('lab-color-drift');
-            const formatRhythm = value => `${Number(value).toFixed(value % 1 ? 1 : 0)}×`;
+            const formatRhythm = value => `${uiNumber(value)}×`;
             getEl('drift-slider').addEventListener('input', event => {
                 const value = Math.max(1, Math.round(parseFloat(event.target.value) * 2) / 2);
                 this.evolveCycles = value; labDriftSpeed.value = value;
@@ -3349,7 +3478,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             labColorDrift.addEventListener('input', () => {
                 const value = parseFloat(labColorDrift.value); this.colorDriftCycles = value;
                 getEl('lab-color-drift-val').value = formatRhythm(value);
-                getEl('color-drift-slider').value = value; getEl('color-drift-val').innerText = value;
+                getEl('color-drift-slider').value = value; getEl('color-drift-val').innerText = uiNumber(value);
             }, { passive:true });
             this.padElement = getEl('xy-pad');
             this.padElement.addEventListener('pointerdown', (e) => {
@@ -3381,24 +3510,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                         if (this.musicalLoopOptions.length > 0) {
                             const selector = getEl('bpm-selector'); selector.innerHTML = '';
                             this.musicalLoopOptions.forEach(opt => {
-                                const takte = opt.multiplier === 1 ? 'Takt' : 'Takte';
                                 const chip = document.createElement('button'); chip.className = 'chip';
-                                chip.innerText = `${opt.multiplier} ${takte} (${opt.duration.toFixed(1)}s)`;
+                                chip.dataset.multiplier=opt.multiplier; chip.dataset.duration=opt.duration; chip.textContent=this.barLabel(opt);
                                 chip.onclick = () => this.setMusicalLoop(opt.multiplier, opt.duration, chip);
                                 selector.appendChild(chip);
                             });
                             getEl('bpm-selector-container').style.display = 'block';
                             let best = this.musicalLoopOptions.reduce((p, c) => (Math.abs(c.duration - 11) < Math.abs(p.duration - 11)) ? c : p);
-                            const bestChip = Array.from(selector.getElementsByTagName('button')).find(c => c.innerText.startsWith(String(best.multiplier)));
+                            const bestChip = Array.from(selector.getElementsByTagName('button')).find(c => Number(c.dataset.multiplier)===best.multiplier);
                             if (bestChip) this.setMusicalLoop(best.multiplier, best.duration, bestChip);
-                            tapBtn.innerText = `♫ ${bpm} BPM`; tapBtn.classList.add('active'); this.startMetronome();
+                            delete tapBtn.dataset.messageKey; tapBtn.innerText = `♫ ${bpm} BPM`; tapBtn.classList.add('active'); this.startMetronome();
                             this.tapperTimeout = setTimeout(() => {
                                 this.isTapperActive = true;
-                                tapBtn.innerText = `♫ ${this.tapBpm} BPM · fixiert`;
+                                tapBtn.innerText = `♫ ${this.tapBpm} BPM · ${tr("fixiert")}`;
                             }, 2000);
                         } else {
                             this.stopMetronome();
-                            tapBtn.innerText = 'Tempo ungültig'; setTimeout(() => { if (!this.isTapperActive) this._resetTapperState(); }, 1500);
+                            say(tapBtn, 'Tempo ungültig'); setTimeout(() => { if (!this.isTapperActive) this._resetTapperState(); }, 1500);
                         }
                     }
                 }
@@ -3435,7 +3563,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             const isHigh = this.qualityTier === 'highQuality';
             getEl('hd-toggle-btn').classList.toggle('active', isHigh);
-            getEl('hd-status').innerText = isHigh ? "Ein" : "Aus";
+            say(getEl('hd-status'), isHigh ? "Ein" : "Aus");
         }
 
         setupRangeDragging() {
@@ -3670,7 +3798,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if((index<14 ? 0 : 1+Math.floor((index-14)/4))!==group)return;
                 const button = document.createElement('button'); button.type = 'button'; button.className = 'family-chip';
                 if (family.classicMode) button.classList.add('classic-family');
-                button.dataset.family = String(index); button.innerText = family.name;
+                button.dataset.family = String(index); button.innerText = shapeName(family);
                 button.addEventListener('click', () => this.selectVisualFamily(index, true));
                 host.appendChild(button);
             });
@@ -3806,13 +3934,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const family = VISUAL_FAMILIES[mix.a] || VISUAL_FAMILIES[0];
             const second = VISUAL_FAMILIES[mix.b] || family;
             const mood = family.classicMode ? family.mood : (r.atmosphere > 0.76 ? 'Nebel' : r.motion > 0.7 ? 'Strom' : r.light > 0.78 ? 'Leuchten' : family.mood);
-            document.getElementById('lab-family').innerText = mix.mix > 0.03 && mix.a !== mix.b ? `${family.name} × ${second.name}` : `${family.name} · ${mood}`;
+            document.getElementById('lab-family').innerText = mix.mix > 0.03 && mix.a !== mix.b ? `${shapeName(family)} × ${shapeName(second)}` : `${shapeName(family)} · ${tr(mood)}`;
             const stats = this.infiniteViz.getStats();
             document.getElementById('lab-performance').innerText = this.classicMixStrength > 0.98
                 ? 'Classic · Canvas Eco'
                 : (this.classicMixStrength > 0.002
-                    ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · Hybrid`
-                    : (stats.points ? `${Math.max(1,Math.round(stats.points/1000))}K Punkte · V5 Auto` : 'V5 bereit'));
+                    ? `${Math.max(1,Math.round(stats.points/1000))}K ${uiLanguage==='en'?'points':'Punkte'} · Hybrid`
+                    : (stats.points ? `${Math.max(1,Math.round(stats.points/1000))}K ${uiLanguage==='en'?'points':'Punkte'} · V5 Auto` : (uiLanguage==='en'?'V5 ready':'V5 bereit')));
         }
         triggerVisualPulse(amount = 1) {
             this.viz.triggerPulse(amount); if (this.infiniteViz) this.infiniteViz.triggerPulse(amount);
@@ -3829,7 +3957,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 ['tl','tr','bl','br'].forEach(corner => {
                     const select = document.querySelector(`.xy-${corner}`); if (!select) return;
                     select.innerHTML = '';
-                    VISUAL_FAMILIES.forEach((family, index) => select.add(new Option(family.name, String(index), index === this.labPadCorners[corner], index === this.labPadCorners[corner])));
+                    VISUAL_FAMILIES.forEach((family, index) => select.add(new Option(shapeName(family), String(index), index === this.labPadCorners[corner], index === this.labPadCorners[corner])));
                 });
                 return;
             }
@@ -3841,9 +3969,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if (!select) return;
                 const currentVal = this.padCorners[corner];
                 select.innerHTML = '';
-                select.add(new Option(allModes[currentVal], currentVal, true, true));
+                select.add(new Option(tr(allModes[currentVal]), currentVal, true, true));
                 Object.entries(allModes).forEach(([val, name]) => {
-                    if (!usedModes.includes(val)) select.add(new Option(name, val));
+                    if (!usedModes.includes(val)) select.add(new Option(tr(name), val));
                 });
             });
         }
@@ -3948,6 +4076,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         toggleReverse() {
             this.isReverse = !this.isReverse;
             document.getElementById('reverse-mode-btn').classList.toggle('active', this.isReverse);
+            document.getElementById('reverse-mode-btn').setAttribute('aria-pressed',String(this.isReverse));
+            this.updateGuide();
         }
         getBreathCycleDuration() {
             const read = id => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
@@ -4006,7 +4136,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         _resetTapperState() {
             this.isTapperActive = false; if (this.tapperTimeout) clearTimeout(this.tapperTimeout); this.tapperTimeout = null;
             this.stopMetronome(); this.tapTimes = []; this.tapBpm = 0;
-            const tapBtn = document.getElementById('tap-float'); tapBtn.classList.remove('active'); tapBtn.innerText = '♫ Takt tippen';
+            const tapBtn = document.getElementById('tap-float'); tapBtn.classList.remove('active'); say(tapBtn, '♫ Takt tippen');
             document.getElementById('bpm-selector-container').style.display = 'none'; document.getElementById('bpm-selector').innerHTML = '';
             this.musicalLoopOptions = [];
         }
@@ -4109,18 +4239,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
             this.evolveActive = next;
             document.getElementById('drift-btn').classList.toggle('active', this.evolveActive);
-            document.getElementById('drift-status').innerText = this.evolveActive ? "Ein" : "Aus";
+            say(document.getElementById('drift-status'), this.evolveActive ? "Ein" : "Aus");
             document.getElementById('drift-controls').style.display = this.evolveActive ? 'block' : 'none';
             document.getElementById('lab-drift-btn').classList.toggle('active', this.evolveActive);
-            document.getElementById('lab-drift-status').innerText = this.evolveActive ? "Ein" : "Aus";
+            say(document.getElementById('lab-drift-status'), this.evolveActive ? "Ein" : "Aus");
         }
         toggleColorDrift() {
             this.colorDriftActive = !this.colorDriftActive;
             document.getElementById('color-drift-btn').classList.toggle('active', this.colorDriftActive);
-            document.getElementById('color-drift-status').innerText = this.colorDriftActive ? "Ein" : "Aus";
+            say(document.getElementById('color-drift-status'), this.colorDriftActive ? "Ein" : "Aus");
             document.getElementById('color-drift-controls').style.display = this.colorDriftActive ? 'block' : 'none';
             document.getElementById('lab-color-drift-btn').classList.toggle('active', this.colorDriftActive);
-            document.getElementById('lab-color-drift-status').innerText = this.colorDriftActive ? "Ein" : "Aus";
+            say(document.getElementById('lab-color-drift-status'), this.colorDriftActive ? "Ein" : "Aus");
         }
         loadPreset(k, el, syncAudio = true, preserveSound = false) {
             this._resetTapperState();
@@ -4170,7 +4300,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.viz.setConfig(visualConfig[this.qualityTier]);
             const isHigh = this.qualityTier === 'highQuality';
             document.getElementById('hd-toggle-btn').classList.toggle('active', isHigh);
-            document.getElementById('hd-status').innerText = isHigh ? "Ein" : "Aus";
+            say(document.getElementById('hd-status'), isHigh ? "Ein" : "Aus");
         }
         toggleUI() {
             const hidden = document.getElementById('ui-container').classList.toggle('hidden');
@@ -4231,8 +4361,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         updateInfoPanel() {
             const val = id => parseFloat(document.getElementById(id).value) || 0;
             const i=val('inTime'), hf=val('holdFullTime'), o=val('outTime'), he=val('holdEmptyTime');
-            const formatNum = n => (n % 1 === 0) ? n : n.toFixed(1);
-            const col = (n,l) => `<div class="pd-col"><span class="pd-num">${formatNum(n)}</span><span class="pd-meta">${l}</span></div>`;
+            const formatNum = uiNumber;
+            const col = (n,l) => `<div class="pd-col"><span class="pd-num">${formatNum(n)}</span><span class="pd-meta">${tr(l)}</span></div>`;
             let h = col(i,'ein');
             if(hf>0) h += '<span class="pd-sep">:</span>' + col(hf,'halt');
             h += '<span class="pd-sep">:</span>' + col(o,'aus');
@@ -4246,7 +4376,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.abortCtrl) this.abortCtrl.abort();
             this._stopPrecisionTimer();
             const instruction = document.getElementById('instruction');
-            instruction.innerText = 'Synchronisiere…';
+            say(instruction, 'Synchronisiere…');
             this.setVisualBreath(0.5, 'hold-empty');
             try {
                 const audioStart = await this.audio.play(type);
@@ -4257,7 +4387,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if (syncToken !== this.audioSyncToken) return;
                 console.error('Audio resync failed:', error);
                 this.stop();
-                instruction.innerText = 'Audio nicht verfügbar – erneut starten';
+                say(instruction, 'Audio nicht verfügbar – erneut starten');
             }
         }
         async toggle() {
@@ -4277,7 +4407,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             };
             const update = () => {
                 if (!ui.settings.open && this.slowingSession?.status === 'loading') this.stop();
-                ui.message.textContent = '';
+                say(ui.message, '');
                 this.updateSlowingMenu();
             };
             ui.settings.addEventListener('toggle', update);
@@ -4306,20 +4436,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (!selected) return;
             const plan = this.readSlowingPlan();
             ui.plan.textContent = plan
-                ? 'Ca. ' + Math.round(plan.duration / 60) + ' Min. · Ein und aus gleich lang · Ohne Anhalten'
-                : '4–12 Sekunden je Hälfte; Ziel länger als Start. Übergang: 5–60 Min. · Zieltempo: 1–30 Min.';
+                ? (uiLanguage==='en'?'About '+Math.round(plan.duration/60)+' min · Equal breaths in and out · No holds':'Ca. '+Math.round(plan.duration/60)+' Min. · Ein und aus gleich lang · Ohne Anhalten')
+                : tr('4–12 Sekunden je Hälfte; Ziel länger als Start. Übergang: 5–60 Min. · Zieltempo: 1–30 Min.');
         }
         async startSlowingBreath() {
             const ui = this.slowingMenu;
             const plan = this.readSlowingPlan();
             if (!plan) {
-                ui.message.textContent = 'Bitte prüfe Start, Zieltempo und Dauer.';
+                say(ui.message, 'Bitte prüfe Start, Zieltempo und Dauer.');
                 (ui.fields.find(field => !field.validity.valid || field.value === '') || ui.fields[1]).focus();
                 return;
             }
             const sound = ui.sound.value;
             if (!['none', 'bowl-mp3', 'water'].includes(sound)) {
-                ui.message.textContent = 'Bitte Klangschale (Original), Fließendes Wasser oder Stille wählen.';
+                say(ui.message, 'Bitte Klangschale (Original), Fließendes Wasser oder Stille wählen.');
                 ui.sound.focus();
                 return;
             }
@@ -4328,8 +4458,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 sources: new Set(), frame: 0, lastPhase: -1, resumeAttempt: 0
             };
             this.isStarting = true;
-            ui.begin.textContent = 'Laden … · Abbrechen';
-            ui.message.textContent = '';
+            say(ui.begin, 'Laden … · Abbrechen');
+            say(ui.message, '');
             this.updateSlowingMenu();
             try {
                 if (sound !== 'none') {
@@ -4358,15 +4488,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 document.getElementById('summary-modal').classList.remove('visible');
                 document.getElementById('mixer-toggle').classList.remove('active');
                 document.getElementById('tap-float').classList.remove('visible');
-                ui.begin.textContent = 'Beenden';
+                say(ui.begin, 'Beenden');
                 ui.begin.classList.add('stop-mode');
                 ui.end.style.display = 'flex';
-                ui.pace.innerHTML = '<div class="pd-col"><span class="pd-num"></span><span class="pd-meta">ein</span></div><span class="pd-sep">:</span><div class="pd-col"><span class="pd-num"></span><span class="pd-meta">aus</span></div>';
+                ui.pace.innerHTML = `<div class="pd-col"><span class="pd-num"></span><span class="pd-meta">${tr("ein")}</span></div><span class="pd-sep">:</span><div class="pd-col"><span class="pd-num"></span><span class="pd-meta">${tr("aus")}</span></div>`;
                 run.paceValues = ui.pace.querySelectorAll('.pd-num');
                 ui.pace.classList.add('visible');
                 ui.timer.classList.add('visible');
                 ui.timer.textContent = this.formatSlowingTime(plan.duration);
-                ui.instruction.textContent = 'Bereit';
+                say(ui.instruction, 'Bereit');
                 ui.breathTimer.textContent = '';
                 ui.breathTimer.removeAttribute('data-phase');
                 this.setVisualBreath(this.isReverse ? 1 : 0, 'in');
@@ -4376,7 +4506,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if (this.slowingSession !== run) return;
                 console.warn('Atemverlangsamung: Audio konnte nicht starten.', error);
                 this.stop();
-                ui.message.textContent = 'Audio nicht verfügbar. Erneut versuchen oder Stille wählen.';
+                say(ui.message, 'Audio nicht verfügbar. Erneut versuchen oder Stille wählen.');
             }
         }
         async loadSlowingSound(run, key, file) {
@@ -4435,7 +4565,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             run.resuming = false;
             ui.resume.hidden = true;
             ui.resume.disabled = false;
-            ui.resume.textContent = 'Fortsetzen';
+            say(ui.resume, 'Fortsetzen');
             ui.pace.classList.add('visible');
             run.needsPhaseLabel = true;
             const clock = run.clock;
@@ -4477,12 +4607,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const inhale = breath.phase === 'in';
             const color = inhale ? '#82B1FF' : '#EF9A9A';
             const instruction = inhale ? 'Einatmen' : 'Ausatmen';
-            if (ui.instruction.textContent !== instruction) ui.instruction.textContent = instruction;
+            if (ui.instruction.dataset.messageKey !== instruction) say(ui.instruction,instruction);
             if (run.needsPhaseLabel || run.lastPhase !== breath.index) {
                 ui.instruction.style.color = color;
                 ui.breathTimer.setAttribute('data-phase', breath.phase);
                 ui.breathTimer.style.color = color;
-                const half = breath.half.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+                const half = uiNumber(breath.half);
                 run.paceValues.forEach(el => { el.textContent = half; });
                 if (run.lastPhase !== breath.index) this.triggerBreathTurn(.52);
                 run.lastPhase = breath.index;
@@ -4507,7 +4637,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 run.resumeAttempt++;
                 run.resuming = false;
                 ui.resume.disabled = false;
-                ui.resume.textContent = 'Fortsetzen';
+                say(ui.resume, 'Fortsetzen');
             }
             if (run.status !== 'running') return;
             run.status = 'paused';
@@ -4515,7 +4645,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             cancelAnimationFrame(run.frame);
             run.sources.forEach(dispose => dispose());
             if (this.wakelock) { this.wakelock.release().catch(() => {}); this.wakelock = null; }
-            ui.instruction.textContent = 'Unterbrochen';
+            say(ui.instruction, 'Unterbrochen');
             ui.breathTimer.textContent = '';
             ui.breathTimer.removeAttribute('data-phase');
             ui.pace.classList.remove('visible');
@@ -4528,7 +4658,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const attempt = ++run.resumeAttempt;
             run.resuming = true;
             ui.resume.disabled = true;
-            ui.resume.textContent = 'Audio freigeben …';
+            say(ui.resume, 'Audio freigeben …');
             const current = () => this.slowingSession === run && run.resumeAttempt === attempt && !document.hidden;
             try {
                 if (run.ctx) await this.audio.resumeContext();
@@ -4538,12 +4668,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             } catch (error) {
                 if (!current()) return;
                 if (run.status === 'running') this.pauseSlowingBreath();
-                ui.instruction.textContent = 'Audio noch unterbrochen';
+                say(ui.instruction, 'Audio noch unterbrochen');
             } finally {
                 if (current()) {
                     run.resuming = false;
                     ui.resume.disabled = false;
-                    ui.resume.textContent = 'Fortsetzen';
+                    say(ui.resume, 'Fortsetzen');
                 }
             }
         }
@@ -4566,14 +4696,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.slowingMenu.settings.open) return this.startSlowingBreath();
             this.isStarting = true;
             this.viz.requestResize();
-            const btn = document.getElementById('startBtn'); btn.innerText = "Laden...";
+            const btn = document.getElementById('startBtn'); say(btn, "Laden...");
             try {
                 const audioStart = await this.audio.play(document.getElementById('soundSelect').value);
                 this.isRunning = true; this.startTime = Date.now();
                 this.audioSyncToken++;
                 document.getElementById('ui-container').classList.add('hidden'); document.body.classList.add('ui-hidden', 'app-running');
                 document.getElementById('summary-modal').classList.remove('visible');
-                btn.innerText = "Beenden"; btn.classList.add('stop-mode');
+                say(btn, "Beenden"); btn.classList.add('stop-mode');
                 document.getElementById('stop-float').style.display = 'flex';
                 document.getElementById('preset-display').classList.add('visible'); document.getElementById('tap-float').classList.add('visible');
                 this.updateInfoPanel();
@@ -4590,8 +4720,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 }, 1000);
             } catch (e) {
                 console.error("Start failed:", e);
-                this.audio.stop(); this.isRunning = false; btn.innerText = "Beginnen";
-                const inst = document.getElementById('instruction'); inst.innerText = "Audio freigeben und erneut starten";
+                this.audio.stop(); this.isRunning = false; say(btn, "Beginnen");
+                const inst = document.getElementById('instruction'); say(inst, "Audio freigeben und erneut starten");
                 if (inst.animate) inst.animate([{ opacity: 0.5 }, { opacity: 1 }, { opacity: 0.5 }], { duration: 800, iterations: 2, easing: 'ease-in-out' });
             } finally {
                 this.isStarting = false;
@@ -4608,22 +4738,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this._stopPrecisionTimer();
             this.audio.stop(); clearInterval(this.sessInt);
             if (run?.status === 'loading' && !wasRunning) {
-                this.slowingMenu.begin.textContent = 'Beginnen';
+                say(this.slowingMenu.begin, 'Beginnen');
                 return;
             }
             if(this.wakelock) { this.wakelock.release().catch(() => {}); this.wakelock = null; }
             this.viz.requestResize();
             document.getElementById('ui-container').classList.remove('hidden'); document.body.classList.remove('ui-hidden', 'app-running');
-            document.getElementById('startBtn').innerText = "Beginnen"; document.getElementById('startBtn').classList.remove('stop-mode');
+            say(document.getElementById('startBtn'), "Beginnen"); document.getElementById('startBtn').classList.remove('stop-mode');
             document.getElementById('stop-float').style.display = 'none'; document.getElementById('preset-display').classList.remove('visible');
             document.getElementById('tap-float').classList.remove('visible'); document.getElementById('session-timer').classList.remove('visible');
-            document.getElementById('instruction').innerText = "Atmen"; document.getElementById('breath-timer').innerText = "";
+            say(document.getElementById('instruction'), "Atmen"); document.getElementById('breath-timer').innerText = "";
             this.setVisualBreath(0.5, 'hold-empty');
             this.startIdleLoop();
             if (activeMs >= 30000) {
                 const q = quotes[Math.floor(Math.random()*quotes.length)];
-                document.getElementById('summary-time').innerText = Math.floor(activeMs/60000) + " Min";
-                document.getElementById('quote-text').innerText = q.quote; document.getElementById('quote-author').innerText = q.source;
+                this.summaryQuote=q;this.summaryMinutes=Math.floor(activeMs/60000);this.paintSummary();
                 document.getElementById('summary-modal').classList.add('visible');
             }
             if (run) {
@@ -4672,7 +4801,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if(signal.aborted || !this.isRunning) return absoluteStart || Date.now();
             if(dur <= 0) return absoluteStart; // Kein UI-Update, sofort weiter
             
-            document.getElementById('instruction').innerText = text; 
+            say(document.getElementById('instruction'), text);
             document.getElementById('instruction').style.color = col;
             
             let pType = startV < endV ? 'in' : (startV > endV ? 'out' : (startV === 1 ? 'hold-full' : 'hold-empty'));
@@ -4721,6 +4850,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
     }
     document.addEventListener('DOMContentLoaded', () => {
+        uiLanguage=resolveLanguage(safeStorage.get('atem-language',null),navigator.languages?.length?navigator.languages:[navigator.language]);
+        bindStaticCopy();paintStaticCopy();
         window.app = new BreathApp(); window.app.startIdleLoop();
         document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
         document.addEventListener('touchmove', function(e) {

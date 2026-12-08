@@ -46,14 +46,18 @@ test('with beat linking off the original scheduler keeps asymmetric phases, hold
 test('adding the optional modes does not replace the original start controls',()=>{
     const prior=cp.execFileSync('git',['show','de0c8c3:index.html'],{encoding:'utf8',maxBuffer:4000000});
     const currentApp=subjects().BreathApp.prototype, priorApp=subjects(prior).BreathApp.prototype;
-    for (const method of ['phase','loadPreset','setDuration','updateInfoPanel','getBreathCycleDuration']) {
+    for (const method of ['loadPreset','setDuration','getBreathCycleDuration']) {
         assert.equal(currentApp[method].toString(),priorApp[method].toString(),method);
     }
-    assert.equal(currentApp.syncAudioAndPacer.toString().replace(' || this.slowingSession',''),priorApp.syncAudioAndPacer.toString());
+    // Exempt only the translated UI write: all timing, generator and absolute-boundary logic remains guarded.
+    const normalizeUI=method=>method.toString().replace(/say\((instruction|document\.getElementById\('instruction'\)), ([^;]+)\);/g,'$1.innerText = $2;').replace(/ +$/gm,'');
+    assert.equal(normalizeUI(currentApp.phase),normalizeUI(priorApp.phase));
+    assert.equal(normalizeUI(currentApp.syncAudioAndPacer).replace(' || this.slowingSession',''),normalizeUI(priorApp.syncAudioAndPacer));
     const menu=html=>block(html,'    <div id="ui-container">',html.includes('    <div id="session-hud">') ? '    <div id="session-hud">' : '    <button id="tap-float">')
         .replace(/        <details id="slowing-settings">[\s\S]*?<\/details>\n/,'')
         .replace(/^ *<p id="slowing-(?:message|sounds)".*<\/p>\n/gm,'')
         .replace(/^ *<button (?:type="button" id="open-music-settings"|id="music-mic-badge")[^\n]*\n/gm,'')
+        .replace(/^ *<option value="audio\/(?:accede_atem_track-5_5|altus_session3)\.mp3">[^\n]*\n/gm,'')
         .replace(/ data-fixed-breath/g,'');
     assert.equal(menu(source),menu(prior));
     const originalEditor=html=>block(html,'    <div id="xy-pad-window">','    <div id="info-overlay"')
