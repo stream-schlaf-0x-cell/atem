@@ -1799,6 +1799,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         constructor() { this.layers=new Map(); }
         sync(mix,recipe,fine,root,uniforms) {
             const T=window.THREE;
+            const lightwell=mix.find(item=>item.family===22)?.weight||0;
             for(const [id,layer] of this.layers) if(!mix.some(item=>item.family===id) || layer.seed!==recipe.seed || layer.fine!==fine){
                 if(layer.mesh){root.remove(layer.mesh);layer.mesh.geometry.dispose();layer.mesh.material.dispose();}
                 this.layers.delete(id);
@@ -1814,23 +1815,41 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                         g.setIndex(new T.BufferAttribute(data.index,1));g.computeVertexNormals();
                         const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,blending:T.AdditiveBlending,
                             uniforms:{tone:uniforms.uColor,accent:uniforms.uAccent,second:uniforms.uSecond,breath:{value:.5},alpha:{value:1},light:uniforms.uLight,
-                                haze:uniforms.uAtmosphere,shine:{value:0},clock:{value:0},variance:uniforms.uColorVariance,silk:{value:family===26?1:0}},
+                                haze:uniforms.uAtmosphere,chaos:uniforms.uChaos,motion:uniforms.uMotion,detail:{value:recipe.complexity},duet:{value:0},shine:{value:0},clock:{value:0},variance:uniforms.uColorVariance,silk:{value:family===26?1:0}},
                             vertexShader:`attribute vec3 opened; attribute float ink; uniform float breath; varying float lum; varying vec3 local,N;
                                 void main(){local=mix(position,opened,breath);lum=ink;N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(local,1.);}`,
-                            fragmentShader:`varying float lum; varying vec3 local,N; uniform vec3 tone,accent,second; uniform float alpha,light,shine,clock,variance,haze,silk;
+                            fragmentShader:`varying float lum; varying vec3 local,N; uniform vec3 tone,accent,second; uniform float alpha,light,shine,clock,variance,haze,silk,chaos,motion,detail,duet;
                                 void main(){vec3 normal=N/max(.001,length(N));float rim=pow(1.-abs(normal.z),2.),spec=pow(abs(dot(normal,normalize(vec3(-.44,.55,.88)))),8.);
                                 float gleam=pow(.5+.5*cos(local.x*3.+local.y*2.-clock),7.),weft=.5+.5*sin(local.z*2.7+local.y*1.9-local.x*1.2);
                                 if(!gl_FrontFacing)weft=mix(weft,1.-weft,silk);
                                 vec3 dye=mix(tone,mix(second,accent,weft),min(1.,variance*1.36)*(.52+.48*weft));
                                 dye=pow(max(dye,vec3(0.)),vec3(.65));
                                 dye=mix(dye,vec3(1.,.98,.92),clamp(.035+.30*spec+.20*lum*lum+.12*rim,0.,.70));
-                                float surface=lum*(.93+.49*light+gleam*(.10+shine*.48))+(spec*.21+rim*.10)*(.35+lum+haze*.24);
+                                float fleck=sin(local.x*7.+local.z*5.+sin(local.y*9.))*sin(local.y*6.-local.x*3.);
+                                float thread=pow(.5+.5*cos(local.x*12.-local.y*9.+local.z*3.),5.);
+                                float surface=lum*(.93+.49*light+gleam*(motion*.20+shine*.48)+chaos*.48*fleck+detail*.27*thread)+(spec*.21+rim*.10)*(.35+lum+haze*.24);
+                                float cone=max(0.,1.-abs(local.x-.27*local.y-.31)/.36)*max(0.,1.-abs(local.z)/.96);
+                                surface+=duet*.32*cone*(.4+lum);
                                 if(!gl_FrontFacing)surface*=1.-.24*silk;
                                 gl_FragColor=vec4(dye,alpha*min(1.,surface));}`});
                         mat.forceSinglePass=true;layer.mesh=new T.Mesh(g,mat);layer.mesh.frustumCulled=false;root.add(layer.mesh);
-                    } else {layer.screen=new Float32Array(data.ink.length*2);}
+                    } else {
+                        layer.screen=new Float32Array(data.ink.length*2);layer.coating=new Float32Array(data.index.length/3*6);
+                        // Precompute local sheen direction, seeded-surface fleck, fine grain,
+                        // diffuse veil and the narrow lightwell footprint once, not every frame.
+                        for(let j=0;j<data.index.length;j+=3){
+                            const [a,c,d]=[data.index[j],data.index[j+1],data.index[j+2]],p=data.position;
+                            const centre=k=>(p[3*a+k]+p[3*c+k]+p[3*d+k])/3,x=centre(0),y=centre(1),z=centre(2),k=j*2;
+                            layer.coating.set([Math.cos(x*3+y*2),Math.sin(x*3+y*2),Math.sin(x*7+z*5+Math.sin(y*9))*Math.sin(y*6-x*3),
+                                Math.pow(.5+.5*Math.cos(x*12-y*9+z*3),5),.55+.45*Math.sin(y+z),
+                                Math.max(0,1-Math.abs(x-.27*y-.31)/.36)*Math.max(0,1-Math.abs(z)/.96)],k);
+                        }
+                    }
                 }
                 layer.weight=weight;
+                // The ordinary dune alpha supplies the other half of the coupled weight.
+                layer.lightwell=family===23?lightwell:0;
+                if(layer.mesh){const u=layer.mesh.material.uniforms;u.duet.value=layer.lightwell*recipe.atmosphere;u.detail.value=recipe.complexity;}
             }
         }
         static material(reduced) {
@@ -1851,7 +1870,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const rgb=[primary.r,primary.g,primary.b],avg=(rgb[0]+rgb[1]+rgb[2])/3;
             const dyes=[-1,0,1].map(turn=>rgb.map((v,k)=>Math.max(0,Math.min(255,v+(v-avg)*recipe.colorVariance*.8+
                 turn*recipe.colorVariance*.72*(rgb[(k+1)%3]-rgb[(k+2)%3])))));
-            for(const [family,{data,screen,weight}] of this.layers){
+            for(const [family,{data,screen,weight,coating,lightwell}] of this.layers){
                 for(let i=0;i<data.ink.length;i++){
                     const j=i*3, p=data.position,o=data.open;
                     const x=(p[j]+(o[j]-p[j])*b)*form,y=p[j+1]+(o[j+1]-p[j+1])*b,z=(p[j+2]+(o[j+2]-p[j+2])*b)*zGain;
@@ -1859,12 +1878,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     screen[i*2]=width*.5+rx*s;screen[i*2+1]=height*.5-ry*s;
                 }
                 // Batch triangles by material, not proximity; additive light is order-independent.
-                const paths=[];
+                const paths=[],clock=time*Math.max(0,recipe.motion)*.85,cosClock=Math.cos(clock),sinClock=Math.sin(clock);
                 for(let j=0;j<data.index.length;j+=3){const a=data.index[j],c=data.index[j+1],d=data.index[j+2];
-                    const x=data.position[a*3],y=data.position[a*3+1],z=data.position[a*3+2],gleam=shine?shine*Math.pow(.5+.5*Math.cos(x*3+y*2-time),7):0;
+                    const x=data.position[a*3],y=data.position[a*3+1],z=data.position[a*3+2];
+                    const lum=(data.ink[a]+data.ink[c]+data.ink[d])/3,offset=j*2;
+                    const gleam=Math.pow(.5+.5*(coating[offset]*cosClock+coating[offset+1]*sinClock),4);
+                    const cone=coating[offset+5]*lightwell*recipe.atmosphere;
+                    const surface=lum*(.93+gleam*(recipe.motion*.42+shine*.48)+recipe.chaos*.58*coating[offset+2]+recipe.complexity*.50*coating[offset+3])
+                        +recipe.atmosphere*.12*(1-lum)*coating[offset+4]+cone*.32*(.4+lum);
                     const facing=(screen[c*2]-screen[a*2])*(screen[d*2+1]-screen[a*2+1])-(screen[c*2+1]-screen[a*2+1])*(screen[d*2]-screen[a*2]);
                     const weft=Math.sin(z*2.7+y*1.9-x*1.2)*(family===26 && facing<0?-1:1);
-                    const tint=Math.min(11,Math.floor((data.ink[a]+data.ink[c]+data.ink[d])/3*(1+.3*gleam)*(family===26&&facing<0?.8:1)*12))+12*(weft<-.35?0:weft>.35?2:1);
+                    const tint=Math.max(0,Math.min(11,Math.floor(surface*(family===26&&facing<0?.8:1)*12)))+12*(weft<-.35?0:weft>.35?2:1);
                     const path=paths[tint]||(paths[tint]=new Path2D());path.moveTo(screen[a*2],screen[a*2+1]);path.lineTo(screen[c*2],screen[c*2+1]);path.lineTo(screen[d*2],screen[d*2+1]);path.closePath();}
                 paths.forEach((path,i)=>{const lum=(i%12+.5)/12,white=.055+.32*lum*lum;
                     const rgb=dyes[Math.floor(i/12)].map(v=>Math.round(v+(255-v)*white));
@@ -1984,15 +2008,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.lastFrame = performance.now();
                 invalidateSize();
             });
-            this.canvas.addEventListener('webglcontextlost', (event) => {
-                event.preventDefault(); this.available = false; this.active = false;this.enableProjection();
-                window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Grafikkontext wurde zurückgesetzt.' }));
-            });
-            this.canvas.addEventListener('webglcontextrestored', () => {
-                window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Visual Lab pausiert. Classic bleibt aktiv; ein Neuladen reaktiviert V5.' }));
-            });
+            this.listenForContextLoss();
             this.available = true;
             this.raf = requestAnimationFrame(this.drawFrame);
+        }
+        listenForContextLoss() {
+            const canvas=this.canvas;
+            canvas.addEventListener('webglcontextlost',event=>{
+                if(this.canvas!==canvas)return;
+                event.preventDefault();this.available=false;this.active=false;this.enableProjection();
+                // Three's private restore listener also belongs to the old surface.
+                // Release it and its GPU bookkeeping before that canvas can recover.
+                if(this.canvas!==canvas)this.renderer?.dispose();
+                window.dispatchEvent(new CustomEvent('visual-lab-fallback'));
+            },{once:true});
+            // Projection owns a replacement surface. Restoring this detached one
+            // must not change the user's engine or overwrite the live warning.
         }
         buildParticles() {
             const T = window.THREE;
@@ -2282,7 +2313,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             this.atlasMix=Array.from(atlasWeights,([family,weight])=>({family,weight}));
             if(this.projection){this.mixStrength=this.atlasMix.reduce((s,x)=>s+x.weight,0);
-                document.body.style.setProperty('--particle-mix-opacity',this.mixStrength>0?'1':'0');return;}
+                document.body.style.setProperty('--particle-mix-opacity',this.mixStrength>.002?'1':'0');return;}
             if (!this.uniforms || !this.particleLayers.length) return;
             this.layerFamilies = families.slice(0, 4);
             const incomingWeights = weights.slice(0, 4).map(weight => Math.max(0, Math.min(1, Number(weight) || 0)));
@@ -2442,8 +2473,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if(this.canvas.width!==pw)this.canvas.width=pw;if(this.canvas.height!==ph)this.canvas.height=ph;
                 this.shownBreath+=(this.breath-this.shownBreath)*(1-Math.exp(-dt*.014));
                 if(!this.reducedMotion){this.autoYaw+=dt*.00012*this.recipe.rotation;this.flowTime+=dt*.001;}
-                this.atlas.sync(this.atlasMix,this.recipe,false,null,null);
-                this.atlas.project(this.projection,pw,ph,this.manualYaw+this.autoYaw,this.manualPitch,SpatialAtlas.opening(this.shownBreath,this.recipe.response),this.recipe,this.primary,this.background,SpatialAtlas.material(this.reducedMotion),this.flowTime);
+                // Complex single/dual projections may spend spare frame budget on
+                // actual facets; a crowded or constrained mix retains the coarse mesh.
+                const fine=budget.level>=3 && this.atlasMix.length<=2 && this.recipe.complexity>.72;
+                this.atlas.sync(this.atlasMix,this.recipe,fine,null,null);
+                this.atlas.project(this.projection,pw,ph,this.manualYaw+this.autoYaw,this.manualPitch,SpatialAtlas.opening(this.shownBreath,this.recipe.response),this.recipe,this.primary,this.background,SpatialAtlas.material(this.reducedMotion),this.reducedMotion?0:this.flowTime);
                 budget.finish(stamp,performance.now()-start);return;
             }
             if (!this.active || !this.available || document.hidden || this.mixStrength <= 0.002) {
@@ -2536,6 +2570,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.camera.position.z = 8.4 - tunnelTravel;
             this.camera.position.x = Math.sin(this.flowTime*0.08)*this.recipe.depth*0.28*(0.4+this.drift.x);
             this.camera.position.y = Math.cos(this.flowTime*0.065)*this.recipe.warp*0.16;
+            if(this.reducedMotion && this.atlasMix.length){
+                const legacy=Math.max(0,1-this.atlasMix.reduce((sum,item)=>sum+item.weight,0));
+                this.camera.position.x*=legacy;this.camera.position.y*=legacy;
+            }
             this.camera.lookAt(0,0,0);
             if(this.atlasMix.length || this.atlas.layers.size){
                 this.atlas.sync(this.atlasMix,this.recipe,budget.level>=2 && this.recipe.complexity>.35,this.atlasRoot,u);
@@ -3368,11 +3406,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 slider.addEventListener('change', () => this.rememberVisualRecipe());
             });
             this.buildFamilySelector();
-            window.addEventListener('visual-lab-fallback', (event) => {
-                getEl('three-unavailable').style.display = 'block';
-                getEl('three-unavailable').innerText = event.detail || 'Visual Lab nicht verfügbar. Classic bleibt aktiv.';
-                this.setVisualEngine('three');
-            });
+            this.listenForVisualFallback();
             window.addEventListener('visual-lab-quality', (event) => {
                 const detail = event.detail || {};
                 const percent = Math.round((detail.scale || 0) * 100);
@@ -3530,6 +3564,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.evolveActive) this.toggleDrift(false);
         }
 
+        listenForVisualFallback() {
+            window.addEventListener('visual-lab-fallback',()=>{
+                if(this.visualEngine==='three')this.setVisualEngine('three');
+            });
+        }
         setVisualEngine(engine) {
             const wantsThree = engine === 'three';
             const labReady = wantsThree && this.infiniteViz && this.infiniteViz.available;
@@ -3680,8 +3719,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.selectedVisualOption = family;
             if (this.evolveActive) this.toggleDrift(false);
             this.currentColorValue = color; document.getElementById('color-slider').value = color; this.updateThemeColor(color);
-            this.applyVisualRecipe(recipe, true);
+            this.applyVisualRecipe(recipe, false);
             this.setVisualEngine('three'); this.updateXY(0.5,0.5); this.updateDropdownOptions(); this.resetVisualOrientation();
+            this.rememberVisualRecipe();
             document.querySelectorAll('#pure-set-grid .chip').forEach(button => button.classList.remove('active'));
             if (element) element.classList.add('active');
             this.triggerVisualPulse(0.35);
@@ -3790,6 +3830,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.visualEngine !== 'canvas') {
                 this.labPadCorners[corner] = Math.max(0, Math.min(VISUAL_FAMILIES.length - 1, Number(mode) || 0));
                 this.updateXY(this.currentX, this.currentY);
+                this.rememberVisualRecipe();
                 return;
             }
             this.padCorners[corner] = mode;

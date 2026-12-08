@@ -61,3 +61,44 @@ test('no-WebGL enters a reachable lab, and undo restores the actual corner assig
     a.rememberVisualRecipe();a.labPadCorners.tl=29;a.currentX=.9;a.visualRecipe={seed:4};a.rememberVisualRecipe();a.visualHistory(-1);
     assert.equal(a.labPadCorners.tl,14);assert.equal(a.currentX,.2);assert.equal(a.visualRecipe.seed,3);
 });
+test('a corner change and a centred pure preset can each be undone and redone through their real handlers',()=>{
+    const a=Object.create(App.prototype);doc.querySelectorAll=()=>[];
+    Object.assign(a,{visualEngine:'projection',visualRecipe:{seed:3},labPadCorners:{tl:14,tr:3,bl:19,br:14},currentX:.2,currentY:.7,visualHistoryStack:[],visualHistoryIndex:-1,
+        updateXY(x,y){this.currentX=x;this.currentY=y;},updateThemeColor(){},setVisualEngine(){},resetVisualOrientation(){},updateDropdownOptions(){},
+        applyVisualRecipe(r,remember){this.visualRecipe={...r};if(remember)this.rememberVisualRecipe();},triggerVisualPulse(){}});
+    a.rememberVisualRecipe();a.updateCorner('br','29');a.loadPureSet(5,null);
+    assert.equal(a.visualHistoryStack.length,3);a.visualHistory(-1);
+    assert.deepEqual({...a.labPadCorners},{tl:14,tr:3,bl:19,br:29});assert.equal(a.currentX,.2);
+    a.visualHistory(-1);assert.equal(a.labPadCorners.br,14);a.visualHistory(1);assert.equal(a.labPadCorners.br,29);
+    a.visualHistory(1);assert.equal(a.currentX,.5);assert.equal(a.currentY,.5);assert.equal(a.labPadCorners.tl,5);
+});
+test('projection hides its stale solo when jumping directly to sub-threshold weight beside Classic',()=>{
+    const r=Object.assign(Object.create(Renderer.prototype),{projection:{},particleLayers:[]}),values=[];
+    const prev=doc.body.style;doc.body.style={setProperty:(name,value)=>values.push(value)};
+    try { r.setFamilyMix([14,9,9,9],[1,0,0,0]);r.setFamilyMix([14,9,9,9],[.0005,.9995,0,0]);
+        assert.deepEqual(values,['1','0']); }finally{doc.body.style=prev;}
+});
+test('an active lab migrates once after a loss, while Classic and detached restore keep the current engine',()=>{
+    const target=new EventTarget(),r=Object.assign(Object.create(Renderer.prototype),{canvas:target,available:true,active:true,enableProjection(){this.canvas=new EventTarget();this.projection={};}});
+    const app=Object.assign(Object.create(App.prototype),{visualEngine:'canvas',setVisualEngine(){this.visualEngine='projection';}});
+    const win=new EventTarget(),oldwin=scope.window;scope.window=win;scope.CustomEvent=CustomEvent;
+    try {app.listenForVisualFallback();r.listenForContextLoss();target.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+        assert.equal(app.visualEngine,'canvas');app.visualEngine='three';target.dispatchEvent(new Event('webglcontextrestored'));assert.equal(app.visualEngine,'three');
+        const fresh=new EventTarget();r.canvas=fresh;r.listenForContextLoss();fresh.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));assert.equal(app.visualEngine,'projection');
+    } finally {scope.window=oldwin;}
+});
+test('music-off projection controls change surface paint, never the projected silhouette',()=>{
+    scope.Path2D=class {constructor(){this.count=0;this.sum=0;}moveTo(x,y){this.count++;this.sum+=x+y;}lineTo(){}closePath(){}};
+    const atlas=new Atlas(),recipe={seed:71,scale:.6,depth:.5,form:.5,colorVariance:.5,light:.65,atmosphere:.25,complexity:.45,chaos:.2,motion:.3};
+    const ctx={fillRect(){},fill(path){this.log.push([this.fillStyle,path.count,Math.round(path.sum)]);}};
+    const paint=(options,time=2)=>{const r={...recipe,...options};atlas.sync([{family:23,weight:1}],r,false,null,null);ctx.log=[];
+        atlas.project(ctx,400,300,0,0,.62,r,{r:160,g:92,b:70},{r:10,g:10,b:10},0,time);
+        return {log:JSON.stringify(ctx.log),points:Array.from(atlas.layers.get(23).screen)};};
+    const before=paint({});
+    for(const k of ['motion','chaos','atmosphere','complexity']){const after=paint({[k]:1});assert.notEqual(after.log,before.log,k);assert.deepEqual(after.points,before.points,k);}
+    assert.equal(paint({motion:0},1).log,paint({motion:0},4).log);
+    assert.notEqual(paint({motion:1},1).log,paint({motion:1},4).log);
+    atlas.sync([{family:23,weight:.75},{family:22,weight:.25}],recipe,false,null,null);assert.equal(atlas.layers.get(23).lightwell,.25);
+    atlas.sync([{family:23,weight:1}],recipe,false,null,null);assert.equal(atlas.layers.get(23).lightwell,0);
+    atlas.sync([{family:22,weight:1}],recipe,false,null,null);assert.equal(atlas.layers.get(22).lightwell,0);
+});
