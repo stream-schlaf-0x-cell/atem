@@ -17,8 +17,9 @@ test('inline scripts parse and element IDs remain unique',()=>{
     assert.equal(new Set(ids).size,ids.length);
 });
 test('authored shapes, shaders, palette formulas and family ranges still match the original look',()=>{
-    assert.equal(hash(block(source,'    const VISUAL_FAMILIES','    class InfiniteVisuals')),hash(block(baseline,'    const VISUAL_FAMILIES','    class InfiniteVisuals')));
     const current=subjects(), prior=subjects(baseline);
+    assert.deepEqual(JSON.parse(JSON.stringify(current.VISUAL_FAMILIES.slice(0,14))),JSON.parse(JSON.stringify(prior.VISUAL_FAMILIES)));
+    assert.equal(hash(block(source,'    const THREE_FAMILY_COUNT','    class SpatialAtlas')),hash(block(baseline,'    const THREE_FAMILY_COUNT','    class InfiniteVisuals')));
     for (const [renderer,methods] of [['InfiniteVisuals',['buildParticles','buildNebula','buildCore','buildRings','reseed','setColor']],
             ['BreathVisuals',['renderCircle','renderRipple','renderLuma','renderLeere','renderAura','refreshColorPalette']]]) {
         for (const method of methods) assert.equal(current[renderer].prototype[method].toString(),prior[renderer].prototype[method].toString(),renderer+'.'+method);
@@ -44,29 +45,32 @@ test('adding the optional ramp does not replace the fixed scheduler or original 
         .replace(/^ *<p id="slowing-(?:message|sounds)".*<\/p>\n/gm,'')
         .replace(/ data-fixed-breath/g,'');
     assert.equal(menu(source),menu(prior));
-    assert.equal(block(source,'    <div id="xy-pad-window">','    <script>'),block(prior,'    <div id="xy-pad-window">','    <script>'));
+    const originalEditor=html=>block(html,'    <div id="xy-pad-window">','    <script>')
+        .replace('30 Formen · ein gemeinsamer Editor','14 Formen · ein gemeinsamer Editor')
+        .replace(/<div class="lab-section-caption"><label for="family-group">Formen<\/label><select id="family-group"[^>]*>[^\n]*?<\/select><\/div>/,'<div class="lab-section-caption" aria-hidden="true">Formen</div>');
+    assert.equal(originalEditor(source),originalEditor(prior));
 });
-test('startup uses the existing curated generator across all fourteen families and enables both drives',()=>{
+test('startup uses the curated generator across all thirty families and enables both drives',()=>{
     const {BreathApp}=subjects(),seen=new Set();
     assert.equal(typeof BreathApp.prototype.initializeVisualExperience,'function');
     for(let i=0;i<1000;i++) {
         const app=Object.create(BreathApp.prototype);
         Object.assign(app,{visualRecipe:{family:0},selectedVisualOption:0,visualTargets:new Set(),colorDriftActive:false,
-            nextVisualSeed:()=>crypto.randomBytes(4).readUInt32LE(0)||1,
+            nextVisualSeed:()=>i+1,
             randomizeVisualLab(family){this.generated=this.beautifulVisualRecipe(this.nextVisualSeed(),family,false);},
             toggleDrift(value){this.visualDrive=value;},toggleColorDrift(){this.colorDriftActive=!this.colorDriftActive;}});
         app.initializeVisualExperience();seen.add(app.generated.selectedFamily);
         assert.equal(app.visualDrive,true);assert.equal(app.colorDriftActive,true);
         assert(app.generated.light>=.42 && app.generated.light<=.94);
     }
-    assert.equal(seen.size,14);
+    assert.equal(seen.size,30);
 });
-test('the public random button routes to all fourteen existing families, not the old six-mode path',()=>{
+test('the public random button routes to the extended library, not the old six-mode path',()=>{
     const {BreathApp,context}=subjects();
     context.document={getElementById:()=>({value:'',innerText:''}),querySelectorAll:()=>[],querySelector:()=>null};
     const app=Object.create(BreathApp.prototype);
     Object.assign(app,{padCorners:{},nextVisualSeed:()=>1,updateThemeColor(){},updateXY(){},updateDropdownOptions(){},
         selectVisualFamily(family){this.selected=family;},randomizeVisualLab(){this.fullRandom=true;}});
-    app.randomizeVisuals(false);assert.equal(app.selected,8);
+    app.randomizeVisuals(false);assert.equal(app.selected,18);
     app.randomizeVisuals();assert.equal(app.fullRandom,true);
 });

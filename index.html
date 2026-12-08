@@ -425,6 +425,7 @@
         #xy-pad-container .seed-console button::before { content: ''; position: absolute; inset: -1px -3px; }
         #xy-pad-container .seed-console output { height: auto; padding: 6px; color: rgba(255,255,255,0.82); font-size: 0.76rem; line-height: 1.15; text-align: center; word-break: break-all; overflow-wrap: anywhere; }
         #xy-pad-container .lab-section-caption { margin: 0 0 9px; color: rgba(255,255,255,0.62); font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase; }
+        #family-group { margin-left:.6em; width:auto; max-width:76%; padding:.2em .5em; font:inherit; }
         #xy-pad-container .family-scroll { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-columns: repeat(auto-fit,minmax(min(100%,11ch),1fr)); gap: 7px; padding: 0; margin: 0; }
         #xy-pad-container .family-chip { min-width: 0; min-height: 44px; padding: 8px 10px; overflow: visible; white-space: normal; word-wrap: break-word; overflow-wrap: anywhere; text-overflow: clip; font-size: 0.75rem; color: rgba(255,255,255,0.76); border-style: solid; background: rgba(255,255,255,0.04); }
         #xy-pad-container .family-chip.active { color: #fff; border-color: rgba(225,216,180,0.42); background: linear-gradient(135deg, rgba(74,99,140,0.65), rgba(230,198,90,0.18)); }
@@ -678,7 +679,7 @@
         <div id="viz-mode-chips" hidden aria-hidden="true"></div>
         <section id="visual-lab">
             <div class="visual-lab-head">
-                <div class="visual-lab-title"><strong>Visual Lab</strong><small>14 Formen · ein gemeinsamer Editor</small></div>
+                <div class="visual-lab-title"><strong>Visual Lab</strong><small>30 Formen · ein gemeinsamer Editor</small></div>
                 <div class="engine-switch" style="display:none" aria-hidden="true" inert>
                     <button id="engine-three" type="button" onclick="app.setVisualEngine('three')">V5 Lab</button>
                     <button id="engine-canvas" class="active" type="button" onclick="app.setVisualEngine('canvas')">Classic</button>
@@ -693,7 +694,7 @@
                     <button type="button" onclick="app.newVisualSeed()" title="Neuer Seed" aria-label="Neuer Seed">✦</button>
                     <button type="button" onclick="app.resetVisualOrientation()" title="Ansicht zentrieren" aria-label="Ansicht zentrieren">◎</button>
                 </div>
-                <div class="lab-section-caption" aria-hidden="true">Formen</div>
+                <div class="lab-section-caption"><label for="family-group">Formen</label><select id="family-group" onchange="app.buildFamilySelector()"><option value="0">Sammlung</option><option value="1">Elemente</option><option value="2">Himmelskörper &amp; Felder</option><option value="3">Licht &amp; Landschaft</option><option value="4">Mathematische Formen</option></select></div>
                 <div id="family-selector" class="family-scroll" aria-label="Visual Set"></div>
                 <div class="lab-actions">
                     <button id="mutate-visual" type="button" class="lab-action primary" onclick="app.mutateVisual()">Mutieren</button>
@@ -1579,6 +1580,163 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
     }
 
+    // Both renderers use exactly these indexed triangles, in model space. Breathing
+    // interpolates their two poses; seed/budget changes rebuild, XY changes only alpha.
+    const ATLAS_FAMILIES = [
+        ['tidal-glass','Gezeitenhaut','Tidal Glass','flüssig'], ['thermal','Thermik','Thermal','schwebend'],
+        ['ember-sail','Glutsegel','Ember Sail','gefaltet'], ['strata','Schichtwerk','Strata','mineralisch'],
+        ['twin-galaxies','Doppelgalaxie','Twin Galaxies','kosmisch'], ['vortex-ring','Wirbelring','Vortex Ring','gewunden'],
+        ['field-lines','Magnetfeld','Field Lines','gespannt'], ['eclipse','Finsternis','Eclipse','still'],
+        ['lightwell','Lichtspalt','Lightwell','strahlend'], ['dust-dune','Staubdüne','Dust Dune','körnig'],
+        ['prism','Prisma','Prism','gebrochen'], ['caustics','Lichtgrund','Caustics','flüssig'],
+        ['mobius-silk','Möbiusseide','Möbius Silk','seidig'], ['chladni-plate','Klangplatte','Chladni Plate','klingend'],
+        ['folded-star','Faltstern','Folded Star','gefaltet'], ['quasicrystal','Quasikristall','Quasicrystal','mineralisch']
+    ].map(([id,name,en,mood])=>({id,name,en,mood,atlas:true,ranges:{form:[.26,.78],motion:[.16,.56],depth:[.34,.72],light:[.58,.88],complexity:[.32,.82],atmosphere:[.16,.55],chaos:[.08,.42]}}));
+
+    function atlasGeometry(family, seed, fine) {
+        const rng=new SeededRandom((seed^Math.imul(family+1,0x45d9f3b))>>>0);
+        const A=rng.next(), B=rng.next(), C=rng.next(), tau=2*Math.PI, {sin,cos,abs,pow}=Math;
+        const phase=A*tau, n=fine?40:20, m=fine?12:6;
+        const pos=[], end=[], ink=[], indices=[];
+        // A patch has a parametric position and a local material luminance. Tilt
+        // its natural plane toward the viewer once, not as a substitute for rotation.
+        const vertex=(a,b)=>{
+            const s=.26+.14*B,c=Math.sqrt(1-s*s), k=.94+.12*C;
+            for(const [p,out] of [[a,pos],[b,end]]) out.push(p[0]*k,p[1]*c+p[2]*s,p[2]*c-p[1]*s);
+            ink.push(Math.min(1,Math.max(.008,a[3])));return ink.length-1;
+        };
+        const patch=(nx,ny,fn)=>{
+            const base=ink.length;
+            for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++) vertex(fn(i/nx,j/ny,0),fn(i/nx,j/ny,1));
+            for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){const a=base+j*(nx+1)+i,b=a+nx+1;indices.push(a,a+1,b,b,a+1,b+1);}
+        };
+        const ridge=(x,p=5)=>pow(Math.max(0,1-abs(x)),p);
+        const stripe=(t)=>.35+.65*Math.sin(Math.PI*t);
+        const disc=(r,t,z,val)=>[r*cos(t),r*sin(t),z,val];
+        const facet=(p,q,r)=>{
+            const a=vertex(p(0),p(1)),b=vertex(q(0),q(1)),c=vertex(r(0),r(1));indices.push(a,b,c);
+        };
+        switch(family){
+        case 14: { // Water lens: a free caustic lip wraps a hollow, off-axis basin.
+            patch(n,m,(u,v,b)=>{const a=tau*u, h=(1.34+.95*b)*v, bend=sin(3*a+phase)*.07+cos(2*a)*.1;
+                return [h*cos(a)*(1.08+.2*A),(.49-.22*b)*(1-v*v)+h*sin(a)*.44+bend*v,h*sin(a)*.78,
+                    .055+.55*pow(v,12)+.22*pow(v,4)*(.5+.5*cos(a-phase))+.12*ridge(v-.65,12)];});break;
+        }
+        case 15: // Three floating ribbons, broadening loft, not a rising camera.
+            for(let l=-1;l<=1;l++) patch(n,m/2,(u,v,b)=>{const t=2*u-1,w=(v-.5)*(.48+.26*sin(Math.PI*u));
+                const a=(u*(1.55+A)+.24*l)*Math.PI+phase;
+                return [l*(.32+b*.68)*(.45+.8*u)+cos(a)*(.34+.23*b)+w*cos(a+.8), t*(1.3+.38*b),sin(a)*.64+w*sin(a+.8)+l*.26,.08+.42*pow(abs(2*v-1),3)+.19*(l+1)/2];});break;
+        case 16: { // Pleats flare from the ember at the foot.
+            const folds=5+Math.floor(A*4);
+            patch(folds*(fine?4:2),m,(u,v,b)=>{const a=(u-.5)*(.82+1.23*b),r=.22+2.55*v;
+                const fold=Math.abs(2*((u*folds)%1)-1);
+                return [r*sin(a)+.21*v*v,-1.34+r*cos(a)*(.85+.12*b),(.52*fold+.16*sin(a*3+phase))*v,
+                    .07+.51*pow(fold,4)+.32*pow(1-v,3)];});break;
+        }
+        case 17: // Stacked fault planes, each with a lit edge and solid thickness.
+            for(let l=0;l<6;l++) patch(n,4,(u,v,b)=>{const a=tau*u,r=(1.3+.2*sin(3*a+phase+l*.24))*(.92+.08*sin(Math.PI*v));
+                const x=Math.sign(cos(a))*pow(abs(cos(a)),.63)*r,z=Math.sign(sin(a))*pow(abs(sin(a)),.63)*r*.66;
+                return [x,(l-2.5)*(.24+.27*b)+v*.2+x*.12+z*.13+.07*sin(2*a+phase),z,.05+.53*pow(v,6)+.14*(.5+.5*cos(a+phase))];});break;
+        case 18: // Two stellar discs. Diffuse nucleus, winding gas lanes, then sparse resolved stars.
+            for(const l of [-1,1]){
+                const sky=(r,a,b,lum,z=0)=>[l*(.61+.70*b)+r*cos(a),l*.27+r*sin(a)*(.5+.18*A)+r*cos(a)*l*.24,r*sin(a)*l*.56+z,lum];
+                patch(n,m,(u,v,b)=>sky(v*(1.15+.12*l),tau*u,b,.66*Math.exp(-v*5.8)+.045*(1-v)));
+                for(let arm=0;arm<3;arm++)patch(n,m/2,(u,v,b)=>{const r=.015+u*(l>0?1.09:1.14+.15*A),a=(u*(1.07+B*.45)+arm/3)*tau+phase+(v-.5)*(.55+.6*(1-u));
+                    return sky(r,a,b,(.22+.5*(1-u))*stripe(v),.04);});
+                for(let i=0;i<(fine?150:60);i++){const rad=.08+Math.sqrt(rng.next())*1.15,a=(rad*(1.07+B*.45)+rng.next()/3+(i%3)/3)*tau+phase;
+                    const size=.009+.022*pow(rng.next(),4),z=.045+.055*rng.next(),lum=.35+.58*rng.next();
+                    const star=(dx,dy)=>b=>{const p=sky(rad,a,b,lum,z);p[0]+=dx*size;p[1]+=dy*size;return p;};
+                    facet(star(-1,-.6),star(1,-.5),star(0,1.3));}
+            }break;
+        case 19: { // Dense outer smoke, threaded by three thin helical wisps.
+            const torus=(a,t,b,lum,extra=0)=>{const minor=.48+.10*A+extra,major=.85+.77*b,r=major+minor*cos(t);
+                return [r*cos(a)*(1.06+.16*B),r*sin(a)*.84,minor*sin(t)+.24*sin(a),lum];};
+            patch(n,m,(u,v,b)=>{const a=tau*u,t=tau*v;
+                return torus(a,t,b,.10+.29*pow((1+cos(2*t-3*a+phase))/2,4)+.24*pow(abs(cos(t)),7));});
+            for(let l=0;l<3;l++)patch(n,2,(u,v,b)=>torus(tau*u,2*tau*u+l*tau/3+phase+.14*(v-.5),b,.26+.26*stripe(v),.018));
+            break;
+        }
+        case 20: // Meridian bundles bend between poles; no equatorial lattice.
+            for(let l=0;l<(fine?17:11);l++) patch(n,2,(u,v,b)=>{const a=tau*l/(fine?17:11)+phase+.28*sin(u*Math.PI), r=pow(Math.max(0,sin(u*Math.PI)),.72)*(.58+b*.98)+.045;
+                return [r*cos(a)+(v-.5)*.043,(u-.5)*(2.78+.3*B),r*sin(a)*.8,.22+.45*stripe(v)];});break;
+        case 21: { // The luminous difference of two circular profiles; no dark overlay.
+            patch(n,m/2,(u,v,b)=>{const a=Math.PI*(u-.5),y=1.48*sin(a),x=1.48*cos(a),w=(.11+.53*b)*pow(Math.max(0,cos(a)),.68);
+                return [x-.66-w*v,y,x*.13+.21*v,.21+.67*(1-v)+.08*cos(a+phase)];});
+            patch(n,2,(u,v,b)=>{const a=tau*u,r=1.44+.025*v;return [(r*cos(a)-.67)-.18*b,r*sin(a),.12*cos(a)-.14,.045+.09*stripe(v)];});break;
+        }
+        case 22: // A fan of slanted shafts fades away from the aperture.
+            for(let l=-3;l<=3;l++) patch(m,m/2,(u,v,b)=>{const a=(l/3)*(.14+.58*b)+.16*(A-.5), r=.08+u*(2.5+.18*cos(l));
+                return [sin(a)*r+(v-.5)*(.035+.29*u),-1.22+cos(a)*r,l*.145+.25*u*u,.05+.64*pow(1-u,.62)*stripe(v)];});break;
+        case 23:
+            patch(n,m,(u,v,b)=>{const t=2*u-1, s=2*v-1, tip=pow(Math.max(0,1-t*t),.55);
+                return [t*(1.38+.71*b),.56*t*t+.48*tip*(1-abs(s))+.23*t-.32,(s*(.7+.61*b)+.81*t*t-.12)*tip,
+                    .07+.48*ridge(s,3)+.11*(1-v)+.08*pow(.5+.5*sin(u*31+phase+v*11),3)];});break;
+        case 24: { // Triangular glass body, entering slit and diverging exit spectrum.
+            const rim=[[-.88,-.88],[.94,-.65],[-.16,1.18]];
+            for(let k=0;k<3;k++) patch(fine?8:3,m/2,(u,v)=>{const p=rim[k],q=rim[(k+1)%3];return [p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,v*.85-.42,.07+.32*pow(abs(2*v-1),7)+.18*pow(abs(2*u-1),7)];});
+            for(const front of [-1,1])patch(m,m/2,(u,v)=>{const x=(rim[0][0]+(rim[1][0]-rim[0][0])*u)*(1-v)+rim[2][0]*v,y=(rim[0][1]+(rim[1][1]-rim[0][1])*u)*(1-v)+rim[2][1]*v;
+                return [x,y,front*.425,.052+.16*pow(1-u,6)+.14*pow(v,5)];});
+            patch(m,2,(u,v)=>[-2.08+1.63*u,.27-.18*u+.09*v,.1,.32+.43*stripe(v)]);
+            patch(m,2,(u,v)=>[-.45+.89*u,.09-.12*u+.10*v,.1+.13*u,.26+.28*stripe(v)]);
+            for(let l=0;l<5;l++) patch(m,2,(u,v,b)=>[.44+1.61*u,-.03-.25*u+(l-2)*(.06+.25*b)*u+.105*v,l*.062+.16*u,.25+.35*stripe(v)]);break;
+        }
+        case 25: { // Shared warped grid: two families of caustic paths meet continuously.
+            const point=(u,v,b,val)=>{const x=(2*u-1)*(1.3+.58*b),y=(2*v-1)*(1.02+.48*b);return [x+.11*sin(5*y+phase),y+.15*sin(3*x+B),-.26*(x*x+y*y)+.18*sin(x*2+y),val];};
+            patch(m,m,(u,v,b)=>point(u,v,b,.055));
+            for(let l=0;l<=6;l++) for(let axis=0;axis<2;axis++) patch(n,2,(u,v,b)=>{const t=(l+.08*(v-.5))/6;return point(axis?t:u,axis?u:t,b,.3+.35*stripe(v));});break;
+        }
+        case 26:
+            patch(n,m,(u,v,b)=>{const a=tau*u,h=(v-.5)*(1.06+.44*B)*(1+.17*sin(a+phase)),twist=a/2+.24+phase*.18,r=1.03+.63*b+h*cos(twist);
+                return [1.32*r*cos(a),.21*r*sin(a)+.51*sin(2*a+.48)+h*sin(twist)*.90,.69*r*sin(a)+h*sin(twist)*.48,
+                    .16+.42*pow(abs(2*v-1),6)+.17*pow(.5+.5*cos(2*twist),2)+.09*pow(.5+.5*cos(v*22),5)];});break;
+        case 27: { // Marching triangles on a standing-wave field; fixed modes, continuous nodes.
+            const p=2+Math.floor(A*3),q=p+1+(B>.6?1:0);
+            const wave=(x,y)=>cos(p*Math.PI*x)*cos(q*Math.PI*y)-cos(q*Math.PI*x)*cos(p*Math.PI*y);
+            const plate=(x,y,b,lum)=>[x*(1.18+.58*b),y*(1.11+.44*b),.24*(1-x*x-y*y)+.12*x,lum];
+            patch(m,m,(u,v,b)=>plate(2*u-1,2*v-1,b,.095+.26*pow(Math.max(abs(2*u-1),abs(2*v-1)),10)));
+            // Offset sampling a fraction of a cell so exactly-zero axial nodes do not disappear.
+            const cells=fine?29:19;
+            const slice=(a,c,d)=>{const edges=[], tri=[a,c,d];
+                for(let e=0;e<3;e++){const p=tri[e],q=tri[(e+1)%3];if((p[2]>0)===(q[2]>0))continue;
+                    const t=p[2]/(p[2]-q[2]);edges.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}
+                if(edges.length!==2)return;const [p,q]=edges,dx=q[0]-p[0],dy=q[1]-p[1],w=.014/(Math.hypot(dx,dy)||1);
+                patch(1,1,(u,v,b)=>plate(p[0]+dx*u-dy*w*(2*v-1),p[1]+dy*u+dx*w*(2*v-1),b,.79));};
+            for(let j=0;j<cells;j++) for(let i=0;i<cells;i++){
+                const box=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([u,v])=>{const x=2*u/cells-1,y=2*v/cells-1;return [x,y,wave(x+.011,y+.018)];});
+                slice(box[0],box[1],box[2]);slice(box[0],box[2],box[3]);}
+            break;
+        }
+        case 28: { // Curved paper faces share explicit mountain/valley edges.
+            const tips=5+Math.floor(A*4);
+            for(let k=0;k<tips*2;k++) patch(fine?5:2,m/2,(u,v,b)=>{const a=(k+u)*Math.PI/tips+phase;
+                const mountain=k%2?u:1-u,r=(.86+.92*mountain)*v*(.81+.45*b);
+                return [...disc(r,a,(1-v)*(.78-.42*b)+v*mountain*(.64-.32*b),.1+.36*mountain+.16*pow(1-v,3))];});break;
+        }
+        case 29: { // Robinson triangle substitution on a fivefold sun, not a periodic grid.
+            const mix=(p,q,t)=>p.map((x,i)=>x+t*(q[i]-x)),g=(Math.sqrt(5)-1)/2;
+            let tiles=[];
+            for(let k=0;k<10;k++){const a=(2*k-1)*Math.PI/10+phase,z=a+tau/10;
+                const p=[cos(a),sin(a)],q=[cos(z),sin(z)];tiles.push([0,[0,0],...(k%2?[p,q]:[q,p])]);}
+            for(let step=0;step<(fine?4:3);step++){const next=[];for(const [type,a,b,c] of tiles){
+                if(!type){const p=mix(a,b,g);next.push([0,c,p,b],[1,p,c,a]);}
+                else{const q=mix(b,a,g),r=mix(b,c,g);next.push([1,r,c,a],[1,q,r,b],[0,r,q,a]);}}tiles=next;}
+            for(const [type,...v] of tiles){const x=(v[0][0]+v[1][0]+v[2][0])/3,y=(v[0][1]+v[1][1]+v[2][1])/3, relief=.25*sin(5*x+phase)*cos(3*y)+type*.09;
+                for(let k=0;k<3;k++){const p=v[k],q=v[(k+1)%3];
+                    const point=(p,b,mid)=>[(x*(1+.34*b)+(p[0]-x)*(.97-.14*b))*1.72,(y*(1+.34*b)+(p[1]-y)*(.97-.14*b))*1.72,relief+(mid?.1:0),mid?.12:.17+.32*(k+1)/3];
+                    facet(b=>point([x,y],b,true),b=>point(p,b,false),b=>point(q,b,false));}}
+            break;
+        }
+        default: { // Reduced spatial studies of the original eight when WebGL is unavailable.
+            const paths=[7,4,9,6,6,7,9,5][family]||5;
+            for(let l=0;l<paths;l++) patch(n,2,(u,v,b)=>{let a=tau*u, r=1.13+.48*b,z=.16*sin(a+l),x,y;
+                if(family===1||family===3||family===7){a=u*tau*(family===1?1.7:.6)+l*tau/paths;r*=family===1?u+.12:1;x=r*cos(a);y=family===1?r*sin(a):2.7*(u-.5);z=r*sin(a);}
+                else {r*=family===0?.73+.28*cos(5*a+phase):family===2?.5+l/paths:family===6?.45+l/paths:1;
+                    x=r*cos(a);y=r*sin(a)*(family===4?cos(l*.55):1);z=family===2?(l/paths-.5)*2:family===5?abs(cos(a))*l*.12:sin(a+l)*.55;if(family===5)y+=.57*abs(sin(a));}
+                return [x+.025*(v-.5),y+.035*v,z,.3+.22*stripe(v)];});break;
+        }}
+        return {position:new Float32Array(pos),open:new Float32Array(end),ink:new Float32Array(ink),index:new Uint16Array(indices)};
+    }
+
     const VISUAL_FAMILIES = [
         { id:'bloom', name:'Blüte', mood:'organisch', centerMesh:1, ringProfile:'bloom', ranges:{ form:[.28,.82], motion:[.28,.66], depth:[.38,.72], light:[.58,.9], complexity:[.42,.82], atmosphere:[.28,.66], chaos:[.08,.42] } },
         { id:'spiral', name:'Spirale', mood:'kosmisch', ringProfile:'spiral', ranges:{ form:[.24,.78], motion:[.42,.82], depth:[.55,.9], light:[.5,.84], complexity:[.48,.9], atmosphere:[.22,.58], chaos:[.16,.56] } },
@@ -1594,6 +1752,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         { id:'classic-luma', name:'Linien', mood:'grafisch', classicMode:'luma', ranges:{ form:[.34,.82], motion:[.2,.58], depth:[.28,.66], light:[.56,.9], complexity:[.38,.82], atmosphere:[.2,.58], chaos:[.1,.42] } },
         { id:'classic-empty', name:'Leere', mood:'meditativ', classicMode:'leere', ranges:{ form:[.3,.72], motion:[.1,.42], depth:[.38,.78], light:[.42,.78], complexity:[.28,.68], atmosphere:[.32,.72], chaos:[.06,.3] } },
         { id:'classic-aura', name:'Aura', mood:'sanft', classicMode:'aura', ranges:{ form:[.28,.72], motion:[.16,.5], depth:[.34,.74], light:[.54,.88], complexity:[.24,.62], atmosphere:[.54,.92], chaos:[.08,.3] } }
+        ,...ATLAS_FAMILIES
     ];
     const THREE_FAMILY_COUNT = 8;
     const CLASSIC_FAMILY_BY_MODE = { mist:8, circle:9, ripple:10, luma:11, leere:12, aura:13 };
@@ -1607,6 +1766,84 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         { seed:0xADA1A007, color:96, form:.62, depth:.52, symmetry:.88, warp:.16 },
         { seed:0xA070A008, color:42, form:.44, depth:.64, symmetry:.58, warp:.34, atmosphere:.46 }
     ];
+
+    class SpatialAtlas {
+        constructor() { this.layers=new Map(); }
+        sync(mix,recipe,fine,root,uniforms) {
+            const T=window.THREE;
+            for(const [id,layer] of this.layers) if(!mix.some(item=>item.family===id) || layer.seed!==recipe.seed || layer.fine!==fine){
+                if(layer.mesh){root.remove(layer.mesh);layer.mesh.geometry.dispose();layer.mesh.material.dispose();}
+                this.layers.delete(id);
+            }
+            for(const {family,weight} of mix){
+                let layer=this.layers.get(family);
+                if(!layer){
+                    const data=atlasGeometry(family,recipe.seed,fine);
+                    layer={data,seed:recipe.seed,fine};this.layers.set(family,layer);
+                    if(root){
+                        const g=new T.BufferGeometry();
+                        for(const [name,arr,size] of [['position',data.position,3],['opened',data.open,3],['ink',data.ink,1]])g.setAttribute(name,new T.BufferAttribute(arr,size));
+                        g.setIndex(new T.BufferAttribute(data.index,1));g.computeVertexNormals();
+                        const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+                            uniforms:{tone:uniforms.uColor,accent:uniforms.uAccent,second:uniforms.uSecond,breath:{value:.5},alpha:{value:1},light:uniforms.uLight,
+                                haze:uniforms.uAtmosphere,shine:{value:0},clock:{value:0},variance:uniforms.uColorVariance,silk:{value:family===26?1:0}},
+                            vertexShader:`attribute vec3 opened; attribute float ink; uniform float breath; varying float lum; varying vec3 local,N;
+                                void main(){local=mix(position,opened,breath);lum=ink;N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(local,1.);}`,
+                            fragmentShader:`varying float lum; varying vec3 local,N; uniform vec3 tone,accent,second; uniform float alpha,light,shine,clock,variance,haze,silk;
+                                void main(){vec3 normal=N/max(.001,length(N));float rim=pow(1.-abs(normal.z),2.),spec=pow(abs(dot(normal,normalize(vec3(-.44,.55,.88)))),8.);
+                                float gleam=pow(.5+.5*cos(local.x*3.+local.y*2.-clock),7.),weft=.5+.5*sin(local.z*2.7+local.y*1.9-local.x*1.2);
+                                if(!gl_FrontFacing)weft=mix(weft,1.-weft,silk);
+                                vec3 dye=mix(tone,mix(second,accent,weft),min(1.,variance*1.36)*(.52+.48*weft));
+                                dye=pow(max(dye,vec3(0.)),vec3(.65));
+                                dye=mix(dye,vec3(1.,.98,.92),clamp(.035+.30*spec+.20*lum*lum+.12*rim,0.,.70));
+                                float surface=lum*(.93+.49*light+gleam*(.10+shine*.48))+(spec*.21+rim*.10)*(.35+lum+haze*.24);
+                                if(!gl_FrontFacing)surface*=1.-.24*silk;
+                                gl_FragColor=vec4(dye,alpha*min(1.,surface));}`});
+                        mat.forceSinglePass=true;layer.mesh=new T.Mesh(g,mat);layer.mesh.frustumCulled=false;root.add(layer.mesh);
+                    } else {layer.screen=new Float32Array(data.ink.length*2);}
+                }
+                layer.weight=weight;
+            }
+        }
+        static material(reduced) {
+            if(reduced)return 0;
+            const m=window.app?.musicResonance?.material;
+            return m ? Math.min(1,Math.max(0,(Number(m.energy)||0)*.7+(Number(m.pulse)||0)*.3)) : 0;
+        }
+        static opening(breath,response) {const t=breath*breath*(3-2*breath); return .5+(t-.5)*(.35+.65*response);}
+        static modelScale(aspect,recipe) {return (1.39+.38*recipe.scale)*Math.min(1,Math.max(.32,aspect));}
+        project(ctx,width,height,yaw,pitch,b,recipe,primary,background,shine,time){
+            const cy= Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+            const scale=SpatialAtlas.modelScale(width/height,recipe), focal=height*.5/Math.tan((44+38*recipe.depth)*Math.PI/360);
+            const zGain=.56+.72*recipe.depth,form=.84+.32*recipe.form;
+            ctx.globalCompositeOperation='source-over';ctx.fillStyle=`rgb(${background.r},${background.g},${background.b})`;ctx.fillRect(0,0,width,height);
+            ctx.globalCompositeOperation='lighter';
+            // Three neighbouring dyes from the selected palette. The proxy uses the
+            // same local ink field as GL, but never needs normals or per-pixel lighting.
+            const rgb=[primary.r,primary.g,primary.b],avg=(rgb[0]+rgb[1]+rgb[2])/3;
+            const dyes=[-1,0,1].map(turn=>rgb.map((v,k)=>Math.max(0,Math.min(255,v+(v-avg)*recipe.colorVariance*.8+
+                turn*recipe.colorVariance*.72*(rgb[(k+1)%3]-rgb[(k+2)%3])))));
+            for(const [family,{data,screen,weight}] of this.layers){
+                for(let i=0;i<data.ink.length;i++){
+                    const j=i*3, p=data.position,o=data.open;
+                    const x=(p[j]+(o[j]-p[j])*b)*form,y=p[j+1]+(o[j+1]-p[j+1])*b,z=(p[j+2]+(o[j+2]-p[j+2])*b)*zGain;
+                    const rx=x*cy+z*sy,rz=-x*sy+z*cy,ry=y*cx-rz*sx,depth=y*sx+rz*cx,s=scale*focal/(8.4-depth*scale);
+                    screen[i*2]=width*.5+rx*s;screen[i*2+1]=height*.5-ry*s;
+                }
+                // Batch triangles by material, not proximity; additive light is order-independent.
+                const paths=[];
+                for(let j=0;j<data.index.length;j+=3){const a=data.index[j],c=data.index[j+1],d=data.index[j+2];
+                    const x=data.position[a*3],y=data.position[a*3+1],z=data.position[a*3+2],gleam=shine?shine*Math.pow(.5+.5*Math.cos(x*3+y*2-time),7):0;
+                    const facing=(screen[c*2]-screen[a*2])*(screen[d*2+1]-screen[a*2+1])-(screen[c*2+1]-screen[a*2+1])*(screen[d*2]-screen[a*2]);
+                    const weft=Math.sin(z*2.7+y*1.9-x*1.2)*(family===26 && facing<0?-1:1);
+                    const tint=Math.min(11,Math.floor((data.ink[a]+data.ink[c]+data.ink[d])/3*(1+.3*gleam)*(family===26&&facing<0?.8:1)*12))+12*(weft<-.35?0:weft>.35?2:1);
+                    const path=paths[tint]||(paths[tint]=new Path2D());path.moveTo(screen[a*2],screen[a*2+1]);path.lineTo(screen[c*2],screen[c*2+1]);path.lineTo(screen[d*2],screen[d*2+1]);path.closePath();}
+                paths.forEach((path,i)=>{const lum=(i%12+.5)/12,white=.055+.32*lum*lum;
+                    const rgb=dyes[Math.floor(i/12)].map(v=>Math.round(v+(255-v)*white));
+                    ctx.fillStyle=`rgba(${rgb.join(',')},${Math.min(1,lum*weight*(.95+.58*recipe.light))})`;ctx.fill(path);});
+            }
+        }
+    }
 
     class InfiniteVisuals {
         constructor(canvas) {
@@ -1645,8 +1882,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.nebulaLayers = []; this.nebulaTexture = null;
             this.ringProfiles = { bloom:1, spiral:0, tunnel:0, orbit:0, cathedral:0, mandala:0 };
             this.gpuRenderer = '';
-            if (!window.THREE) return;
-            try { this.init(); } catch (error) { console.warn('Visual Lab unavailable; Classic Canvas remains active.', error); this.dispose(); }
+            this.atlas=new SpatialAtlas();this.atlasMix=[];this.projection=null;
+            if(window.THREE) try { this.init(); } catch (error) { console.warn('Using the Canvas spatial projection.', error); this.dispose(); }
+            if(!this.available)this.enableProjection();
+        }
+        enableProjection() {
+            if(this.projection)return;
+            // A canvas that has owned a GL context cannot acquire a 2D context.
+            const fresh=this.canvas.cloneNode(false);this.canvas.replaceWith(fresh);this.canvas=fresh;
+            this.projection=fresh.getContext('2d',{alpha:false});
+            if(!this.projection)return;
+            this.atlas=new SpatialAtlas(); this.shownBreath=this.breath;
+            if(!this.raf)this.raf=requestAnimationFrame(this.drawFrame);
         }
         updateHardwareTier() {
             const level = this.frameBudget.level;
@@ -1685,6 +1932,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.camera.position.set(0, 0, 8);
             this.root = new T.Group();
             this.scene.add(this.root);
+            this.atlasRoot=new T.Group();this.scene.add(this.atlasRoot);
             this.uniforms = {
                 uTime: { value: 0 }, uFlowTime: { value: 0 }, uBreath: { value: 0.5 }, uPulse: { value: 0 }, uResponse: { value: 0.62 }, uColorVariance: { value: 0.38 }, uChaos: { value: 0.22 }, uCoreWeight: { value: 1 },
                 uFamily: { value: 0 }, uForm: { value: 0.5 }, uMotion: { value: 0.5 }, uDepth: { value: 0.6 },
@@ -1709,7 +1957,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 invalidateSize();
             });
             this.canvas.addEventListener('webglcontextlost', (event) => {
-                event.preventDefault(); this.available = false; this.active = false;
+                event.preventDefault(); this.available = false; this.active = false;this.enableProjection();
                 window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Grafikkontext wurde zurückgesetzt.' }));
             });
             this.canvas.addEventListener('webglcontextrestored', () => {
@@ -1975,6 +2223,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.sharedParticleAttributes.data.needsUpdate = true;
         }
         setRecipe(recipe) {
+            if(this.projection){this.recipe=Object.assign({},this.recipe,recipe);return;}
             if (!this.available) return;
             const seedChanged = recipe.seed !== this.recipe.seed;
             this.recipe = Object.assign({}, this.recipe, recipe);
@@ -1998,6 +2247,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.uniforms) this.uniforms.uDrift.value.set(this.drift.x, this.drift.y);
         }
         setFamilyMix(families, weights) {
+            const atlasWeights=new Map();
+            families.forEach((family,i)=>{
+                if(weights[i]>0 && (VISUAL_FAMILIES[family]?.atlas || (this.projection && family<THREE_FAMILY_COUNT)))
+                    atlasWeights.set(family,(atlasWeights.get(family)||0)+weights[i]);
+            });
+            this.atlasMix=Array.from(atlasWeights,([family,weight])=>({family,weight}));
+            if(this.projection){this.mixStrength=this.atlasMix.reduce((s,x)=>s+x.weight,0);
+                document.body.style.setProperty('--particle-mix-opacity',this.mixStrength>0?'1':'0');return;}
             if (!this.uniforms || !this.particleLayers.length) return;
             this.layerFamilies = families.slice(0, 4);
             const incomingWeights = weights.slice(0, 4).map(weight => Math.max(0, Math.min(1, Number(weight) || 0)));
@@ -2010,7 +2267,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             this.layerWeights = this.layerBudgetWeights.slice();
             const wasVisible = this.mixStrength > 0.002;
-            this.mixStrength = Math.min(1, this.layerBudgetWeights.reduce((sum,weight) => sum + weight, 0));
+            this.legacyStrength = Math.min(1, this.layerBudgetWeights.reduce((sum,weight) => sum + weight, 0));
+            this.mixStrength = Math.min(1,this.legacyStrength+this.atlasMix.reduce((s,x)=>s+x.weight,0));
             const visible = this.mixStrength > 0.002;
             if (wasVisible !== visible) document.body.style.setProperty('--particle-mix-opacity', visible ? '1' : '0');
             this.coreBlend = 0; this.ringBlend = 0;
@@ -2056,7 +2314,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.manualYaw = 0; this.manualPitch = 0; this.manualVelocityYaw = 0; this.manualVelocityPitch = 0;
         }
         setActive(active) {
-            this.active = Boolean(active && this.available);
+            this.active = Boolean(active && (this.available || this.projection));
             this.lastFrame = performance.now();
             this.lastRenderTime = 0;
             this.frameBudget.resetTiming();
@@ -2147,6 +2405,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         animate(stamp) {
             this.raf = requestAnimationFrame(this.drawFrame);
             const budget = this.frameBudget;
+            if(this.projection){
+                if(!this.active||document.hidden||this.mixStrength<=.002){this.lastFrame=stamp;if(budget.drawAt!==null)budget.resetTiming();return;}
+                if(!budget.begin(stamp))return;
+                const start=performance.now(),dt=Math.max(0,Math.min(32,stamp-this.lastFrame));this.lastFrame=stamp;
+                const {clientWidth:w,clientHeight:h}=this.canvas,ratio=budget.pixelRatio(w,h,1);
+                const pw=Math.max(1,Math.round(w*ratio)),ph=Math.max(1,Math.round(h*ratio));
+                if(this.canvas.width!==pw)this.canvas.width=pw;if(this.canvas.height!==ph)this.canvas.height=ph;
+                this.shownBreath+=(this.breath-this.shownBreath)*(1-Math.exp(-dt*.014));
+                if(!this.reducedMotion){this.autoYaw+=dt*.00012*this.recipe.rotation;this.flowTime+=dt*.001;}
+                this.atlas.sync(this.atlasMix,this.recipe,false,null,null);
+                this.atlas.project(this.projection,pw,ph,this.manualYaw+this.autoYaw,this.manualPitch,SpatialAtlas.opening(this.shownBreath,this.recipe.response),this.recipe,this.primary,this.background,SpatialAtlas.material(this.reducedMotion),this.flowTime);
+                budget.finish(stamp,performance.now()-start);return;
+            }
             if (!this.active || !this.available || document.hidden || this.mixStrength <= 0.002) {
                 this.lastFrame = stamp;
                 if (budget.drawAt !== null) budget.resetTiming();
@@ -2218,7 +2489,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const atmosphereEnergy = Math.pow(this.recipe.atmosphere, 1.45);
             const nebulaMotion = 0.04 + this.recipe.motion * this.recipe.motion * 0.18;
             this.nebulaLayers.forEach((layer, index) => {
-                const opacity = atmosphereEnergy * (index ? 0.09 : 0.14) * (0.55 + this.recipe.light * 0.45) * Math.pow(this.mixStrength, 0.72);
+                const opacity = atmosphereEnergy * (index ? 0.09 : 0.14) * (0.55 + this.recipe.light * 0.45) * Math.pow(this.legacyStrength ?? this.mixStrength, 0.72);
                 layer.material.opacity = opacity;
                 layer.sprite.visible = opacity > 0.0015;
                 const phase = layer.phase;
@@ -2236,6 +2507,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.camera.position.x = Math.sin(this.flowTime*0.08)*this.recipe.depth*0.28*(0.4+this.drift.x);
             this.camera.position.y = Math.cos(this.flowTime*0.065)*this.recipe.warp*0.16;
             this.camera.lookAt(0,0,0);
+            if(this.atlasMix.length || this.atlas.layers.size){
+                this.atlas.sync(this.atlasMix,this.recipe,budget.level>=2 && this.recipe.complexity>.35,this.atlasRoot,u);
+                const scale=SpatialAtlas.modelScale(this.camera.aspect,this.recipe);
+                this.atlasRoot.scale.set(scale*(.84+.32*this.recipe.form),scale,scale*(.56+.72*this.recipe.depth));
+                this.atlasRoot.rotation.set(this.manualPitch,this.manualYaw+(this.reducedMotion?0:this.autoYaw),0);
+                const shine=SpatialAtlas.material(this.reducedMotion);
+                for(const layer of this.atlas.layers.values()){
+                    const s=layer.mesh.material.uniforms;s.breath.value=SpatialAtlas.opening(u.uBreath.value,this.recipe.response);s.alpha.value=layer.weight;s.shine.value=shine;
+                    s.clock.value=this.reducedMotion?0:this.flowTime*(.14+.45*this.recipe.motion);
+                }
+            }
             this.renderer.render(this.scene, this.camera);
             budget.finish(stamp, performance.now() - started);
             if (this.appliedBudgetLevel !== budget.level) {
@@ -2840,7 +3122,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             window.addEventListener('visual-lab-fallback', (event) => {
                 getEl('three-unavailable').style.display = 'block';
                 getEl('three-unavailable').innerText = event.detail || 'Visual Lab nicht verfügbar. Classic bleibt aktiv.';
-                this.setVisualEngine('canvas');
+                this.setVisualEngine('three');
             });
             window.addEventListener('visual-lab-quality', (event) => {
                 const detail = event.detail || {};
@@ -2985,7 +3267,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 document.querySelectorAll('#viz-mode-chips .chip').forEach(c => c.classList.remove('active'));
                 el.classList.add('active');
             }
-            if (this.visualEngine === 'three') {
+            if (this.visualEngine !== 'canvas') {
                 // V5 MVP keeps Classic exact and separate instead of double-rendering it over WebGL.
                 this.setVisualEngine('canvas');
             }
@@ -3002,19 +3284,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         setVisualEngine(engine) {
             const wantsThree = engine === 'three';
             const labReady = wantsThree && this.infiniteViz && this.infiniteViz.available;
-            this.visualEngine = labReady ? 'three' : 'canvas';
-            document.body.classList.toggle('three-active', this.visualEngine === 'three');
-            document.getElementById('engine-three').classList.toggle('active', this.visualEngine === 'three');
+            this.visualEngine = labReady ? 'three' : wantsThree && this.infiniteViz?.projection ? 'projection' : 'canvas';
+            const lab=this.visualEngine!=='canvas';
+            document.body.classList.toggle('three-active', lab);
+            document.getElementById('engine-three').classList.toggle('active', lab);
             document.getElementById('engine-canvas').classList.toggle('active', this.visualEngine === 'canvas');
-            if (this.infiniteViz) this.infiniteViz.setActive(this.visualEngine === 'three');
+            if (this.infiniteViz) this.infiniteViz.setActive(lab);
             this.viz.setActive(this.visualEngine === 'canvas', false);
-            if (this.visualEngine === 'three') {
+            if (lab) {
                 this.classicMixStrength = 0;
                 this.viz.setHybridMix({}, 0);
             }
-            document.getElementById('three-canvas').setAttribute('aria-hidden', this.visualEngine === 'three' ? 'false' : 'true');
-            document.getElementById('viz-canvas').setAttribute('aria-hidden', this.visualEngine === 'three' ? 'true' : 'false');
-            if (this.visualEngine === 'three') {
+            document.getElementById('three-canvas').setAttribute('aria-hidden', lab ? 'false' : 'true');
+            document.getElementById('viz-canvas').setAttribute('aria-hidden', lab ? 'true' : 'false');
+            if (lab) {
                 if (!this.threePadInitialized) {
                     this.threePadInitialized = true;
                     this.updateXY(0, 0);
@@ -3072,8 +3355,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         buildFamilySelector() {
             const host = document.getElementById('family-selector'); if (!host) return;
+            const group=Number(document.getElementById('family-group')?.value)||0;
             host.innerHTML = '';
             VISUAL_FAMILIES.forEach((family, index) => {
+                if((index<14 ? 0 : 1+Math.floor((index-14)/4))!==group)return;
                 const button = document.createElement('button'); button.type = 'button'; button.className = 'family-chip';
                 if (family.classicMode) button.classList.add('classic-family');
                 button.dataset.family = String(index); button.innerText = family.name;
@@ -3127,11 +3412,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.selectedVisualOption = family;
             const seed = this.nextVisualSeed();
             const next = this.beautifulVisualRecipe(seed, family, true);
-            this.applyVisualRecipe(next, remember);
+            this.applyVisualRecipe(next, false);
             this.setVisualEngine('three');
             this.labPadCorners.tl = family;
             this.updateDropdownOptions();
             this.updateXY(0, 0);
+            if(remember)this.rememberVisualRecipe();
             this.triggerVisualPulse(0.65);
         }
         loadPureSet(family, element) {
@@ -3159,7 +3445,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.updateDropdownOptions();
         }
         rememberVisualRecipe() {
-            const snapshot = Object.assign({}, this.visualRecipe);
+            const snapshot = {recipe:{...this.visualRecipe},corners:{...this.labPadCorners},x:this.currentX,y:this.currentY};
             const current = this.visualHistoryStack[this.visualHistoryIndex];
             if (current && JSON.stringify(current) === JSON.stringify(snapshot)) return;
             this.visualHistoryStack = this.visualHistoryStack.slice(0, this.visualHistoryIndex + 1);
@@ -3170,7 +3456,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         visualHistory(direction) {
             const next = Math.max(0, Math.min(this.visualHistoryStack.length - 1, this.visualHistoryIndex + direction));
             if (next === this.visualHistoryIndex || !this.visualHistoryStack[next]) return;
-            this.visualHistoryIndex = next; this.applyVisualRecipe(this.visualHistoryStack[next], false); this.triggerVisualPulse(0.35);
+            const entry=this.visualHistoryStack[next];
+            this.visualHistoryIndex=next;this.labPadCorners={...entry.corners};this.updateXY(entry.x,entry.y);
+            this.applyVisualRecipe(entry.recipe,false);this.updateDropdownOptions();this.triggerVisualPulse(.35);
         }
         newVisualSeed() {
             const next = Object.assign({}, this.visualRecipe, { seed: this.nextVisualSeed() });
@@ -3227,7 +3515,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
 
         updateDropdownOptions() {
-            if (this.visualEngine === 'three') {
+            if (this.visualEngine !== 'canvas') {
                 ['tl','tr','bl','br'].forEach(corner => {
                     const select = document.querySelector(`.xy-${corner}`); if (!select) return;
                     select.innerHTML = '';
@@ -3250,7 +3538,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
         }
         updateCorner(corner, mode) {
-            if (this.visualEngine === 'three') {
+            if (this.visualEngine !== 'canvas') {
                 this.labPadCorners[corner] = Math.max(0, Math.min(VISUAL_FAMILIES.length - 1, Number(mode) || 0));
                 this.updateXY(this.currentX, this.currentY);
                 return;
@@ -3318,7 +3606,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             const particleStrength = Math.max(0, 1 - classicStrength);
             this.classicMixStrength = classicStrength;
-            if (this.visualEngine === 'three') {
+            if (this.visualEngine !== 'canvas') {
                 if (classicStrength > 0.002) {
                     this.syncClassicLabParameters(classicWeights, classicStrength);
                     if (!this.viz.active || !this.viz.hybridActive) this.viz.setActive(true, true);
@@ -3456,7 +3744,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.viz.weights[this.padCorners.tr] += w_tr;
             this.viz.weights[this.padCorners.bl] += w_bl;
             this.viz.weights[this.padCorners.br] += w_br;
-            if (this.visualEngine === 'three' && this.visualRecipe) this.updateLabMix(x, y);
+            if (this.visualEngine !== 'canvas' && this.visualRecipe) this.updateLabMix(x, y);
             if (this.layoutState === 0) {
                 const vizArea = document.getElementById('visual-area');
                 if(y > 0.6 && x > 0.6) { vizArea.classList.remove('pos-center'); vizArea.classList.add('pos-top'); }
