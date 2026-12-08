@@ -1,0 +1,20 @@
+# Resonanz testen / Test the experiment
+
+Dies ist der Experimentalbranch. Die [normale Atem-App](https://stream-schlaf-0x-cell.github.io/atem/) ist unabhängig davon. Die 16 neuen Formen und die Gestaltungsregeln stehen im [Masterplan](superpowers/specs/2026-12-08-atem-resonanz.md).
+
+**Vom Branch auf dem eigenen Rechner:** Branch auschecken oder als ZIP laden und entpacken. Im Ordner mit der `index.html` ausführen:
+
+```sh
+node scripts/serve-resonanz.cjs
+```
+
+[Lokal öffnen](http://localhost:4173/). Kein Installieren von Paketen, keine Anmeldung, keine Uploads. Der optionale Server ist nur auf diesem Rechner erreichbar und liefert ausschließlich die für die Vorschau aufgelisteten Dateien, nicht das Repository. Fürs Mikrofon ist die lokale Vorschau oder eine selbst kontrollierte HTTPS-Seite gedacht. Eine einfache HTTP-Adresse im WLAN reicht auf einem anderen Gerät dafür nicht. Auch ohne Mikrofon reagieren die Formen auf in der App abgespielte Musik und lokal ausgewählte Dateien. Ein externer Vorschau-Mirror erhält **keinen** Mikrofonzugriff durch die App.
+
+**English:** Open the branch locally with the command above. Choose **English** in the info panel. Select **Begin** for the usual session. Use the pencil to explore shapes; the XY pad blends four of them. Under **Music response**, choose app music, a local file or a microphone you explicitly enable. The shape can follow a beat without changing your breath. A separate control can link a free, even rhythm to the beat. Tracks composed for a fixed pace and gradual slowing keep their own timing.
+
+## What this preview includes
+
+- The existing **Forum** and **Tenor Sans** Latin webfonts are served locally. Unmodified WOFF2 from Google Fonts [Forum](https://fonts.gstatic.com/s/forum/v19/6aey4Ky-Vb8Ew8IROpI43XnS.woff2) and [Tenor Sans](https://fonts.gstatic.com/s/tenorsans/v21/bx6ANxqUneKx06UkIXISn3V4Ck-L2qM.woff2). The respective original [Forum license](../assets/type/Forum-OFL.txt) and [Tenor Sans license](../assets/type/Tenor-Sans-OFL.txt) are included. Upstream license revision: `google/fonts@1179807583d55291a13604e30b6affd988d08bb4`.
+- Both **Yrrpheus** recordings are the creator's own compositions, as confirmed for this project: *Coherence 5* (5 seconds each way) and *Coherence 5.5* (5.5 each way). Artist and work titles are not translated.
+- The inherited original singing bowl and water loop are kept for device testing. Matching catalogue records are [mttvn's bowl](https://pixabay.com/sound-effects/musical-e-flat-tibetan-singing-bowl-struck-38746/) and [floraphonic's water loop](https://pixabay.com/sound-effects/nature-flowing-water-loop-1-183953/). Names and durations are not a licence receipt for the exact MP3s. Before a wider release, retain evidence for those files or use a documented replacement; the bowl creator also lists a [CC0 original](https://freesound.org/people/mttvn/sounds/535950/).
+- Unverified third-party music is not in this preview server's allowlist. That is not a takedown of material in historical Git commits or previously published URLs. The branch does not claim audited offline installation, proven device-wide frame rates, or system-wide music capture on iOS.

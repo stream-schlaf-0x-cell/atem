@@ -1,0 +1,2 @@
+# Preserve upstream OFL notices byte-for-byte, including their original whitespace.
+assets/type/*-OFL.txt -whitespace
