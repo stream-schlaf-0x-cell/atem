@@ -2677,7 +2677,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         offer(base,beat) {
             if(!(base>=2) || !beat?.locked || !(beat.period>0)) return null;
-            const min=Math.max(2,base-1), max=base+1, beats=Math.round(base/beat.period);
+            const min=Math.max(2,base-1), max=base+1;
+            const low=Math.max(2,Math.ceil(min/beat.period-1e-8)), high=Math.floor(max/beat.period+1e-8);
+            if(low>high)return null;
+            const beats=Math.max(low,Math.min(high,Math.round(base/beat.period)));
             const half=beats*beat.period;
             return beats>=2 && half>=min && half<=max ? {beats,half,min,max} : null;
         }
@@ -2699,10 +2702,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     class MusicResonance {
         constructor(app) {
-            this.app=app;this.mode='off';this.generation=0;this.material={energy:0,pulse:0};
+            this.app=app;this.mode='off';this.generation=0;
+            const levels=this._levels={energy:0,pulse:0};
+            this._surface=Object.freeze({get energy(){return levels.energy;},get pulse(){return levels.pulse;}});
             this.pace=new ResonancePace();this.state='off';this.nextUI=0;this.timer=0;
             this.reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
         }
+        get material(){return this._surface;}
         copy(de,en){return document.documentElement.lang==='en'?en:de;}
         bind(){
             const id=v=>document.getElementById(v);
@@ -2715,14 +2721,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 else {
                     const c=this.config(),o=this.pace.offer(c.inhale,this.tracker);
                     if(!ResonancePace.eligible(c) || !o) return;
-                    this.pace.enable(c.inhale,o);
+                    this.tapHandover=false;this.pace.enable(c.inhale,o);
                 }
                 this.show();
             });
             this.badge.addEventListener('click',()=>this.disable());
             const userTiming=()=>{this.pace.disable();this.show();};
             for(const el of document.querySelectorAll('#timing-grid input,#soundSelect,#audioFileInput'))el.addEventListener('change',userTiming);
-            for(const el of document.querySelectorAll('#tap-float,#breath-presets,#bpm-selector'))el.addEventListener('click',userTiming,true);
+            const takeOver=()=>{if(this.pace.active){this.tapHandover=true;this.pace.disable();this.show();}};
+            id('tap-float').addEventListener('pointerdown',takeOver,true);
+            id('bpm-selector').addEventListener('click',takeOver,true);
+            id('breath-presets').addEventListener('click',userTiming,true);
             id('slowing-settings').addEventListener('toggle',userTiming);
             document.addEventListener('visibilitychange',()=>{if(document.hidden && this.mode!=='off')this.disable('paused');});
             window.addEventListener('pagehide',()=>{if(this.mode!=='off')this.disable('paused');});
@@ -2736,18 +2745,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         disable(reason='off'){
             ++this.generation;clearInterval(this.timer);this.timer=0;
             if(this.ctx && this.onAudioState)this.ctx.removeEventListener('statechange',this.onAudioState);
+            if(this.mediaEvents)for(const [type,fn] of this.mediaEvents)this.app.audio.audioEl.removeEventListener(type,fn);
+            this.mediaEvents=null;this.tapHandover=false;
             if(this.stream)for(const track of this.stream.getTracks()){track.onended=null;track.stop();}
             if(this.input && this.analyser)try{this.input.disconnect(this.analyser);}catch(_){}
             if(this.analyser)this.analyser.disconnect();
             this.mode='off';this.state=reason;this.stream=this.input=this.analyser=this.ctx=this.tracker=null;
-            this.material.energy=this.material.pulse=0;this.pace.disable();if(this.picker)this.show();
+            this._levels.energy=this._levels.pulse=0;this.pace.disable();if(this.picker)this.show();
         }
         async enable(mode) {
             this.disable();if(mode!=='mic' && mode!=='app')return;
             const token=this.generation;
             this.mode=mode; this.state='waiting';this.show();
             try{
-                if(mode==='mic' && (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext || /(^|\.)githack\.com$/i.test(window.location.hostname))) {
+                if(mode==='mic' && /(^|\.)githack\.com$/i.test(window.location.hostname)){this.disable('mirror');return;}
+                if(mode==='mic' && (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext)) {
                     this.disable('unavailable');return;
                 }
                 const audio=this.app.audio; const ok=await audio.init();
@@ -2762,7 +2774,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     }
                     this.stream=stream;this.input=ctx.createMediaStreamSource(stream);
                     for(const tr of stream.getAudioTracks())tr.onended=()=>{if(token===this.generation)this.disable('paused');};
-                }else{this.input=audio.mediaSource;}
+                }else{
+                    this.input=audio.mediaSource;
+                    const media=audio.audioEl;
+                    let played=!media.paused;
+                    const onPlay=()=>{played=true;};
+                    const interrupted=()=>{if(played && (media.paused || media.ended) && token===this.generation)this.disable('paused');};
+                    this.mediaEvents=[['playing',onPlay],['pause',interrupted],['ended',interrupted]];
+                    for(const [type,fn] of this.mediaEvents)media.addEventListener(type,fn);
+                }
                 this.ctx=ctx;this.analyser=ctx.createAnalyser();
                 this.analyser.fftSize=1024;this.analyser.smoothingTimeConstant=.08;
                 this.input.connect(this.analyser); // analysis branch has NO output, especially for the microphone.
@@ -2791,8 +2811,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if(t<this.cueUntil)flux=0;
             }
             this.tracker.sample(t,rms,flux);
-            this.material.energy=this.tracker.material.energy*(this.reduced?.matches ? .45 : 1);
-            this.material.pulse=this.tracker.material.pulse*(this.reduced?.matches?0:1);
+            this._levels.energy=this.tracker.material.energy*(this.reduced?.matches ? .45 : 1);
+            this._levels.pulse=this.tracker.material.pulse*(this.reduced?.matches ? 0 : 1);
             if(t>=this.nextUI){this.nextUI=t+.7;this.show();}
         }
         linkedHalf(epoch,c){
@@ -2812,6 +2832,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const num=n=>n.toLocaleString(document.documentElement.lang,{maximumFractionDigits:2});
             let note=info==='denied'?tr('Mikrofon nicht freigegeben. Du kannst weiter atmen.','Microphone access was denied. You can keep breathing.'):
                 info==='unavailable'?tr('Diese Audioquelle ist hier nicht verfügbar.','This audio source is not available here.'):
+                info==='mirror'?tr('In dieser Vorschau bleibt das Mikrofon aus. App-Musik und eigene Dateien funktionieren.','The microphone is off on this preview site. App music and local files work.'):
                 info==='paused'?tr('Musikresonanz aus. Bei Bedarf erneut einschalten.','Music response stopped. Turn it on again if you like.'):
                 info==='waiting'?tr('Audio wird vorbereitet …','Preparing audio…'):'';
             if(info==='listening'){
@@ -4137,7 +4158,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (el) el.classList.add('active');
             document.querySelectorAll('#breath-presets .chip').forEach(c => c.classList.remove('active'));
             this.updateInfoPanel();
-            if (this.isRunning) {
+            if (this.isRunning && !this.musicResonance?.tapHandover) {
                 if (this.abortCtrl) this.abortCtrl.abort();
                 this.abortCtrl = createAbortController();
                 setTimeout(() => this.loop(this.abortCtrl.signal), 0);
@@ -4479,6 +4500,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pauseSlowingBreath() {
             const run = this.slowingSession;
             if (!run) return;
+            if (this.musicResonance && this.musicResonance.mode !== 'off') this.musicResonance.disable('paused');
             if (run.status === 'loading') return this.stop();
             const ui = this.slowingMenu;
             if (run.resuming) {

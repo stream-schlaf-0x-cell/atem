@@ -51,3 +51,26 @@ test('named compositions, manual holds, asymmetry and slowdown are not eligible 
     for(const change of [{slowing:true},{full:1},{empty:1},{exhale:6},{sound:'audio/yrrpheus_coherence.mp3'},
         {sound:'audio/yrrpheus_coherence 5.5.mp3'},{sound:'audio/accede_atem_track-5_5.mp3'}]) assert.equal(allowed({...free,...change}),false);
 });
+test('a consent corridor uses the closest admissible whole beat even at the 2 second boundary',()=>{
+    const p=new api.ResonancePace(),offer=p.offer(2,{period:.9,locked:true});
+    assert.ok(offer);assert.equal(offer.beats,3);assert.ok(Math.abs(offer.half-2.7)<1e-10);
+});
+test('material levels cannot be overwritten by a renderer',()=>{
+    const m=new api.MusicResonance({});
+    assert.equal(Reflect.set(m.material,'energy',9),false);assert.equal(Reflect.set(m,'material',{}),false);
+    assert.equal(m.material.energy,0);
+});
+test('irregular attacks do not keep a lock; missing attacks retain a pulse and real half-time can settle',()=>{
+    const p=pulse(),gaps=[.28,.97,.51,1.33,.75,.36,1.19,.43,.85],hits=[.23];
+    for(let i=0;i<38;i++)hits.push(hits.at(-1)+gaps[i%gaps.length]);
+    let k=0;
+    for(let i=0;i<29*32;i++){const t=i/32,hit=k<hits.length&&hits[k]<=t;if(hit)k++;p.sample(t,hit?.48:.03,hit?.34:.001);}
+    assert.equal(p.locked,false);
+    const q=pulse();let prev=-1;
+    for(let i=0;i<28*40;i++){
+        const t=i/40, beat=t<14?Math.floor(t/.5):28+Math.floor(t-14),hit=beat!==prev && !(t<14 && beat%5===3);
+        prev=beat;q.sample(t,hit?.55:.03,hit?.31:.001);
+        if(i===13*40)assert.ok(q.locked&&Math.abs(q.period-.5)<.018);
+    }
+    assert.ok(q.locked&&Math.abs(q.period-1)<.025,'should resolve sustained 60 BPM');
+});

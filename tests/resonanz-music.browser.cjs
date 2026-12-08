@@ -43,8 +43,14 @@ function track(){
         await page.locator('#info-toggle-btn').click();
         await page.locator('#music-link').click();
         assert.equal(await page.evaluate(()=>app.musicResonance.pace.active),true);
-        await page.locator('#music-source').selectOption('off');
+        await page.locator('.info-dismiss').click();
+        await page.evaluate(()=>{window.originalBreathSignal=app.abortCtrl.signal;});
+        for(let i=0;i<3;i++){await page.locator('#tap-float').dispatchEvent('pointerdown',{button:0});if(i<2)await page.waitForTimeout(625);}
         assert.equal(await page.evaluate(()=>app.musicResonance.pace.active),false);
+        assert.ok(await page.evaluate(()=>app.tapBpm>70 && app.abortCtrl.signal===window.originalBreathSignal),'tapping must not interrupt this breath');
+        await page.evaluate(()=>app.audio.audioEl.pause());
+        await page.waitForFunction(()=>app.musicResonance.state==='paused'&&app.musicResonance.timer===0);
+        await page.locator('#info-toggle-btn').click();
         await page.evaluate(()=>window.holdTestMic=true);
         await page.locator('#music-source').selectOption('mic');await page.waitForFunction(()=>!!window.resolveTestMic);
         await page.locator('#music-source').selectOption('off');await page.evaluate(()=>window.resolveTestMic());
@@ -60,6 +66,19 @@ function track(){
         await page.locator('#music-mic-badge').click();
         await page.waitForFunction(()=>window.testTrack.readyState==='ended');
         await page.locator('#stop-float').click();
-        assert.deepEqual(errors,[]);console.log('PASS: 96 BPM via actual local file, consent, unlink, late/denied/active mic cleanup, standard stop.');
+        await page.locator('#slowing-settings summary').click();await page.locator('#soundSelect').selectOption('none');
+        await page.locator('#startBtn').click();await page.waitForFunction(()=>app.slowingSession?.status==='running');
+        await page.locator('#info-toggle-btn').click();
+        await page.locator('#music-source').selectOption('mic');await page.locator('#music-mic-badge').waitFor({state:'visible'});
+        await page.evaluate(()=>app.pauseSlowingBreath());
+        await page.waitForFunction(()=>app.slowingSession?.status==='paused'&&testTrack.readyState==='ended'&&app.musicResonance.mode==='off');
+        await page.locator('.info-dismiss').click();await page.locator('#slowing-resume').click();
+        await page.waitForFunction(()=>app.slowingSession?.status==='running');
+        await page.locator('#info-toggle-btn').click();
+        await page.evaluate(()=>{window.resolveTestMic=null;window.holdTestMic=true;});
+        await page.locator('#music-source').selectOption('mic');await page.waitForFunction(()=>!!window.resolveTestMic);
+        await page.evaluate(()=>{app.pauseSlowingBreath();window.resolveTestMic();});
+        await page.waitForFunction(()=>testTrack.readyState==='ended'&&app.musicResonance.mode==='off');
+        assert.deepEqual(errors,[]);console.log('PASS: 96 BPM local music, phase-safe tap handover, playback interruption, mic denial, delayed capture, current/late capture on ramp pause.');
     } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
