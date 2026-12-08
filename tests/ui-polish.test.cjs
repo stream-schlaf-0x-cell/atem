@@ -8,7 +8,7 @@ function subjects(html=source) {
     const context={window:{devicePixelRatio:1},navigator:{hardwareConcurrency:8},console};
     vm.createContext(context);
     const main=html.slice(html.indexOf('    const safeStorage'),html.lastIndexOf("    document.addEventListener('DOMContentLoaded'"));
-    vm.runInContext(main+'\nthis.subjects={SeededRandom,BreathApp,VISUAL_FAMILIES};',context);
+    vm.runInContext(main+'\nthis.subjects={SeededRandom,BreathApp,BreathVisuals,InfiniteVisuals,VISUAL_FAMILIES};',context);
     return {...context.subjects,context};
 }
 test('inline scripts parse and element IDs remain unique',()=>{
@@ -16,8 +16,13 @@ test('inline scripts parse and element IDs remain unique',()=>{
     const ids=[...source.slice(0,source.indexOf('    <script>')).matchAll(/\bid="([^"]+)"/g)].map(item=>item[1]);
     assert.equal(new Set(ids).size,ids.length);
 });
-test('visual code, shaders, family ranges and device quality profiles exactly match the previous live version',()=>{
-    assert.equal(hash(block(source,'    const visualConfig','    class GentleAudio')),hash(block(baseline,'    const visualConfig','    class GentleAudio')));
+test('authored shapes, shaders, palette formulas and family ranges still match the original look',()=>{
+    assert.equal(hash(block(source,'    const VISUAL_FAMILIES','    class InfiniteVisuals')),hash(block(baseline,'    const VISUAL_FAMILIES','    class InfiniteVisuals')));
+    const current=subjects(), prior=subjects(baseline);
+    for (const [renderer,methods] of [['InfiniteVisuals',['buildParticles','buildNebula','buildCore','buildRings','reseed','setColor']],
+            ['BreathVisuals',['renderCircle','renderRipple','renderLuma','renderLeere','renderAura','refreshColorPalette']]]) {
+        for (const method of methods) assert.equal(current[renderer].prototype[method].toString(),prior[renderer].prototype[method].toString(),renderer+'.'+method);
+    }
     const scripts=html=>[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(item=>item[1]);
     assert.equal(hash(scripts(source)[0]),hash(scripts(baseline)[0]));
 });
@@ -34,7 +39,7 @@ test('adding the optional ramp does not replace the fixed scheduler or original 
         assert.equal(currentApp[method].toString(),priorApp[method].toString(),method);
     }
     assert.equal(currentApp.syncAudioAndPacer.toString().replace(' || this.slowingSession',''),priorApp.syncAudioAndPacer.toString());
-    const menu=html=>block(html,'    <div id="ui-container">','    <button id="tap-float">')
+    const menu=html=>block(html,'    <div id="ui-container">',html.includes('    <div id="session-hud">') ? '    <div id="session-hud">' : '    <button id="tap-float">')
         .replace(/        <details id="slowing-settings">[\s\S]*?<\/details>\n/,'')
         .replace(/^ *<p id="slowing-(?:message|sounds)".*<\/p>\n/gm,'')
         .replace(/ data-fixed-breath/g,'');

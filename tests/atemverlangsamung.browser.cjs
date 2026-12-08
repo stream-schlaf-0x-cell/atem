@@ -77,10 +77,13 @@ const engine = process.env.ATEM_ENGINE || 'chromium';
         for (const [width, height] of [[320, 240], [844, 390], [390, 844], [1024, 768]]) {
             await page.setViewportSize({width, height});
             await page.locator('#ui-container').evaluate(el => el.scrollTop = el.scrollHeight);
-            assert(await start.evaluate(el => {
+            const hit = await start.evaluate(el => {
                 const r = el.getBoundingClientRect();
-                return r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
-            }), 'Beginnen stays in view with the disclosure open: ' + width + '×' + height);
+                const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return { top:r.top, bottom:r.bottom, target:at?.id, hit:r.top >= 0 && r.bottom <= innerHeight && at === el,
+                    drawer:getComputedStyle(el.closest('#ui-container')).transform };
+            });
+            assert(hit.hit, 'Beginnen stays in view with the disclosure open: ' + width + '×' + height + ' ' + JSON.stringify(hit));
             if (process.env.ATEM_QA_DIR && width === 390) {
                 fs.mkdirSync(process.env.ATEM_QA_DIR, {recursive: true});
                 await page.screenshot({path: path.join(process.env.ATEM_QA_DIR, 'atemverlangsamung-mobile.png')});

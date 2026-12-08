@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
-    <meta name="atem-build" content="v5.2-atemverlangsamung-live-2026-12-01">
+    <meta name="atem-build" content="v5.2-atemverlangsamung-adaptiv-2026-12-08">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -25,6 +25,10 @@
             --safe-bottom: env(safe-area-inset-bottom, 0px);
             --safe-left: env(safe-area-inset-left, 0px);
             --safe-right: env(safe-area-inset-right, 0px);
+            --ui-gutter: clamp(12px, 2.4vw, 20px);
+            --tool-size: 50px;
+            --tool-gap: 12px;
+            --tool-slider: clamp(116px, 19vw, 180px);
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
@@ -37,7 +41,7 @@
             font-family: var(--font-stack);
             display: flex; flex-direction: column;
             transition: background-color 2.5s ease;
-            touch-action: none;
+            touch-action: manipulation;
         }
         body.theme-himmelblau { --bg-color: #0b1026; --accent-primary: #6b8c96; }
         body.theme-goldene-ruhe { --bg-color: #120c08; --accent-primary: #ba9655; }
@@ -89,7 +93,7 @@
             max-height: 85vh; max-height: 85dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
             scrollbar-width: none; box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
         }
-        #ui-container.hidden { transform: translateY(110%); }
+        #ui-container.hidden { transform: translateY(110%); visibility: hidden; pointer-events: none; }
         #ui-container::-webkit-scrollbar { display: none; }
         .handle { width: 40px; height: 4px; background: rgba(255,255,255,0.15); border-radius: 10px; margin: 8px auto 24px; cursor: pointer; position: relative; z-index: 10; pointer-events: auto; }
         .preset-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 15px; scrollbar-width: none; mask-image: linear-gradient(to right, black 90%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 90%, transparent 100%); }
@@ -106,7 +110,7 @@
         .btn { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: #fff; border: none; padding: 18px; border-radius: 16px; font-size: 1.1rem; font-weight: 600; width: 100%; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; transition: transform 0.15s, opacity 0.2s; user-select: none; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
         .btn:active { transform: scale(0.98); }
         .btn.stop-mode { background: var(--accent-primary); opacity: 0.95; }
-        #stop-float { height: 56px; padding: 0; display: flex; align-items: center; justify-content: center; }
+        #stop-float { grid-area: stop; min-height: 56px; width: 100%; margin: 0; padding: 6px; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
         .mode-row { display: flex; gap: 8px; margin-bottom: 24px; justify-content: center; flex-wrap: wrap; }
         .pure-set-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; margin: 0 0 20px; }
         .pure-set-grid .chip { justify-content: center; min-width: 0; padding-left: 8px; padding-right: 8px; font-size: 0.72rem; }
@@ -245,32 +249,39 @@
             .visual-lab-head { align-items: flex-start; }
             .engine-switch { grid-template-columns: 1fr; }
         }
-        #summary-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(20px); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1100; padding: 30px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
-        #summary-modal.visible { opacity: 1; pointer-events: all; }
+        #summary-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(20px); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1100; padding: 30px; text-align: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.5s ease; }
+        #summary-modal.visible { opacity: 1; visibility: visible; pointer-events: all; }
         .summary-stat { font-size: 4rem; font-weight: 100; color: var(--accent-primary); margin: 20px 0; font-variant-numeric: tabular-nums; }
         .summary-quote { font-size: 1.3rem; opacity: 0.9; line-height: 1.5; margin: 20px auto 10px; max-width: 600px; font-family: 'Forum', serif; }
         .summary-author { font-size: 0.95rem; opacity: 0.6; margin: 10px auto 0; font-weight: 300; letter-spacing: 0.05em; }
-        #bottom-controls { position: fixed; bottom: calc(var(--safe-bottom) + 20px); right: calc(var(--safe-right) + 20px); display: flex; align-items: center; gap: 12px; z-index: 240; pointer-events: none; }
-        #session-timer {
-            font-size: 1.1rem; color: var(--text-color); font-variant-numeric: tabular-nums;
-            opacity: 0; padding: 6px 12px; background: rgba(0,0,0,0.3); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            border-radius: 12px; display: flex; flex-direction: column; align-items: center; line-height: 1; justify-content: center;
-            transition: opacity 0.5s ease; pointer-events: none;
+        #session-hud {
+            position: fixed; z-index: 250;
+            left: calc(var(--safe-left) + var(--ui-gutter)); right: calc(var(--safe-right) + var(--ui-gutter));
+            bottom: calc(var(--safe-bottom) + var(--ui-gutter));
+            display: grid; align-items: center; gap: 8px; pointer-events: none;
+            grid-template-columns: minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.9fr);
+            grid-template-areas: ". resume resume resume resume ." "pace pace pace tap tap tap" "xy xy stop stop time time";
         }
-        #session-timer.visible { opacity: 0.8; pointer-events: auto; }
+        #session-hud button { pointer-events: auto; }
+        #session-hud #xy-pad-toggle-btn { grid-area: xy; position: relative; inset: auto; justify-self: start; }
+        #bottom-controls { grid-area: time; justify-self: end; min-width: 0; max-width: 100%; }
+        #session-timer {
+            font-size: clamp(.85rem,3vw,1.1rem); color: var(--text-color); font-variant-numeric: tabular-nums;
+            opacity: 0; padding: 6px 12px; background: rgba(0,0,0,0.3); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-radius: 12px; display: none; flex-direction: column; align-items: center; line-height: 1; justify-content: center;
+        }
+        #session-timer.visible { display: flex; opacity: 0.8; }
         #session-timer::after { content: 'ZEIT'; font-size: 0.5rem; opacity: 0.5; margin-top: 2px; letter-spacing: 0.1em; }
         #preset-display, #tap-float {
-            position: fixed; bottom: 26px; transform: none;
             font-size: 0.9rem; letter-spacing: 0.1em; color: #fff;
             background: rgba(20,20,20,0.6); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
-            padding: 0 20px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1);
-            pointer-events: none; opacity: 0; transition: opacity 0.5s; z-index: 190;
-            text-transform: uppercase; font-weight: 500; display: flex; align-items: center; gap: 10px; height: 54px;
+            padding: 7px clamp(8px,2vw,20px); border-radius: 14px; border: 1px solid rgba(255,255,255,0.1);
+            text-transform: uppercase; font-weight: 500; display: none; align-items: center; gap: clamp(3px,1vw,10px); min-height: 48px;
+            min-width: 0; max-width: 100%; overflow-wrap: anywhere;
         }
-        #preset-display { left: calc(50% + 120px); border-color: var(--accent-primary); }
-        #tap-float { right: calc(50% + 120px); cursor: pointer; justify-content: center; }
-        #preset-display.visible, #tap-float.visible { opacity: 1; }
-        #tap-float.visible { pointer-events: auto; }
+        #preset-display { grid-area: pace; justify-self: start; border-color: var(--accent-primary); }
+        #tap-float { grid-area: tap; justify-self: end; cursor: pointer; justify-content: center; }
+        #preset-display.visible, #tap-float.visible { display: flex; }
         #tap-float.active { background: rgba(255,255,255,0.25); color: #fff; border-color: var(--accent-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
         .pd-col { display: flex; flex-direction: column; align-items: center; line-height: 1; }
         .pd-num { font-size: 1.1rem; font-weight: 600; margin-bottom: 2px; }
@@ -282,12 +293,12 @@
             background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text-color);
             display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2000;
-            opacity: 0; pointer-events: none; transition: all 0.4s ease;
+            opacity: 0; visibility: hidden; pointer-events: none; transition: all 0.4s ease;
             box-shadow: 0 8px 30px rgba(0,0,0,0.3); will-change: opacity, transform;
         }
         #restore-ui-btn:hover { background: rgba(255, 255, 255, 0.25); transform: translateX(-50%) scale(1.1); }
         #restore-ui-btn svg { width: 30px; height: 30px; fill: currentColor; opacity: 0.9; }
-        body.ui-hidden:not(.app-running) #restore-ui-btn { opacity: 1; pointer-events: auto; animation: gentlePulse 3s infinite ease-in-out; }
+        body.ui-hidden:not(.app-running) #restore-ui-btn { opacity: 1; visibility: visible; pointer-events: auto; animation: gentlePulse 3s infinite ease-in-out; }
         @keyframes gentlePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } 50% { box-shadow: 0 0 0 10px rgba(255,255,255,0.05); } }
         .pos-top #pacer-container { top: 25%; }
         .pos-center #pacer-container { top: 50%; }
@@ -300,16 +311,19 @@
             #ui-container { max-width: 680px; left: 50%; bottom: 40px; transform: translateX(-50%); border-radius: 24px; padding: 25px 35px; }
             #ui-container.hidden { transform: translate(-50%, 130%); }
             .preset-scroll { flex-wrap: wrap; justify-content: center; overflow: visible; }
+            #session-hud {
+                grid-template-columns: minmax(0,1fr) clamp(155px,17vw,235px) 220px clamp(155px,17vw,235px) minmax(0,1fr);
+                grid-template-areas: ". . resume . ." "xy tap stop pace time";
+                gap: 12px;
+            }
         }
         @media (max-width: 1024px) {
-            body.ui-hidden #breath-timer { top: auto !important; bottom: 35px !important; right: 50% !important; margin-right: 130px !important; transform: none !important; }
-            #bottom-controls { right: auto !important; left: 50% !important; bottom: 35px !important; margin-left: 130px !important; }
-            #preset-display { bottom: 100px !important; left: calc(20px + var(--safe-left)) !important; right: auto !important; transform: none !important; }
-            #tap-float { bottom: 100px !important; right: calc(20px + var(--safe-right)) !important; left: auto !important; transform: none !important; width: auto !important; padding: 0 18px !important; }
+            #stop-float { max-width: 220px; justify-self: center; }
             .pd-meta { display: none; }
             .pos-center #pacer-container { top: 50% !important; }
             .pos-center .instruction-text { background: rgba(0,0,0,0.3); backdrop-filter: blur(8px); }
         }
+        @media (max-width: 420px) { #stop-float { font-size: clamp(.9rem, 3.8vw, 1.1rem); overflow-wrap: anywhere; } }
         @media (max-width: 767px) {
             #summary-modal { overflow-y: auto; justify-content: flex-start; padding-top: 80px; }
             #pacer-container { gap: 4px; }
@@ -325,14 +339,15 @@
         #info-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-            z-index: 3000; opacity: 0; pointer-events: none;
+            z-index: 3000; opacity: 0; visibility: hidden; pointer-events: none;
             display: flex; align-items: center; justify-content: center;
-            transition: opacity 0.4s ease; padding: 20px;
+            transition: opacity 0.4s ease;
+            padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
         }
-        #info-overlay.visible { opacity: 1; pointer-events: auto; }
+        #info-overlay.visible { opacity: 1; visibility: visible; pointer-events: auto; }
         .info-content {
             background: rgba(20, 20, 20, 0.95); border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 24px; padding: 40px; max-width: 550px; width: 100%; text-align: center;
+            border-radius: 24px; padding: 40px; max-width: 550px; width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; text-align: center;
             box-shadow: 0 20px 50px rgba(0,0,0,0.5); transform: scale(0.95); transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
         }
         #info-overlay.visible .info-content { transform: scale(1); }
@@ -399,7 +414,7 @@
         .slowing-note { font-size: 0.78rem; line-height: 1.45; color: rgba(255,255,255,0.75); margin: 10px 0 0; }
         #slowing-message { color: #ffddb9; margin: 0; }
         #slowing-message:not(:empty) { margin: 7px 0 1px; }
-        #slowing-resume { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(94px + var(--safe-bottom)); z-index: 245; width: min(220px, calc(100vw - 32px)); min-height: 48px; margin: 0; }
+        #slowing-resume { grid-area: resume; justify-self: center; width: min(220px, 100%); min-height: 48px; margin: 0; }
         /* One calm, readable editor; the visual scene and its controls stay unchanged. */
         #xy-pad-container .visual-lab-head { margin-bottom: 16px; }
         #xy-pad-container .visual-lab-title strong { font-size: 1.5rem; }
@@ -447,6 +462,52 @@
         @media (max-width: 767px) {
             #desktop-viz-toggle { display: flex; right: calc(150px + var(--safe-right)); }
         }
+
+        /* One safe-area-aware top rail; widths and offsets share the same tokens. */
+        .float-btn { padding: 0; width: var(--tool-size); height: var(--tool-size); transition: opacity .25s, background-color .25s, transform .2s; }
+        .top-ctrl { transition: background-color .25s; }
+        #color-control, #volume-control, .float-btn { top: calc(var(--safe-top) + var(--ui-gutter)); }
+        #color-control { left: calc(var(--safe-left) + var(--ui-gutter)); }
+        #top-random-btn { right: calc(var(--safe-right) + var(--ui-gutter)); }
+        #volume-control { right: calc(var(--safe-right) + var(--ui-gutter) + var(--tool-size) + var(--tool-gap)); }
+        #info-toggle-btn { top: calc(var(--safe-top) + var(--ui-gutter)) !important; }
+        #ui-container {
+            --drawer-top: calc(var(--safe-top) + var(--tool-size) + var(--ui-gutter) + 8px);
+            max-height: min(85vh, calc(100vh - var(--drawer-top)));
+            max-height: min(85dvh, calc(100dvh - var(--drawer-top)));
+        }
+        @media (min-width: 1025px) {
+            #ui-container { --drawer-top: calc(var(--safe-top) + var(--tool-size) + var(--ui-gutter) + 48px); }
+        }
+        @media (min-width: 768px) {
+            #color-control, #volume-control { width: var(--tool-slider) !important; min-width: 0 !important; }
+            #info-toggle-btn { left: calc(var(--safe-left) + var(--ui-gutter) + var(--tool-slider) + var(--tool-gap)); }
+            #layout-toggle-btn { right: calc(var(--safe-right) + var(--ui-gutter) + var(--tool-size) + var(--tool-slider) + 2 * var(--tool-gap)) !important; }
+            #desktop-viz-toggle { right: calc(var(--safe-right) + var(--ui-gutter) + 2 * var(--tool-size) + var(--tool-slider) + 3 * var(--tool-gap)) !important; }
+            #xy-pad-window { left: calc(var(--safe-left) + var(--ui-gutter)); bottom: calc(var(--safe-bottom) + var(--ui-gutter) + 64px); }
+        }
+        @media (max-width: 767px) {
+            :root { --tool-size: clamp(44px, 13vw, 50px); --tool-gap: 8px; }
+            #volume-control, #color-control { width: var(--tool-size) !important; min-width: var(--tool-size) !important; height: var(--tool-size); }
+            #info-toggle-btn { left: calc(var(--safe-left) + var(--ui-gutter) + var(--tool-size) + var(--tool-gap)) !important; }
+            #desktop-viz-toggle { right: calc(var(--safe-right) + var(--ui-gutter) + 2 * (var(--tool-size) + var(--tool-gap))); }
+            #xy-pad-container .visual-editor-content { padding-left: calc(20px + var(--safe-left)); padding-right: calc(20px + var(--safe-right)); }
+        }
+        #xy-pad-window {
+            max-width: min(90vw, calc(100vw - var(--safe-left) - var(--safe-right) - 2 * var(--ui-gutter)));
+            max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 100px);
+            max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 100px);
+            overflow-y: auto; overscroll-behavior: contain;
+        }
+        #xy-pad { flex: 0 0 auto; height: clamp(92px, 40vh, 220px); height: clamp(92px, 40dvh, 220px); }
+        #xy-pad-window .close-btn { min-height: 44px; }
+        .visual-editor-content, #xy-pad-window, .info-content, #summary-modal { touch-action: pan-y; }
+        #summary-modal { overflow-y: auto; justify-content: safe center; }
+        @media (max-height: 360px), (prefers-reduced-motion: reduce) { #ui-container { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { #restore-ui-btn { animation: none !important; } }
+        body[data-visual-tier="low"] :is(.float-btn, .top-ctrl, #ui-container, #preset-display, #tap-float, #session-timer) {
+            backdrop-filter: none; -webkit-backdrop-filter: none;
+        }
     </style>
 </head>
 <body class="theme-lotusabend layout-edge">
@@ -457,8 +518,6 @@
             <div class="instruction-text" id="instruction" style="z-index: 1;">Atmen</div>
             <div id="breath-timer"></div>
         </div>
-        <div id="preset-display"></div>
-        <div id="bottom-controls"><div id="session-timer"></div></div>
         <div id="volume-control" class="top-ctrl">
             <svg class="ctrl-icon" id="vol-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
             <input type="range" id="vol-slider" min="0" max="1" step="0.01">
@@ -467,18 +526,18 @@
             <svg class="ctrl-icon" id="color-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5S18.33 12 17.5 12z"/></svg>
             <input type="range" id="color-slider" min="0" max="100" step="0.1" value="0">
         </div>
-        <div id="info-toggle-btn" class="float-btn" style="left: 20px; top: 100px;" onclick="app.toggleInfo()" title="Über Tonglen">
+        <button id="info-toggle-btn" type="button" class="float-btn" onclick="app.toggleInfo()" title="Über Tonglen" aria-label="Über Tonglen" aria-controls="info-overlay" aria-expanded="false">
             <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
-        </div>
-        <div id="top-random-btn" class="float-btn" onclick="app.randomizeVisuals()">
+        </button>
+        <button id="top-random-btn" type="button" class="float-btn" onclick="app.randomizeVisuals()" title="Zufällige Visuals" aria-label="Zufällige Visuals">
             <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zM14.83 13.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04L14.83 13.41z"/></svg>
-        </div>
-        <button id="desktop-viz-toggle" type="button" class="float-btn" onclick="app.toggleMixer()" title="Visuals bearbeiten" aria-label="Visuals bearbeiten">
+        </button>
+        <button id="desktop-viz-toggle" type="button" class="float-btn" onclick="app.toggleMixer()" title="Visuals bearbeiten" aria-label="Visuals bearbeiten" aria-controls="xy-pad-container" aria-expanded="false">
             <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
         </button>
-        <div id="layout-toggle-btn" class="float-btn" onclick="app.cycleLayout()" title="Text-Position ändern">
+        <button id="layout-toggle-btn" type="button" class="float-btn" onclick="app.cycleLayout()" title="Text-Position ändern" aria-label="Text-Position ändern">
             <svg viewBox="0 0 24 24"><path d="M4 15h16v-2H4v2zm0 4h16v-2H4v2zm0-8h16V9H4v2zm0-6v2h16V5H4z"/></svg>
-        </div>
+        </button>
     </div>
     <div id="summary-modal">
         <h2 style="font-weight: 300; opacity: 0.5; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 0.1em;">Sitzung beendet</h2>
@@ -572,14 +631,18 @@
             <input type="number" placeholder="Min" onchange="app.setDuration(this.value, null)">
         </div>
     </div>
-    <button id="tap-float">♫ Takt tippen</button>
-    <button id="slowing-resume" class="btn" type="button" aria-label="Unterbrochene Atemsitzung fortsetzen" hidden>Fortsetzen</button>
-    <button id="stop-float" class="btn stop-mode" style="display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:26px; z-index:200; width:220px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">Beenden</button>
+    <div id="session-hud">
+        <div id="preset-display"></div>
+        <button id="tap-float" type="button">♫ Takt tippen</button>
+        <button id="slowing-resume" class="btn" type="button" aria-label="Unterbrochene Atemsitzung fortsetzen" hidden>Fortsetzen</button>
+        <button id="stop-float" class="btn stop-mode" type="button" style="display:none">Beenden</button>
+        <div id="bottom-controls"><div id="session-timer"></div></div>
+        <button id="xy-pad-toggle-btn" type="button" class="float-btn" onclick="app.toggleXYPad()" title="XY-Pad" aria-label="XY-Pad öffnen" aria-controls="xy-pad-window" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        </button>
+    </div>
     <button id="restore-ui-btn" aria-label="Menü öffnen">
         <svg viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
-    </button>
-    <button id="xy-pad-toggle-btn" type="button" class="float-btn" onclick="app.toggleXYPad()" title="XY-Pad" aria-label="XY-Pad öffnen">
-        <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
     </button>
     <div id="xy-pad-window">
         <div id="xy-pad">
@@ -789,6 +852,93 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     const GRAD3 = [[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[1,0],[-1,0],[0,1],[0,-1],[0,1],[0,-1]];
     /* V4: Visual config uses V2's subtle alpha values */
+    // Let measured rendering headroom, not the user agent, decide the sustained budget.
+    const renderLevels = [
+        { fps: 30, dpr: .36, pixels: 240000, detail: .18 },
+        { fps: 30, dpr: .65, pixels: 650000, detail: .42 },
+        { fps: 30, dpr: .9, pixels: 1150000, detail: .65 },
+        { fps: 60, dpr: 1.12, pixels: 1900000, detail: .84 },
+        { fps: 60, dpr: 1.46, pixels: 3250000, detail: 1 }
+    ];
+    class AdaptiveFrameBudget {
+        constructor(level) {
+            this.level = level;
+            this.refresh = 1000 / 60;
+            this.upgradeAfter = 0;
+            this.resetTiming();
+        }
+        get profile() { return renderLevels[this.level]; }
+        pixelRatio(width, height, native = window.devicePixelRatio || 1) {
+            return Math.min(native, this.profile.dpr, Math.sqrt(this.profile.pixels / Math.max(1, width * height)));
+        }
+        clearWindow() {
+            this.sampleCount = this.sampleTime = this.slowFrames = this.work = 0;
+            this.fastest = Infinity; this.slowest = 0;
+        }
+        resetTiming() {
+            this.rafAt = this.drawAt = null;
+            this.gap = 0;
+            this.goodWindows = 0;
+            this.clearWindow();
+        }
+        intervalFor(fps) {
+            return this.refresh * Math.max(1, Math.round(1000 / (fps * this.refresh)));
+        }
+        begin(stamp) {
+            if (this.rafAt !== null) {
+                const delta = stamp - this.rafAt;
+                if (delta >= 4) {
+                    this.fastest = Math.min(this.fastest, delta);
+                    this.slowest = Math.max(this.slowest, delta);
+                    if (delta < this.refresh * .82) this.refresh = delta;
+                }
+            }
+            this.rafAt = stamp;
+            this.interval = this.intervalFor(this.profile.fps);
+            this.gap = this.drawAt === null ? 0 : stamp - this.drawAt;
+            // rAF is clocked by the display. Align skips to whole ticks with jitter tolerance.
+            if (this.drawAt !== null && this.gap < this.interval - Math.min(1.4, this.refresh * .16)) return false;
+            this.drawAt = stamp;
+            return true;
+        }
+        finish(stamp, workMs) {
+            if (this.gap <= 0) return;
+            this.sampleCount++;
+            this.sampleTime += Math.min(250, this.gap);
+            this.work += workMs;
+            if (this.gap > this.interval * 1.4) this.slowFrames++;
+            if (this.sampleTime < 650 || this.sampleCount < 5) return;
+            const slow = this.slowFrames / this.sampleCount;
+            const frameTime = this.sampleTime / this.sampleCount;
+            const work = this.work / this.sampleCount;
+            // A stable 30–50 Hz browser clock may be a display or power-saving limit.
+            // Infer it only from a narrow distribution and ample CPU headroom. Slow,
+            // irregular callbacks and long render work remain load, not a new clock.
+            if (this.fastest >= 20 && this.fastest <= 34.5 && this.fastest > this.refresh * 1.15 &&
+                this.slowest < this.fastest * 1.14 && work < this.fastest * .52) {
+                this.refresh = this.fastest;
+                this.goodWindows = 0;
+                this.clearWindow();
+                return;
+            }
+            if (slow > .23 || (slow > .08 && frameTime > this.interval * 1.3) || work > this.interval * .68) {
+                const drop = frameTime > this.interval * 2.2 && slow > .65 ? 2 : 1;
+                this.level = Math.max(0, this.level - drop);
+                this.upgradeAfter = stamp + 4200;
+                this.goodWindows = 0;
+            } else if (this.level < renderLevels.length - 1 && slow < .08 && frameTime < this.interval * 1.12 &&
+                work < this.intervalFor(renderLevels[this.level + 1].fps) * .46) {
+                if (++this.goodWindows >= 3 && stamp >= this.upgradeAfter) {
+                    this.level++;
+                    this.upgradeAfter = stamp + 2400;
+                    this.goodWindows = 0;
+                }
+            } else this.goodWindows = 0;
+            if (this.fastest <= 21) this.refresh = this.fastest;
+            this.clearWindow();
+        }
+    }
+
     const visualConfig = {
         performance: {
             dpr: 1, particleCount: 500, mistAlpha: 0.12, useGlow: false
@@ -847,28 +997,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.audioBass = 0;
             this.visualTime = 0;
             this.lastFrameTime = performance.now();
-            this.lowFpsFrames = 0;
-            this.performanceLock = false;
-            this.active = true; this.hybridActive = false; this.hybridMixStrength = 0; this.lastHybridFrame = 0;
+            this.active = true; this.hybridActive = false; this.hybridMixStrength = 0;
             this.manualYaw = 0; this.manualPitch = 0;
             this.manualVelocityYaw = 0; this.manualVelocityPitch = 0; this.manualDragging = false;
             this.autoRotation = 0;
-            const hybridMemory = Number(navigator.deviceMemory || 0), hybridCores = Number(navigator.hardwareConcurrency || 4);
-            this.hybridFrameInterval = hybridCores <= 4 && (hybridMemory === 0 || hybridMemory <= 4) ? 34 : (hybridCores >= 8 && hybridMemory >= 4 ? 17 : 25);
+            const cores = Number(navigator.hardwareConcurrency || 4);
+            this.frameBudget = new AdaptiveFrameBudget(cores <= 4 ? 2 : 3);
+            this.drawFrame = stamp => this.animate(stamp);
+            document.addEventListener('visibilitychange', () => {
+                this.frameBudget.resetTiming();
+                this.lastFrameTime = performance.now();
+            });
             this.pCount = this.config.particleCount;
             this.initArrays();
             this.particleSprite = null; this.particleSpriteColor = ''; this.initParticles = false;
             this.PI2 = Math.PI * 2;
-            this.resizeFrame = 0;
-            window.addEventListener('resize', () => {
-                if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
-                this.resizeFrame = requestAnimationFrame(() => {
-                    this.resizeFrame = 0;
-                    this.resize();
-                });
-            }, { passive: true });
-            this.resize();
-            this.animate();
+            this.viewportDirty = false;
+            window.addEventListener('resize', () => this.requestResize(), { passive: true });
+            this.requestResize();
+            requestAnimationFrame(this.drawFrame);
         }
         initArrays() {
             this.p_x = new Float32Array(this.pCount); this.p_y = new Float32Array(this.pCount);
@@ -877,12 +1024,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.p_size = new Float32Array(this.pCount); this.p_baseAlpha = new Float32Array(this.pCount);
         }
         setConfig(config) {
-            this.config = config; this.dpr = this.hybridActive ? 1 : this.config.dpr;
+            this.config = config;
             if (this.pCount !== this.config.particleCount) {
                 this.pCount = this.config.particleCount;
                 this.initArrays(); this.initParticles = false;
             }
-            this.resize();
+            this.requestResize();
         }
         updateThemeColors() {
             const style = getComputedStyle(document.body);
@@ -955,16 +1102,39 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             g.addColorStop(1, `rgba(${this.secondColor.r},${this.secondColor.g},${this.secondColor.b},0)`);
             ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
         }
-        resize() {
-            const rect = this.canvas.parentElement.getBoundingClientRect();
-            this.width = rect.width; this.height = rect.height;
-            this.canvas.width = this.width * this.dpr; this.canvas.height = this.height * this.dpr;
-            this.canvas.style.width = this.width + 'px'; this.canvas.style.height = this.height + 'px';
-            this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-            this.centerX = this.width / 2; this.centerY = this.height / 2;
-            this.updateThemeColors();
-            this.initParticles = false;
+        resize(width, height) {
+            if (width === undefined || height === undefined) {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                width = Math.max(1, rect.width); height = Math.max(1, rect.height);
+            }
+            const ratio = this.frameBudget.pixelRatio(width, height, this.hybridActive ? 1 : this.config.dpr);
+            const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
+            const sizeChanged = width !== this.width || height !== this.height;
+            this.viewportDirty = false;
+            this.appliedBudgetLevel = this.frameBudget.level;
+            this.dpr = ratio;
+            if (!this.hybridActive && !document.body.classList.contains('three-active')) {
+                document.body.dataset.visualTier = this.frameBudget.level < 2 ? 'low' : (this.frameBudget.level < 4 ? 'balanced' : 'high');
+            }
+            if (!sizeChanged && this.canvas.width === w && this.canvas.height === h) return;
+            if (sizeChanged) {
+                if (this.initParticles && this.width && this.height) {
+                    const sx = width / this.width, sy = height / this.height;
+                    for (let i = 0; i < this.pCount; i++) {
+                        this.p_x[i] *= sx; this.p_y[i] *= sy;
+                        this.p_vx[i] *= sx; this.p_vy[i] *= sy;
+                    }
+                }
+                if (!this.width) this.updateThemeColors();
+                this.width = width; this.height = height;
+                this.canvas.style.width = width + 'px'; this.canvas.style.height = height + 'px';
+                this.centerX = width / 2; this.centerY = height / 2;
+            }
+            if (this.canvas.width !== w) this.canvas.width = w;
+            if (this.canvas.height !== h) this.canvas.height = h;
+            this.ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
         }
+        requestResize() { this.viewportDirty = true; }
         setBreathState(v, p) {
             const next = Number(v);
             if (Number.isFinite(next)) this.breathTarget = Math.max(0, Math.min(1, next));
@@ -989,9 +1159,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         luminanceGain() { return this.hybridActive ? 1.35 + this.overdrive * 0.65 : 1; }
         setActive(active, hybrid = false) {
             this.active = Boolean(active); this.hybridActive = Boolean(this.active && hybrid);
-            this.dpr = this.hybridActive ? 1 : this.config.dpr;
-            if (this.active) this.resize();
-            this.lastFrameTime = performance.now(); this.lastHybridFrame = 0; this.lowFpsFrames = 0;
+            if (this.active) this.requestResize();
+            this.lastFrameTime = performance.now();
+            this.frameBudget.resetTiming();
             this.ctx.globalCompositeOperation = 'source-over';
             if (this.hybridActive) {
                 this.ctx.clearRect(0, 0, this.width, this.height);
@@ -1008,11 +1178,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const clean = Math.max(0, Math.min(1, Number(weight) || 0));
                 this.weights[mode] = Math.min(1, Math.pow(clean, 0.82) * luminanceGain);
             });
+            const wasVisible = this.hybridMixStrength > 0.002;
             this.hybridMixStrength = Math.max(0, Math.min(1, Number(strength) || 0));
             // Additive particles remain brighter at small weights than 2D canvas shapes.
             // The gentle gamma above equalizes perceived crossfade energy without clipping.
-            document.body.style.setProperty('--classic-mix-opacity', this.hybridMixStrength > 0.002 ? '1' : '0');
-            if (this.hybridActive && this.hybridMixStrength <= 0.002) this.ctx.clearRect(0, 0, this.width, this.height);
+            const visible = this.hybridMixStrength > 0.002;
+            if (wasVisible !== visible) {
+                document.body.style.setProperty('--classic-mix-opacity', visible ? '1' : '0');
+                if (this.hybridActive && !visible) this.ctx.clearRect(0, 0, this.width, this.height);
+            }
         }
         beginManualRotation() {
             this.manualDragging = true; this.manualVelocityYaw = 0; this.manualVelocityPitch = 0;
@@ -1066,39 +1240,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.weights.luma > 0.01) { this.ctx.save(); this.ctx.globalAlpha = this.weights.luma * opacity; this.renderLuma(pulseBoost); this.ctx.restore(); }
         }
 
-        animate() {
-            requestAnimationFrame(() => this.animate());
-            const now = performance.now();
-            if (!this.active || document.hidden) { this.lastFrameTime = now; return; }
-            if (this.hybridActive && this.hybridMixStrength <= 0.002) { this.lastFrameTime = now; return; }
-            if (this.hybridActive && now - this.lastHybridFrame < this.hybridFrameInterval) return;
-            if (this.hybridActive) this.lastHybridFrame = now;
-            const rawDt = now - this.lastFrameTime;
-            this.lastFrameTime = now;
+        animate(stamp) {
+            requestAnimationFrame(this.drawFrame);
+            const budget = this.frameBudget;
+            if (!this.active || document.hidden || (this.hybridActive && this.hybridMixStrength <= 0.002)) {
+                this.lastFrameTime = stamp;
+                if (budget.drawAt !== null) budget.resetTiming();
+                return;
+            }
+            if (!budget.begin(stamp)) return;
+            const started = performance.now();
+            if (this.viewportDirty) this.resize();
+            else if (budget.level !== this.appliedBudgetLevel) this.resize(this.width, this.height);
+            const rawDt = stamp - this.lastFrameTime;
+            this.lastFrameTime = stamp;
             // A delayed Safari frame must not be replayed as one large visual step. The
             // pacer remains wall-clock accurate; only decorative movement is capped.
-            const motionCap = this.hybridActive ? Math.min(22, Math.max(18, this.hybridFrameInterval * 1.06)) : 18.5;
+            const motionCap = Math.min(24, Math.max(18.5, budget.interval * 1.06));
             const dt = Math.min(motionCap, Math.max(0, rawDt));
             this.visualTime += dt;
             const breathBlend = 1 - Math.exp(-dt * 0.018);
             this.breathValue += (this.breathTarget - this.breathValue) * breathBlend;
             this.stepManualRotation(dt);
-            if (rawDt > 40) {
-                this.lowFpsFrames++;
-            } else {
-                this.lowFpsFrames = Math.max(0, this.lowFpsFrames - 1);
-            }
-            if (!this.hybridActive && this.lowFpsFrames > 45 && window.app && window.app.qualityTier === 'highQuality' && !this.performanceLock) {
-                this.lowFpsFrames = 0;
-                this.performanceLock = true;
-                window.app.toggleQuality();
-                const inst = document.getElementById('instruction');
-                if (inst) {
-                    const oldText = inst.innerText;
-                    inst.innerText = "Auto-Performance Modus (FPS Drop)";
-                    setTimeout(() => { if (inst.innerText === "Auto-Performance Modus (FPS Drop)") inst.innerText = oldText; }, 3000);
-                }
-            }
             // Audio reactivity from V3
             this.audioBass = 0;
             if (window.app && window.app.audio) {
@@ -1122,7 +1285,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.ctx.globalCompositeOperation = 'lighter';
 
             // V4: HD glow only when overdrive is active AND useGlow is supported
-            if (this.config.useGlow && this.overdrive > 0.1 && !(this.hybridActive && this.hybridFrameInterval >= 30)) {
+            if (this.config.useGlow && this.overdrive > 0.1 && !(this.hybridActive && budget.interval >= 30)) {
                 this.ctx.shadowBlur = this.overdrive * 20 * this.dpr;
                 this.ctx.shadowColor = `rgba(${this.colors.r}, ${this.colors.g}, ${this.colors.b}, 0.6)`;
             } else {
@@ -1172,6 +1335,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.ctx.fillStyle = g; this.ctx.fillRect(0, 0, this.width, this.height);
             }
             this.ctx.shadowBlur = 0;
+            budget.finish(stamp, performance.now() - started);
         }
 
         resetParticle(i) {
@@ -1195,7 +1359,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             let attraction = 0.0005;
             if (this.phase === 'out') attraction = 0.0008;
             else if (this.phase === 'hold-full') attraction = 0.001;
-            const activeCount = Math.floor(this.pCount * (0.1 + this.intensity * 0.9));
+            const activeCount = Math.floor(this.pCount * (0.1 + this.intensity * 0.9) * this.frameBudget.profile.detail);
 
             for (let i = 0; i < activeCount; i++) {
                 if (++this.p_life[i] > this.p_maxLife[i]) this.resetParticle(i);
@@ -1454,13 +1618,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.pulse = 0;
             this.turnAccent = 0;
             this.flowTime = 0;
-            this.qualityScale = 0.85;
-            this.frameSamples = [];
             this.lastFrame = performance.now();
-            this.lastPresentedFrame = 0;
             this.lastRenderTime = 0;
-            this.lastQualityChange = 0;
-            this.goodQualityWindows = 0;
             this.recipe = { seed: 0x51a7e1, family: 0, form: 0.63, motion: 0.46, depth: 0.68, light: 0.72, complexity: 0.62, atmosphere: 0.42, rotation: 0.2, response: 0.68, colorVariance: 0.46, chaos: 0.22, symmetry: 0.7, warp: 0.38, density: 0.68, scale: 0.55 };
             this.drift = { x: 0.5, y: 0.5 };
             this.autoYaw = 0; this.manualYaw = 0; this.manualPitch = 0;
@@ -1474,11 +1633,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.memory = Number(navigator.deviceMemory || 0);
             this.cores = Number(navigator.hardwareConcurrency || 4);
             const lowHardware = this.cores <= 4 && (this.memory === 0 || this.memory <= 4);
-            // Firefox omits deviceMemory. Desktop machines are no longer promoted to the
-            // highest tier from logical CPU count alone; the WebGL GPU check below decides.
-            const highHardware = this.cores >= 8 && (this.memory >= 4 || this.mobile);
-            this.configureHardwareTier(lowHardware ? 'low' : (highHardware ? 'high' : 'balanced'));
+            this.frameBudget = new AdaptiveFrameBudget(lowHardware ? 2 : 3);
+            this.drawFrame = stamp => this.animate(stamp);
+            this.maxPoints = this.iosStandalone ? 6500 : (this.mobile ? 7200 : 9000);
+            this.minPoints = this.mobile ? 1700 : 2000;
             this.lastPixelWidth = 0; this.lastPixelHeight = 0;
+            this.viewportDirty = true;
             this.layerFamilies = [0, 2, 3, 7]; this.layerWeights = [1, 0, 0, 0]; this.layerBudgetWeights = [1,0,0,0];
             this.mixStrength = 1; this.lastBudgetKey = '';
             this.particleLayers = []; this.currentPointCount = 0; this.coreBlend = 1; this.ringBlend = 1;
@@ -1488,36 +1648,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (!window.THREE) return;
             try { this.init(); } catch (error) { console.warn('Visual Lab unavailable; Classic Canvas remains active.', error); this.dispose(); }
         }
-        configureHardwareTier(name) {
-            const tier = {
-                low:{ points:3800, min:1400, quality:0.78, maxQuality:0.88, minQuality:0.58, dpr:1, frame:33.34, classicFrame:34 },
-                balanced:{ points:this.mobile ? 4800 : 6200, min:1700, quality:0.82, maxQuality:0.94, minQuality:0.52, dpr:1.16, frame:22.23, classicFrame:25 },
-                high:{ points:this.mobile ? 7200 : 9000, min:2400, quality:0.86, maxQuality:1, minQuality:0.42, dpr:this.mobile ? 1.35 : 1.48, frame:0, classicFrame:17 }
-            }[name];
-            this.hardwareTier = name;
-            this.maxPoints = this.iosStandalone ? Math.min(tier.points, 6500) : tier.points;
-            this.minPoints = tier.min;
-            this.qualityScale = tier.quality; this.maxQualityScale = tier.maxQuality; this.minQualityScale = tier.minQuality;
-            this.qualityTarget = this.qualityScale; this.lastAppliedQualityScale = this.qualityScale;
-            this.dprCap = this.iosStandalone ? Math.min(tier.dpr, 1.2) : tier.dpr;
-            this.targetFrameInterval = tier.frame;
-            this.recommendedClassicFrameInterval = tier.classicFrame;
-            // Keep the drawing-buffer size stable while adaptive quality changes.
-            this.renderPixelRatio = Math.min(window.devicePixelRatio || 1, this.dprCap) * Math.sqrt(this.qualityScale);
+        updateHardwareTier() {
+            const level = this.frameBudget.level;
+            this.hardwareTier = level < 2 ? 'low' : (level < 4 ? 'balanced' : 'high');
+            document.body.dataset.visualTier = this.hardwareTier;
         }
         calibrateGpuTier() {
             try {
                 const gl = this.renderer.getContext();
                 const debug = gl.getExtension('WEBGL_debug_renderer_info');
                 this.gpuRenderer = String(debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
-                const legacyDesktopGpu = !this.mobile && /(Intel.*(?:HD|Iris)|NVIDIA.*GeForce GT\s*\d{3}M|AMD.*Radeon R9 M)/i.test(this.gpuRenderer);
-                const appleSiliconGpu = !this.mobile && /Apple\s*(?:M\d|GPU)/i.test(this.gpuRenderer) && this.cores >= 8;
-                if (legacyDesktopGpu) this.configureHardwareTier('low');
-                else if (appleSiliconGpu) this.configureHardwareTier('high');
-                document.body.dataset.visualTier = this.hardwareTier;
-            } catch (error) {
-                document.body.dataset.visualTier = this.hardwareTier;
-            }
+                if (/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(this.gpuRenderer)) this.frameBudget.level = 0;
+                else if (/Intel.*(?:HD|Iris)|NVIDIA.*GeForce GT\s*\d{3}M|AMD.*Radeon R9 M/i.test(this.gpuRenderer)) this.frameBudget.level = 2;
+                else if (/Apple\s*(?:M\d|GPU)/i.test(this.gpuRenderer)) this.frameBudget.level = 3;
+            } catch (_) { /* Missing renderer information is normal on privacy-conscious browsers. */ }
+            this.qualityScale = this.qualityTarget = this.lastAppliedQualityScale = this.frameBudget.profile.detail;
+            this.updateHardwareTier();
         }
         init() {
             const T = window.THREE;
@@ -1553,10 +1699,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.buildCore();
             this.buildRings();
             this.reseed(this.recipe.seed);
-            this.resize();
-            this.resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.resize()) : null;
+            const invalidateSize = () => { this.viewportDirty = true; };
+            this.resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(invalidateSize) : null;
             if (this.resizeObserver && this.canvas.parentElement) this.resizeObserver.observe(this.canvas.parentElement);
-            window.addEventListener('resize', () => this.resize(), { passive: true });
+            window.addEventListener('resize', invalidateSize, { passive: true });
+            document.addEventListener('visibilitychange', () => {
+                this.frameBudget.resetTiming();
+                this.lastFrame = performance.now();
+                invalidateSize();
+            });
             this.canvas.addEventListener('webglcontextlost', (event) => {
                 event.preventDefault(); this.available = false; this.active = false;
                 window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Grafikkontext wurde zurückgesetzt.' }));
@@ -1565,7 +1716,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 window.dispatchEvent(new CustomEvent('visual-lab-fallback', { detail: 'Visual Lab pausiert. Classic bleibt aktiv; ein Neuladen reaktiviert V5.' }));
             });
             this.available = true;
-            this.animate();
+            this.raf = requestAnimationFrame(this.drawFrame);
         }
         buildParticles() {
             const T = window.THREE;
@@ -1858,8 +2009,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 else { firstSlot.set(family,index); this.layerBudgetWeights[index] = incomingWeights[index]; }
             });
             this.layerWeights = this.layerBudgetWeights.slice();
+            const wasVisible = this.mixStrength > 0.002;
             this.mixStrength = Math.min(1, this.layerBudgetWeights.reduce((sum,weight) => sum + weight, 0));
-            document.body.style.setProperty('--particle-mix-opacity', this.mixStrength > 0.002 ? '1' : '0');
+            const visible = this.mixStrength > 0.002;
+            if (wasVisible !== visible) document.body.style.setProperty('--particle-mix-opacity', visible ? '1' : '0');
             this.coreBlend = 0; this.ringBlend = 0;
             this.ringProfiles = { bloom:0, spiral:0, tunnel:0, orbit:0, cathedral:0, mandala:0 };
             this.particleLayers.forEach((layer, index) => {
@@ -1904,7 +2057,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         setActive(active) {
             this.active = Boolean(active && this.available);
-            if (this.active) { this.lastFrame = performance.now(); this.lastPresentedFrame = 0; this.lastRenderTime = 0; this.resize(); }
+            this.lastFrame = performance.now();
+            this.lastRenderTime = 0;
+            this.frameBudget.resetTiming();
+            if (this.active) this.viewportDirty = true;
             return this.active;
         }
         setBreathState(value, phase) { this.breath = value; this.phase = phase; }
@@ -1942,7 +2098,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const density = 0.42 + this.recipe.density * 0.58;
             const requested = this.minPoints + Math.pow(this.recipe.complexity, 1.3) * density * (this.maxPoints - this.minPoints);
             // Crossfader contract: geometry stays intact; distance only changes opacity.
-            const perLayerBudget = Math.max(this.minPoints, Math.floor(requested * this.qualityScale));
+            const perLayerBudget = Math.max(160, Math.floor(requested * this.qualityScale));
             this.currentPointCount = 0;
             this.particleLayers.forEach((layer, index) => {
                 const active = this.layerBudgetWeights[index] > 0.025;
@@ -1954,37 +2110,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         resize() {
             if (!this.renderer || !this.canvas.parentElement) return;
-            const rect = this.canvas.parentElement.getBoundingClientRect();
-            const width = Math.max(1, Math.floor(rect.width)), height = Math.max(1, Math.floor(rect.height));
-            const pixelWidth = Math.max(1, Math.round(width * this.renderPixelRatio));
-            const pixelHeight = Math.max(1, Math.round(height * this.renderPixelRatio));
+            if (this.viewportDirty) {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.viewWidth = Math.max(1, Math.floor(rect.width));
+                this.viewHeight = Math.max(1, Math.floor(rect.height));
+                this.viewportDirty = false;
+            }
+            const width = this.viewWidth, height = this.viewHeight;
+            const native = Math.min(window.devicePixelRatio || 1, this.iosStandalone ? 1.32 : 2);
+            const ratio = this.renderPixelRatio = this.frameBudget.pixelRatio(width, height, native);
+            const pixelWidth = Math.max(1, Math.floor(width * ratio)), pixelHeight = Math.max(1, Math.floor(height * ratio));
             if (pixelWidth !== this.lastPixelWidth || pixelHeight !== this.lastPixelHeight) {
-                this.renderer.setPixelRatio(this.renderPixelRatio);
-                this.renderer.setSize(width, height, false);
+                // This executes in the render callback, immediately before submitting a full frame.
+                // setDrawingBufferSize avoids the second buffer allocation of setPixelRatio/setSize.
+                this.renderer.setDrawingBufferSize(width, height, ratio);
                 this.lastPixelWidth = pixelWidth; this.lastPixelHeight = pixelHeight;
             }
-            this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
-            this.uniforms.uPointScale.value = Math.min(width, height) / 720;
-        }
-        adaptQuality(frameMs, now) {
-            this.frameSamples.push(frameMs); if (this.frameSamples.length < 20) return;
-            const samples = this.frameSamples.slice(); this.frameSamples.length = 0;
-            const avg = samples.reduce((a,b)=>a+b,0) / samples.length;
-            const sorted = samples.slice().sort((a,b)=>a-b);
-            const p90 = sorted[Math.min(sorted.length-1, Math.floor(sorted.length*0.9))] || avg;
-            if (now - this.lastQualityChange < 1000) return;
-            const expected = Math.max(16.67, this.targetFrameInterval || 0);
-            let next = this.qualityTarget;
-            if (p90 > expected * 1.65 || avg > expected * 1.45) { next = Math.max(this.minQualityScale, next - 0.14); this.goodQualityWindows = 0; }
-            else if (p90 > expected * 1.3 || avg > expected * 1.16) { next = Math.max(this.minQualityScale, next - 0.07); this.goodQualityWindows = 0; }
-            else if (p90 < expected * 1.12 && avg < expected * 1.08) {
-                this.goodQualityWindows++;
-                if (this.goodQualityWindows >= 5) { next = Math.min(this.maxQualityScale, next + 0.035); this.goodQualityWindows = 0; }
-            } else this.goodQualityWindows = 0;
-            if (Math.abs(next - this.qualityTarget) > 0.001) {
-                this.qualityTarget = next; this.lastQualityChange = now;
-                window.dispatchEvent(new CustomEvent('visual-lab-quality', { detail: { scale: next, fps: Math.round(1000/Math.max(1,avg)) } }));
+            const aspect = width / height;
+            if (aspect !== this.camera.aspect) {
+                this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
             }
+            // Lower raster resolution must not inflate sprites in screen space.
+            this.uniforms.uPointScale.value = Math.min(width, height) / 720 * Math.min(1, ratio);
         }
         stepQuality(dt) {
             const difference = this.qualityTarget - this.qualityScale;
@@ -1997,19 +2144,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.updateDrawRange();
             }
         }
-        animate() {
-            this.raf = requestAnimationFrame(() => this.animate());
-            if (!this.active || !this.available || document.hidden || this.mixStrength <= 0.002) { this.lastFrame = performance.now(); this.lastPresentedFrame = 0; return; }
-            const now = performance.now();
-            if (this.targetFrameInterval && this.lastPresentedFrame && now - this.lastPresentedFrame < this.targetFrameInterval * 0.9) return;
-            this.lastPresentedFrame = now;
-            this.lastRenderTime = now;
-            const rawDt = now - this.lastFrame;
+        animate(stamp) {
+            this.raf = requestAnimationFrame(this.drawFrame);
+            const budget = this.frameBudget;
+            if (!this.active || !this.available || document.hidden || this.mixStrength <= 0.002) {
+                this.lastFrame = stamp;
+                if (budget.drawAt !== null) budget.resetTiming();
+                return;
+            }
+            if (!budget.begin(stamp)) return;
+            const started = performance.now();
+            if (this.appliedBudgetLevel !== budget.level || this.viewportDirty) {
+                this.resize();
+                this.appliedBudgetLevel = budget.level;
+            }
+            this.lastRenderTime = stamp;
+            const rawDt = stamp - this.lastFrame;
             // Never advance visible motion by several frames at once after a short browser
             // scheduling stall. Breath timing remains absolute; only decorative motion eases.
-            const idealStep = this.targetFrameInterval || 16.67;
+            const idealStep = budget.interval;
             const motionCap = Math.min(24, Math.max(18, idealStep * 1.08));
-            const dt = Math.min(motionCap, rawDt); this.lastFrame = now;
+            const dt = Math.min(motionCap, Math.max(0, rawDt)); this.lastFrame = stamp;
+            this.qualityTarget = budget.profile.detail;
             this.stepQuality(dt);
             const u = this.uniforms;
             u.uTime.value += dt * 0.001; u.uBreath.value += (this.breath-u.uBreath.value) * Math.min(1,dt*0.012);
@@ -2081,13 +2237,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.camera.position.y = Math.cos(this.flowTime*0.065)*this.recipe.warp*0.16;
             this.camera.lookAt(0,0,0);
             this.renderer.render(this.scene, this.camera);
-            // Ignore long browser/UI stalls: they are not GPU load and must not
-            // permanently lower visual quality after a tab switch or open menu.
-            if (rawDt < Math.max(80, Math.max(16.67, this.targetFrameInterval || 0) * 2.5)) this.adaptQuality(rawDt, now);
+            budget.finish(stamp, performance.now() - started);
+            if (this.appliedBudgetLevel !== budget.level) {
+                this.updateHardwareTier();
+                window.dispatchEvent(new CustomEvent('visual-lab-quality', {detail:{scale:budget.profile.detail,fps:Math.round(1000 / Math.max(1, rawDt))}}));
+            }
         }
         getStats() {
             if (!this.available) return { points: 0, calls: 0, scale: 0 };
-            return { points: this.currentPointCount, calls: this.renderer.info.render.calls, scale: this.qualityScale, tier:this.hardwareTier, targetFps:this.targetFrameInterval ? Math.round(1000/this.targetFrameInterval) : 60, gpu:this.gpuRenderer };
+            return { points: this.currentPointCount, calls: this.renderer.info.render.calls, scale: this.qualityScale, tier:this.hardwareTier, targetFps:Math.round(1000 / this.frameBudget.intervalFor(this.frameBudget.profile.fps)), gpu:this.gpuRenderer };
         }
         dispose() {
             try {
@@ -2392,9 +2550,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.qualityTier = visualConfig[storedQuality] ? storedQuality : 'performance';
             this.viz = new BreathVisuals(document.getElementById('viz-canvas'), visualConfig[this.qualityTier]);
             this.infiniteViz = new InfiniteVisuals(document.getElementById('three-canvas'));
-            if (this.infiniteViz && this.infiniteViz.recommendedClassicFrameInterval) {
-                this.viz.hybridFrameInterval = this.infiniteViz.recommendedClassicFrameInterval;
-            }
             this.visualEngine = 'canvas';
             this.visualTargets = new Set(['family','form','motion','depth','light','complexity','atmosphere','rotation','response','colorVariance','chaos','color']);
             this.visualHistoryStack = [];
@@ -2436,6 +2591,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.cachedColorSliderEl = null;
             try { window.focus(); document.body.focus(); } catch(e) {}
             document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (document.getElementById('info-overlay').classList.contains('visible')) this.toggleInfo();
+                    else if (document.getElementById('xy-pad-window').style.display === 'flex') this.toggleXYPad();
+                    else if (document.getElementById('xy-pad-container').style.display === 'flex') this.toggleMixer();
+                    else return;
+                    e.preventDefault();
+                    return;
+                }
                 if (e.code === 'Space' && !e.repeat) {
                     const activeEl = document.activeElement;
                     if (activeEl && (activeEl.closest('input, select, button, textarea, summary, a[href]') || activeEl.isContentEditable)) return;
@@ -2509,8 +2672,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.setupSlowingBreath();
             getEl('startBtn').addEventListener('click', () => this.toggle());
             const handle = document.querySelector('.handle');
-            if(handle) handle.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.toggleUI(); });
-            getEl('restore-ui-btn').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.toggleUI(); });
+            if(handle) handle.addEventListener('click', (e) => { e.stopPropagation(); this.toggleUI(); });
+            getEl('restore-ui-btn').addEventListener('click', (e) => { e.stopPropagation(); this.toggleUI(); });
+            window.addEventListener('resize', () => this.separateVisualPanels(), {passive:true});
             getEl('stop-float').addEventListener('click', () => this.stop());
             getEl('instruction').addEventListener('click', (e) => { e.stopPropagation(); if (!this.isRunning) this.start(); });
             getEl('soundSelect').addEventListener('change', (e) => {
@@ -3119,8 +3283,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.viz.setOverdrive(overdrive); this.viz.setLumaPoints(points);
             const sync = (id, value, output, label) => {
                 const slider = document.getElementById(id), display = document.getElementById(output);
+                if (display && display.textContent === label) return;
                 if (slider) slider.value = value;
-                if (display) display.innerText = label;
+                if (display) display.textContent = label;
             };
             sync('randomness-slider', randomness, 'chaos-val', `${Math.round(randomness*100)}%`);
             sync('intensity-slider', intensity, 'intensity-val', `${Math.round(intensity*100)}%`);
@@ -3131,12 +3296,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (!this.infiniteViz || !this.visualRecipe) return;
             const weights = [(1-x)*(1-y), x*(1-y), (1-x)*y, x*y];
             const corners = [this.labPadCorners.tl, this.labPadCorners.tr, this.labPadCorners.bl, this.labPadCorners.br];
-            const totals = new Array(VISUAL_FAMILIES.length).fill(0);
+            const totals = this.mixTotals || (this.mixTotals = new Float64Array(VISUAL_FAMILIES.length));
+            totals.fill(0);
             corners.forEach((family, index) => totals[family] += weights[index]);
-            const ranked = totals.map((weight, family) => ({ family, weight })).sort((a,b) => b.weight-a.weight);
-            const a = ranked[0], b = ranked[1];
-            const mix = b.weight > 0 ? b.weight / Math.max(0.0001, a.weight + b.weight) : 0;
-            this.visualMixState = { a:a.family, b:b.family, mix };
+            // Same stable first/second ranking as the editor, without sorting and allocating
+            // a new object for each family on each automatic XY step.
+            let first = -1, second = -1;
+            for (let family = 0; family < totals.length; family++) {
+                if (first < 0 || totals[family] > totals[first]) { second = first; first = family; }
+                else if (second < 0 || totals[family] > totals[second]) second = family;
+            }
+            const a = totals[first], b = totals[second];
+            const mix = b > 0 ? b / Math.max(0.0001, a + b) : 0;
+            this.visualMixState = { a:first, b:second, mix };
             this.infiniteViz.setFamilyMix(corners, weights);
             const classicWeights = { mist:0, circle:0, ripple:0, luma:0, leere:0, aura:0 };
             let classicStrength = 0;
@@ -3159,9 +3331,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     if (!this.infiniteViz.active) this.infiniteViz.setActive(true);
                 } else if (this.infiniteViz.active) this.infiniteViz.setActive(false);
             }
-            this.selectedVisualOption = a.family;
-            if (a.family < THREE_FAMILY_COUNT) this.visualRecipe.family = a.family;
+            this.selectedVisualOption = first;
+            if (first < THREE_FAMILY_COUNT) this.visualRecipe.family = first;
             const now = performance.now();
+            if (document.getElementById('xy-pad-container').style.display !== 'flex') return;
             if (now - this.lastMixUiUpdate > 100) {
                 this.lastMixUiUpdate = now;
                 this.updateFamilySelector();
@@ -3298,6 +3471,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const lerp = (a, b) => Math.round(a + (b - a) * t);
             const r = lerp(c1.r, c2.r), g = lerp(c1.g, c2.g), b = lerp(c1.b, c2.b);
             const rA = lerp(c1.ar, c2.ar), gA = lerp(c1.ag, c2.ag), bA = lerp(c1.ab, c2.ab);
+            const key = (r << 16 | g << 8 | b) + (rA << 16 | gA << 8 | bA) * 16777216;
+            if (key === this.themeColorKey) return;
+            this.themeColorKey = key;
             document.body.style.setProperty('--bg-color', `rgb(${r},${g},${b})`);
             document.body.style.setProperty('--accent-primary', `rgb(${rA},${gA},${bA})`);
             this.viz.bgR = r; this.viz.bgG = g; this.viz.bgB = b;
@@ -3397,13 +3573,46 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.getElementById('hd-toggle-btn').classList.toggle('active', isHigh);
             document.getElementById('hd-status').innerText = isHigh ? "Ein" : "Aus";
         }
-        toggleUI() { document.getElementById('ui-container').classList.toggle('hidden'); document.body.classList.toggle('ui-hidden'); }
-        toggleMixer() { document.getElementById('xy-pad-container').style.display = document.getElementById('xy-pad-container').style.display === 'flex' ? 'none' : 'flex'; }
-        toggleXYPad() {
-            const padWin = document.getElementById('xy-pad-window');
-            padWin.style.display = padWin.style.display === 'flex' ? 'none' : 'flex';
+        toggleUI() {
+            const hidden = document.getElementById('ui-container').classList.toggle('hidden');
+            document.body.classList.toggle('ui-hidden', hidden);
+            document.getElementById(hidden ? 'restore-ui-btn' : 'startBtn').focus({preventScroll:true});
         }
-        toggleInfo() { document.getElementById('info-overlay').classList.toggle('visible'); }
+        setVisualPanel(id, button, open, restoreFocus = true) {
+            const panel = document.getElementById(id);
+            const hadFocus = panel.contains(document.activeElement);
+            panel.style.display = open ? 'flex' : 'none';
+            const trigger = document.getElementById(button);
+            trigger.setAttribute('aria-expanded', String(open));
+            if (!open && hadFocus && restoreFocus) trigger.focus({preventScroll:true});
+        }
+        separateVisualPanels(keep = 'xy-pad-container') {
+            const pad = document.getElementById('xy-pad-window'), lab = document.getElementById('xy-pad-container');
+            if (pad.style.display !== 'flex' || lab.style.display !== 'flex') return;
+            const a = pad.getBoundingClientRect(), b = lab.getBoundingClientRect();
+            if (a.right + 8 <= b.left || b.right + 8 <= a.left || a.bottom + 8 <= b.top || b.bottom + 8 <= a.top) return;
+            if (keep === pad.id) this.setVisualPanel(lab.id, 'desktop-viz-toggle', false, false);
+            else this.setVisualPanel(pad.id, 'xy-pad-toggle-btn', false, false);
+        }
+        toggleMixer() {
+            const id = 'xy-pad-container';
+            const open = document.getElementById(id).style.display !== 'flex';
+            this.setVisualPanel(id, 'desktop-viz-toggle', open);
+            if (open) { this.separateVisualPanels(id); this.updateFamilySelector(); this.updateVisualFamily(); }
+        }
+        toggleXYPad() {
+            const id = 'xy-pad-window';
+            const open = document.getElementById(id).style.display !== 'flex';
+            this.setVisualPanel(id, 'xy-pad-toggle-btn', open);
+            if (open) this.separateVisualPanels(id);
+        }
+        toggleInfo() {
+            const open = document.getElementById('info-overlay').classList.toggle('visible');
+            const toggle = document.getElementById('info-toggle-btn');
+            toggle.setAttribute('aria-expanded', String(open));
+            const focus = open ? document.querySelector('#info-overlay button') : toggle;
+            focus.focus({preventScroll:true});
+        }
         closeSummary() { document.getElementById('summary-modal').classList.remove('visible'); }
         shuffleSession() { this.randomizeVisuals(); }
         setDuration(m, el) {
@@ -3543,7 +3752,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.isRunning = true;
                 this.isStarting = false;
                 this.startTime = Date.now();
-                this.viz.resize();
+                this.viz.requestResize();
                 ui.drawer.classList.add('hidden', 'slowing-drawer');
                 ui.drawer.setAttribute('inert', '');
                 document.body.classList.add('ui-hidden', 'app-running');
@@ -3756,7 +3965,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (this.isRunning || this.isStarting) return;
             if (this.slowingMenu.settings.open) return this.startSlowingBreath();
             this.isStarting = true;
-            this.viz.resize();
+            this.viz.requestResize();
             const btn = document.getElementById('startBtn'); btn.innerText = "Laden...";
             try {
                 const audioStart = await this.audio.play(document.getElementById('soundSelect').value);
@@ -3802,7 +4011,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 return;
             }
             if(this.wakelock) { this.wakelock.release().catch(() => {}); this.wakelock = null; }
-            this.viz.resize();
+            this.viz.requestResize();
             document.getElementById('ui-container').classList.remove('hidden'); document.body.classList.remove('ui-hidden', 'app-running');
             document.getElementById('startBtn').innerText = "Beginnen"; document.getElementById('startBtn').classList.remove('stop-mode');
             document.getElementById('stop-float').style.display = 'none'; document.getElementById('preset-display').classList.remove('visible');
@@ -3910,7 +4119,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         window.app = new BreathApp(); window.app.startIdleLoop();
         document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
         document.addEventListener('touchmove', function(e) {
-            if (!e.target.closest('#ui-container, #xy-pad-container, #xy-pad-window, #summary-modal')) e.preventDefault();
+            if (!e.target.closest('#ui-container, #xy-pad-container, #xy-pad-window, #info-overlay, #summary-modal')) e.preventDefault();
         }, { passive: false });
     });
     </script>
