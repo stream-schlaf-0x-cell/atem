@@ -2793,7 +2793,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const id=v=>document.getElementById(v);
             this.panel=id('music-resonance');this.info=id('music-status');this.link=id('music-link');
             this.picker=id('music-source');this.badge=id('music-mic-badge');
-            id('open-music-settings').addEventListener('click',()=>{this.app.toggleInfo();this.panel.open=true;this.panel.querySelector('summary').focus();});
+            id('open-music-settings').addEventListener('click',event=>{this.app.toggleInfo(event.currentTarget);this.panel.open=true;this.panel.querySelector('summary').focus();});
             this.picker.addEventListener('change',()=>this.enable(this.picker.value));
             this.link.addEventListener('click',()=>{
                 if(this.pace.active)this.pace.disable();
@@ -4338,12 +4338,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.setVisualPanel(id, 'xy-pad-toggle-btn', open);
             if (open) this.separateVisualPanels(id);
         }
-        toggleInfo() {
+        toggleInfo(opener) {
             const open = document.getElementById('info-overlay').classList.toggle('visible');
             const toggle = document.getElementById('info-toggle-btn');
             toggle.setAttribute('aria-expanded', String(open));
-            const focus = open ? document.querySelector('#info-overlay .info-dismiss') : toggle;
-            focus.focus({preventScroll:true});
+            if(open){
+                this.infoOpener=opener||toggle;
+                document.querySelector('#info-overlay .info-dismiss').focus({preventScroll:true});
+            }else{
+                const button=this.infoOpener;
+                this.infoOpener=null;
+                const usable=button?.isConnected&&!button.disabled&&!button.closest('[hidden],[inert]')&&
+                    button.getClientRects().length&&getComputedStyle(button).visibility==='visible';
+                (usable?button:toggle).focus({preventScroll:true});
+            }
         }
         closeSummary() { document.getElementById('summary-modal').classList.remove('visible'); }
         shuffleSession() { this.randomizeVisuals(); }

@@ -23,6 +23,19 @@ const root=path.resolve(__dirname,'..'),origin='https://tonglen-test.invalid';
    await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'app-language');
    await choose('de');assert.equal(await text('#startBtn'),'Beginnen');assert.equal(await page.locator('html').getAttribute('lang'),'de');
    await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.activeElement.id),'info-toggle-btn');
+   for(const opener of ['open-music-settings','info-toggle-btn']){
+    for(const close of ['Escape','dismiss']){
+     await page.locator('#'+opener).focus();await page.keyboard.press('Enter');
+     if(close==='Escape')await page.keyboard.press('Escape');
+     else await page.locator('.info-dismiss').press('Enter');
+     assert.equal(await page.evaluate(()=>document.activeElement.id),opener,'Return focus after '+close+' from '+opener);
+    }
+   }
+   // Touch activation need not focus the launcher (Safari). Test that activeElement is not used as the opener.
+   await page.locator('#startBtn').focus();await page.locator('#open-music-settings').dispatchEvent('click');
+   await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.activeElement.id),'open-music-settings');
+   await page.keyboard.press('Enter');await page.locator('#open-music-settings').evaluate(el=>el.hidden=true);
+   await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.activeElement.id),'info-toggle-btn');
    await page.reload();await page.waitForFunction(()=>window.app);assert.equal(await text('#startBtn'),'Beginnen');
    assert.equal(await text('#breath-presets button:first-child'),'5,5 : 5,5');
    await page.locator('#soundSelect').selectOption('none');await page.locator('#startBtn').click();
