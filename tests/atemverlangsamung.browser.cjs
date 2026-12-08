@@ -14,7 +14,7 @@ const engine = process.env.ATEM_ENGINE || 'chromium';
         ? {channel: 'chrome', args: ['--use-angle=swiftshader', '--disable-gpu-compositing', '--enable-unsafe-swiftshader']}
         : {});
     try {
-        const page = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true});
+        const page = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true,locale:'de-DE'});
         page.setDefaultTimeout(5000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));

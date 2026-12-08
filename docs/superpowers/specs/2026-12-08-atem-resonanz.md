@@ -1,6 +1,6 @@
 # Atem · Resonanz — Masterplan für den Experimentalbranch
 
-Stand: 8. Dezember 2026. **Entwurf**, kein Release. „Resonanz“ ist ein Arbeitsname, keine Umbenennung von Tonglen. Ausgangspunkt ist `8459f50` auf `agent/ui-polish`, dem Branch der öffentlichen Hauptseite. Auf `agent/atem-resonanz` liegt zunächst ausschließlich dieser Plan. Eine spielbare Vorschau und die Übernahme nach `/atem/` sind zwei spätere, getrennte Entscheidungen.
+Stand: 8. Dezember 2026. „Resonanz“ ist ein Arbeitsname, keine Umbenennung von Tonglen. Ausgangspunkt ist `8459f50` auf `agent/ui-polish`, dem Branch der öffentlichen Hauptseite. Der erste Commit auf `agent/atem-resonanz` hält nur diesen Entwurf fest. Die anschließend beauftragte [spielbare Vorschau](../../resonanz-preview.md) liegt auf demselben Experimentalbranch; eine Übernahme nach `/atem/` ist eine getrennte Entscheidung.
 
 ## Das Bild, auf das wir hinarbeiten
 

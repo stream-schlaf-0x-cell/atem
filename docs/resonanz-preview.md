@@ -1,6 +1,6 @@
 # Resonanz testen / Test the experiment
 
-Dies ist der Experimentalbranch. Die [normale Atem-App](https://stream-schlaf-0x-cell.github.io/atem/) ist unabhängig davon. Die 16 neuen Formen und die Gestaltungsregeln stehen im [Masterplan](superpowers/specs/2026-12-08-atem-resonanz.md).
+Dies ist der Experimentalbranch. Die [normale Atem-App](https://stream-schlaf-0x-cell.github.io/atem/) ist unabhängig davon. Die 16 neuen Formen und die Gestaltungsregeln stehen im [Masterplan](superpowers/specs/2026-12-08-atem-resonanz.md). [Alle 16 neuen Formen im selben Licht ansehen](resonanz-formen.png): Dieser Kontaktbogen stammt aus dem Renderer, nicht aus einer Bildsimulation.
 
 **Vom Branch auf dem eigenen Rechner:** Branch auschecken oder als ZIP laden und entpacken. Im Ordner mit der `index.html` ausführen:
 
@@ -18,3 +18,14 @@ node scripts/serve-resonanz.cjs
 - Both **Yrrpheus** recordings are the creator's own compositions, as confirmed for this project: *Coherence 5* (5 seconds each way) and *Coherence 5.5* (5.5 each way). Artist and work titles are not translated.
 - The inherited original singing bowl and water loop are kept for device testing. Matching catalogue records are [mttvn's bowl](https://pixabay.com/sound-effects/musical-e-flat-tibetan-singing-bowl-struck-38746/) and [floraphonic's water loop](https://pixabay.com/sound-effects/nature-flowing-water-loop-1-183953/). Names and durations are not a licence receipt for the exact MP3s. Before a wider release, retain evidence for those files or use a documented replacement; the bowl creator also lists a [CC0 original](https://freesound.org/people/mttvn/sounds/535950/).
 - Unverified third-party music is not in this preview server's allowlist. That is not a takedown of material in historical Git commits or previously published URLs. The branch does not claim audited offline installation, proven device-wide frame rates, or system-wide music capture on iOS.
+
+## What was measured
+
+Chrome, software WebGL (SwiftShader), identical seed, palette and XY position, with drive off. Each sample covers 6.2 seconds after 2.2 seconds of warm-up. These short bench runs compare identical workloads; they are **not measurements on a real iPad or a 2014 Mac**.
+
+| Fixture | Live baseline: four existing shapes | Experiment: same four | Experiment: four new surfaces |
+|---|---:|---:|---:|
+| 1024 × 768 tablet viewport | 26.7 fps | 25.5 fps | 28.2 fps |
+| 844 × 390, 4× CPU slowdown | 25.6 fps | 28.2 fps | 29.4 fps |
+
+For the weak fixture the 95th-percentile inter-frame intervals were 62.2, 44.9 and 34.8 ms respectively; the tablet fixture measured 49.1, 56.3 and 57.1 ms. The experiment is not uniformly faster. To repeat with a local Playwright/Chrome installation, run `ATEM_BENCH=1 ATEM_BENCH_WARMUP=2200 ATEM_BENCH_MS=6200 node tests/adaptive.browser.cjs`. Set `ATEM_BENCH_REF=8459f50` for the live baseline or `ATEM_BENCH_FAMILIES=14,19,22,27` for the new mix. Real Safari/iPhone, M2 iPad, Android and the older Intel Mac remain device acceptance checks.

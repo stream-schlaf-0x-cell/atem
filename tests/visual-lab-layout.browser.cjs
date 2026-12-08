@@ -20,7 +20,7 @@ const base = 'https://atem-layout-test.invalid/';
             { width: 320, height: 480, large: true }
         ];
         for (const viewport of cases) {
-            const context = await browser.newContext({ viewport: {width: viewport.width, height: viewport.height}, reducedMotion: 'reduce' });
+            const context = await browser.newContext({ viewport: {width: viewport.width, height: viewport.height}, reducedMotion: 'reduce', locale:'de-DE' });
             await context.route('**/*', route => route.request().url() === base
                 ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }) : route.abort());
             const page = await context.newPage();
@@ -38,8 +38,12 @@ const base = 'https://atem-layout-test.invalid/';
             const basic = await page.locator('#three-controls > .lab-slider-grid').first().locator('input').evaluateAll(inputs => inputs.map(input => Math.round(input.getBoundingClientRect().width)));
             assert.equal(basic.length, 3);
             assert(basic.every(width => width >= 100), `Three basic sliders need usable width: ${viewport.width} ${basic}`);
-            const clipped = await page.locator('#family-selector button').evaluateAll(buttons => buttons.filter(button => button.scrollWidth > button.clientWidth + 1).map(button => button.textContent));
-            assert.deepEqual(clipped, [], `Form names must not be truncated at ${viewport.width}`);
+            for(let group=0;group<5;group++){
+                await page.locator('#family-group').selectOption(String(group));
+                const clipped = await page.locator('#family-selector button').evaluateAll(buttons => buttons.filter(button => button.scrollWidth > button.clientWidth + 1).map(button => button.textContent));
+                assert.deepEqual(clipped, [], `Form names must not be truncated at ${viewport.width} (group ${group})`);
+            }
+            await page.locator('#family-group').selectOption('0');
             const seed = await page.locator('#seed-display').evaluate(output => {
                 const saved = output.value, client = output.clientWidth;
                 let scroll = 0, clippedHeight = false, text = '';

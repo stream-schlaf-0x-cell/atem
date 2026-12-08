@@ -35,11 +35,17 @@ const bench = process.env.ATEM_BENCH === '1';
                 const {page,context} = await open(fixture.width,fixture.height,fixture.dpr,fixture.cores);
                 const cdp = await context.newCDPSession(page);
                 await cdp.send('Emulation.setCPUThrottlingRate',{rate:fixture.cpu});
-                const result = await page.evaluate(async () => {
+                const families=(process.env.ATEM_BENCH_FAMILIES||'0,5,8,10').split(',').map(Number);
+                assert.equal(families.length,4);
+                const result = await page.evaluate(async ({families,warmup,measure}) => {
                     if (!app.infiniteViz.available) return {skipped:'WebGL unavailable'};
                     app.toggleDrift(false);
-                    app.labPadCorners = {tl:0,tr:5,bl:8,br:10};
+                    if(app.colorDriftActive) app.toggleColorDrift();
+                    app.applyVisualRecipe(app.beautifulVisualRecipe(0x57ab395,0,true),false);
+                    app.currentColorValue=8;app.updateThemeColor(8);
+                    app.labPadCorners = {tl:families[0],tr:families[1],bl:families[2],br:families[3]};
                     app.updateXY(.45,.56);
+                    await new Promise(resolve=>setTimeout(resolve,warmup));
                     const viz=app.infiniteViz, canvas=app.viz, frames=[], paint=[];
                     const render=viz.renderer.render.bind(viz.renderer);
                     viz.renderer.render=(...args)=>{
@@ -49,15 +55,15 @@ const bench = process.env.ATEM_BENCH === '1';
                         return value;
                     };
                     const start=performance.now();
-                    await new Promise(resolve=>setTimeout(resolve,4800));
+                    await new Promise(resolve=>setTimeout(resolve,measure));
                     const elapsed=performance.now()-start;
                     const gaps=frames.slice(1).map((t,i)=>t-frames[i]).sort((a,b)=>a-b);
                     const percentile=(list,p)=>Number((list[Math.floor(list.length*p)] || 0).toFixed(1));
                     return {fps:Number((frames.length*1000/elapsed).toFixed(1)),p95:percentile(gaps,.95),long:gaps.filter(t=>t>60).length,
                         workP95:percentile(paint.sort((a,b)=>a-b),.95),buffer:[viz.canvas.width,viz.canvas.height],
                         canvas:[canvas.canvas.width,canvas.canvas.height],points:viz.currentPointCount,tier:viz.getStats().tier,gpu:viz.getStats().gpu};
-                });
-                console.log(fixture.name,JSON.stringify(result));
+                },{families,warmup:Math.max(0,Number(process.env.ATEM_BENCH_WARMUP)||0),measure:Math.max(1000,Number(process.env.ATEM_BENCH_MS)||4800)});
+                console.log(fixture.name, families.join(','),JSON.stringify(result));
                 await context.close();
             }
             return;
