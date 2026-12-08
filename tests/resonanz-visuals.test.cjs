@@ -78,6 +78,25 @@ test('projection hides its stale solo when jumping directly to sub-threshold wei
     try { r.setFamilyMix([14,9,9,9],[1,0,0,0]);r.setFamilyMix([14,9,9,9],[.0005,.9995,0,0]);
         assert.deepEqual(values,['1','0']); }finally{doc.body.style=prev;}
 });
+test('a tiny move into a four-corner mix preserves the dominant projection mesh',()=>{
+    const r=Object.create(Renderer.prototype),atlas=new Atlas(),corners=[19,14,23,27],t=.00001;
+    const budget={level:3,begin:()=>true,pixelRatio:()=>1,finish(){}};
+    // Omit only rasterisation: setFamilyMix, frame detail selection, geometry construction
+    // and mesh caching run unchanged. The source mesh, not a coincidentally similar pixel, matters.
+    atlas.project=()=>{};
+    Object.assign(r,{projection:{},active:true,atlas,frameBudget:budget,canvas:{clientWidth:320,clientHeight:240},
+        recipe:{seed:71,complexity:.9,response:.6,rotation:0},reducedMotion:true,lastFrame:0,breath:.5,shownBreath:.5,flowTime:0});
+    const saved=scope.requestAnimationFrame;scope.requestAnimationFrame=()=>1;
+    try {
+        r.setFamilyMix(corners,[1,0,0,0]);r.animate(16);const original=atlas.layers.get(19);
+        assert.equal(original.fine,true);
+        r.setFamilyMix(corners,[(1-t)*(1-t),t*(1-t),t*(1-t),t*t]);r.animate(32);
+        assert.equal(atlas.layers.size,4);
+        assert(atlas.layers.get(19).data===original.data,'a corner weight changed the dominant mesh');
+        budget.level=1;r.animate(48);assert.equal(atlas.layers.get(19).fine,false,'the measured frame budget still lowers detail');
+        budget.level=3;r.recipe.complexity=.4;r.animate(64);assert.equal(atlas.layers.get(19).fine,false,'authored complexity still selects detail');
+    } finally {scope.requestAnimationFrame=saved;}
+});
 test('an active lab migrates once after a loss, while Classic and detached restore keep the current engine',()=>{
     const target=new EventTarget(),r=Object.assign(Object.create(Renderer.prototype),{canvas:target,available:true,active:true,enableProjection(){this.canvas=new EventTarget();this.projection={};}});
     const app=Object.assign(Object.create(App.prototype),{visualEngine:'canvas',setVisualEngine(){this.visualEngine='projection';}});

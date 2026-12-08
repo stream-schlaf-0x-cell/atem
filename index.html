@@ -2552,9 +2552,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if(this.canvas.width!==pw)this.canvas.width=pw;if(this.canvas.height!==ph)this.canvas.height=ph;
                 this.shownBreath+=(this.breath-this.shownBreath)*(1-Math.exp(-dt*.014));
                 if(!this.reducedMotion){this.autoYaw+=dt*.00012*this.recipe.rotation;this.flowTime+=dt*.001;}
-                // Complex single/dual projections may spend spare frame budget on
-                // actual facets; a crowded or constrained mix retains the coarse mesh.
-                const fine=budget.level>=3 && this.atlasMix.length<=2 && this.recipe.complexity>.72;
+                // Only measured headroom and authored detail select facets. Entering
+                // another corner changes its opacity, never the existing surface.
+                const fine=budget.level>=3 && this.recipe.complexity>.72;
                 this.atlas.sync(this.atlasMix,this.recipe,fine,null,null);
                 this.atlas.project(this.projection,pw,ph,this.manualYaw+this.autoYaw,this.manualPitch,SpatialAtlas.opening(this.shownBreath,this.recipe.response),this.recipe,this.primary,this.background,SpatialAtlas.material(this.reducedMotion),this.reducedMotion?0:this.flowTime);
                 budget.finish(stamp,performance.now()-start);return;
