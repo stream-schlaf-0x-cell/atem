@@ -2800,6 +2800,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 else {
                     const c=this.config(),o=this.pace.offer(c.inhale,this.tracker);
                     if(!ResonancePace.eligible(c) || !o) return;
+                    // Give the musical clock ownership without resetting the playing file or current half.
+                    if(this.app.isTapperActive || this.app.tapTimes?.length)this.app._resetTapperState();
                     this.tapHandover=false;this.pace.enable(c.inhale,o);
                 }
                 this.show();
@@ -2807,7 +2809,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.badge.addEventListener('click',()=>this.disable());
             const userTiming=()=>{this.pace.disable();this.show();};
             for(const el of document.querySelectorAll('#timing-grid input,#soundSelect,#audioFileInput'))el.addEventListener('change',userTiming);
-            const takeOver=()=>{if(this.pace.active){this.tapHandover=true;this.pace.disable();this.show();}};
+            const takeOver=event=>{if(event.type==='pointerdown' && event.button!==0)return;
+                if(this.pace.active){this.tapHandover=true;this.pace.disable();this.show();}};
             id('tap-float').addEventListener('pointerdown',takeOver,true);
             id('bpm-selector').addEventListener('click',takeOver,true);
             id('breath-presets').addEventListener('click',userTiming,true);

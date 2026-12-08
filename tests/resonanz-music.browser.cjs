@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),origin='https://resonanz-test.invalid';
 function track(){
-    const rate=22050,n=rate*15,buf=Buffer.alloc(44+2*n);
+    const rate=22050,n=rate*30,buf=Buffer.alloc(44+2*n);
     buf.write('RIFF');buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);
     buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(rate,24);
     buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(2*n,40);
@@ -48,6 +48,16 @@ function track(){
         for(let i=0;i<3;i++){await page.locator('#tap-float').dispatchEvent('pointerdown',{button:0});if(i<2)await page.waitForTimeout(625);}
         assert.equal(await page.evaluate(()=>app.musicResonance.pace.active),false);
         assert.ok(await page.evaluate(()=>app.tapBpm>70 && app.abortCtrl.signal===window.originalBreathSignal),'tapping must not interrupt this breath');
+        await page.waitForFunction(()=>app.isTapperActive);
+        await page.locator('#info-toggle-btn').click();
+        await page.locator('#music-link').click();
+        assert.ok(await page.evaluate(()=>app.musicResonance.pace.active),'explicitly relink from a fixed manual tap pace');
+        await page.locator('.info-dismiss').click();
+        await page.locator('#tap-float').dispatchEvent('pointerdown',{button:2});
+        assert.ok(await page.evaluate(()=>app.musicResonance.pace.active),'secondary pointer must not take over');
+        const previous=await page.evaluate(()=>app.audio.audioEl.currentTime);
+        await page.locator('#tap-float').dispatchEvent('pointerdown',{button:0});
+        assert.ok(await page.evaluate(t=>!app.musicResonance.pace.active && app.abortCtrl.signal===window.originalBreathSignal && app.audio.audioEl.currentTime>=t-.05,previous),'old fixed tap must not rewind the music or restart the breath');
         await page.evaluate(()=>app.audio.audioEl.pause());
         await page.waitForFunction(()=>app.musicResonance.state==='paused'&&app.musicResonance.timer===0);
         await page.locator('#info-toggle-btn').click();
