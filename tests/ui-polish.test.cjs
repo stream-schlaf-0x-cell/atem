@@ -33,19 +33,30 @@ test('the curated recipe generator is unchanged from the previous live version',
 test('the audio controller remains exactly the previous live version',()=>{
     assert.equal(hash(block(source,'    class GentleAudio','    const quotes')),hash(block(baseline,'    class GentleAudio','    const quotes')));
 });
-test('adding the optional ramp does not replace the fixed scheduler or original start controls',()=>{
+test('with beat linking off the original scheduler keeps asymmetric phases, holds and absolute boundaries',async()=>{
+    const config={inTime:4,holdFullTime:7,outTime:8,holdEmptyTime:2};
+    const {BreathApp,context}=subjects();
+    context.document={getElementById:id=>({value:config[id],classList:{remove(){}}})};
+    const a=Object.create(BreathApp.prototype),calls=[],signal={aborted:false};
+    a.isRunning=true; a.musicResonance={pace:{active:false},linkedHalf(){throw Error('unexpected link');}};
+    a.phase=async(_,dur,startV,endV,col,s,start)=>{calls.push([dur,startV,endV,start]);if(calls.length===4)s.aborted=true;return start+dur*1000;};
+    await a.loop(signal,5000);
+    assert.deepEqual(calls,[[4,0,1,5000],[7,1,1,9000],[8,1,0,16000],[2,0,0,24000]]);
+});
+test('adding the optional modes does not replace the original start controls',()=>{
     const prior=cp.execFileSync('git',['show','de0c8c3:index.html'],{encoding:'utf8',maxBuffer:4000000});
     const currentApp=subjects().BreathApp.prototype, priorApp=subjects(prior).BreathApp.prototype;
-    for (const method of ['loop','phase','loadPreset','setDuration','updateInfoPanel','getBreathCycleDuration']) {
+    for (const method of ['phase','loadPreset','setDuration','updateInfoPanel','getBreathCycleDuration']) {
         assert.equal(currentApp[method].toString(),priorApp[method].toString(),method);
     }
     assert.equal(currentApp.syncAudioAndPacer.toString().replace(' || this.slowingSession',''),priorApp.syncAudioAndPacer.toString());
     const menu=html=>block(html,'    <div id="ui-container">',html.includes('    <div id="session-hud">') ? '    <div id="session-hud">' : '    <button id="tap-float">')
         .replace(/        <details id="slowing-settings">[\s\S]*?<\/details>\n/,'')
         .replace(/^ *<p id="slowing-(?:message|sounds)".*<\/p>\n/gm,'')
+        .replace(/^ *<button (?:type="button" id="open-music-settings"|id="music-mic-badge")[^\n]*\n/gm,'')
         .replace(/ data-fixed-breath/g,'');
     assert.equal(menu(source),menu(prior));
-    const originalEditor=html=>block(html,'    <div id="xy-pad-window">','    <script>')
+    const originalEditor=html=>block(html,'    <div id="xy-pad-window">','    <div id="info-overlay"')
         .replace('30 Formen · ein gemeinsamer Editor','14 Formen · ein gemeinsamer Editor')
         .replace(/<div class="lab-section-caption"><label for="family-group">Formen<\/label><select id="family-group"[^>]*>[^\n]*?<\/select><\/div>/,'<div class="lab-section-caption" aria-hidden="true">Formen</div>');
     assert.equal(originalEditor(source),originalEditor(prior));

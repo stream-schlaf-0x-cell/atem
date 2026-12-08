@@ -408,6 +408,15 @@
         #slowing-settings > summary { padding: 11px 12px; min-height: 44px; cursor: pointer; font-size: 0.85rem; line-height: 1.4; }
         #slowing-active { margin-inline-start: 5px; font-size: 0.78em; color: var(--accent-secondary); }
         .slowing-controls { padding: 0 12px 12px; }
+        #music-resonance { margin:.6rem 0 1rem; text-align:left; }
+        #music-resonance summary { padding:.65rem .15rem; cursor:pointer; font-size:.88rem; }
+        #open-music-settings { background:none; color:inherit; border:0; text-decoration:underline; text-underline-offset:.2em; padding:6px; min-height:36px; font-size:.8rem; }
+        #music-resonance select { width:100%; min-height:44px; margin:.35rem 0; }
+        #music-link { width:100%; min-height:44px; margin:.4rem 0 0; }
+        #music-link[aria-pressed=true] { border-color:var(--accent-primary); }
+        #music-link[hidden],#music-mic-badge[hidden] { display:none !important; }
+        #music-link:disabled { opacity:.5; }
+        #music-mic-badge { position:fixed; z-index:53; left:calc(var(--safe-left) + var(--ui-gutter)); top:calc(var(--safe-top) + var(--tool-size) + var(--ui-gutter) + 6px); min-height:38px; width:auto; padding:6px 12px; border:1px solid #9fa592; color:#f1eee8; background:#242923; border-radius:20px; font-size:.82rem; }
         .slowing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
         .slowing-grid label { display: block; min-width: 0; overflow-wrap: anywhere; color: rgba(255,255,255,0.72); }
         .slowing-grid input { width: 100%; min-width: 0; min-height: 44px; margin-top: 5px; font-size: 1rem; text-align: center; }
@@ -620,6 +629,7 @@
                 <p id="slowing-sounds" class="slowing-note" hidden>Variabler Takt: Original-Klangschale, Fließendes Wasser oder Stille.</p>
             </div>
         </div>
+        <button type="button" id="open-music-settings">Musikresonanz</button>
         <label data-fixed-breath>Sitzungsdauer (Minuten)</label>
         <div class="preset-scroll" id="duration-scroll" data-fixed-breath>
             <button class="chip active" onclick="app.setDuration(0, this)">∞</button>
@@ -632,6 +642,7 @@
             <input type="number" placeholder="Min" onchange="app.setDuration(this.value, null)">
         </div>
     </div>
+    <button id="music-mic-badge" type="button" hidden>Mikro ausschalten</button>
     <div id="session-hud">
         <div id="preset-display"></div>
         <button id="tap-float" type="button">♫ Takt tippen</button>
@@ -811,7 +822,15 @@
                 </div>
             </div>
             <p class="footer-text">Geschenk an alle.<br>May all beings be happy and free.</p>
-            <button class="btn" style="margin-top:20px; width:auto; padding:12px 40px;" onclick="app.toggleInfo()">Verstanden</button>
+            <details id="music-resonance">
+                <summary>Musikresonanz</summary>
+                <label for="music-source">Bild folgt Musik</label>
+                <select id="music-source" aria-describedby="music-privacy"><option value="off">Aus</option><option value="app">Musik aus der App oder Datei</option><option value="mic">Mikrofon verwenden</option></select>
+                <p class="slowing-note" id="music-privacy">Ton bleibt auf diesem Gerät. Es wird nichts aufgenommen oder gesendet.</p>
+                <button type="button" class="chip" id="music-link" aria-pressed="false" disabled hidden>Atem an Takt koppeln</button>
+                <p class="slowing-note" id="music-status" role="status"></p>
+            </details>
+            <button class="btn info-dismiss" style="margin-top:20px; width:auto; padding:12px 40px;" onclick="app.toggleInfo()">Verstanden</button>
         </div>
     </div>
     <style>@keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }</style>
@@ -1296,6 +1315,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             /* V4: V2-style pulseBoost calculation (tapPulse weighted by breathValue) */
             const pulseBoost = this.tapPulse * 0.4 * (0.4 + 0.6 * this.breathValue) + (this.audioBass * 0.3 * this.intensity);
             const manualTransformActive = this.applyManualTransform();
+            const material = window.app?.musicResonance?.material;
+            const authoredColor = this.colors;
+            if (material && (material.energy || material.pulse)) {
+                const tint = Math.min(.13, material.energy*.065 + material.pulse*.065);
+                const lit = this.resonanceColor || (this.resonanceColor = {});
+                for (const key of ['r','g','b']) lit[key] = Math.round(authoredColor[key] + (255-authoredColor[key])*tint);
+                this.colors = lit;
+            }
 
             if (this.weights.mist > 0.01) this.renderMist(this.weights.mist, pulseBoost);
             if (this.weights.leere > 0.01) this.renderLeere(this.weights.leere, pulseBoost);
@@ -1323,6 +1350,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.ctx.restore();
             }
             this.renderClassicGeometry(pulseBoost, 1);
+            this.colors = authoredColor;
             if (manualTransformActive) this.ctx.restore();
 
             /* V4 TAP FLASH: V2's mist-weighted glow */
@@ -2440,6 +2468,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.stepQuality(dt);
             const u = this.uniforms;
             u.uTime.value += dt * 0.001; u.uBreath.value += (this.breath-u.uBreath.value) * Math.min(1,dt*0.012);
+            const music = window.app?.musicResonance?.material;
+            u.uLight.value = this.recipe.light * (1 + (music?.energy || 0)*.10 + (music?.pulse || 0)*.08);
             this.pulse *= Math.pow(0.965, dt/16.67); u.uPulse.value = this.pulse;
             this.turnAccent *= Math.pow(0.88, dt/16.67);
             const pauseStrength = Math.min(1, this.turnAccent * (0.2 + this.recipe.response * 2.6));
@@ -2542,6 +2572,223 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     /* --- AUDIO ENGINE WITH ANALYSER (V3) --- */
+    // Audio timestamps, not display frames, drive the analysis. It is created only on request.
+    class ResonancePulse {
+        constructor() {
+            this.material = {energy:0, pulse:0};
+            this.hits = []; this.last = -1; this.lastHit = -10; this.peak = .04;
+            this.floor = .008; this.previousFlux = 0; this.period = 0; this.anchor = 0;
+            this.confidence = 0; this.locked = false; this.lastSupported = -10;
+        }
+        observe(t) {
+            const hits = this.hits;
+            hits.push(t); while (hits.length > 18 || t - hits[0] > 9) hits.shift();
+            if (hits.length < 5) return;
+            const gaps = [];
+            for (let i=1;i<hits.length;i++) gaps.push(hits[i]-hits[i-1]);
+            let best=0, bestScore=0;
+            for (const candidate of gaps) {
+                if (candidate<.32 || candidate>1.16) continue;
+                let score=0, direct=0, seconds=0;
+                for (const gap of gaps) {
+                    const beats=Math.round(gap/candidate);
+                    if (beats<1 || beats>3 || Math.abs(gap-beats*candidate)>Math.max(.055,candidate*.09)) continue;
+                    score += beats===1 ? 1 : .45;
+                    if(beats===1){ direct++; seconds+=gap; }
+                }
+                if(direct>=3 && score>bestScore){ best=seconds/direct; bestScore=score; }
+            }
+            const strength=bestScore/gaps.length;
+            if(strength<.68 || !best) return;
+            if(this.locked && Math.abs(best/this.period-1)<.1) {
+                this.period += (best-this.period)*.26;
+                const predicted=this.anchor+Math.round((t-this.anchor)/this.period)*this.period;
+                this.anchor=predicted+.24*(t-predicted);
+            } else {
+                this.period=best; this.anchor=t;
+            }
+            this.lastSupported=t; this.confidence=strength; this.locked=true;
+        }
+        sample(t, rms, flux) {
+            const dt=this.last<0?.035:Math.min(.18,Math.max(0,t-this.last));
+            const gain=seconds=>1-Math.exp(-dt/seconds);
+            if(this.last>=0 && t-this.last>.75){this.hits.length=0;this.locked=false;this.lastSupported=-10;}
+            this.last=t;
+            this.peak=Math.max(.035,rms,this.peak*Math.exp(-dt/3.5));
+            const energy=Math.min(1,Math.max(0,(rms-.004)/this.peak));
+            this.material.energy+=(energy-this.material.energy)*gain(energy>this.material.energy?.48:1.05);
+            const trigger=Math.max(.013,this.floor*2.15);
+            if(rms>.009 && flux>trigger && flux>this.previousFlux*1.03 && t-this.lastHit>.24){
+                this.lastHit=t; this.observe(t);
+            }
+            this.previousFlux=flux;
+            this.floor+=(Math.min(.20,flux)-this.floor)*gain(.65);
+            if(this.locked && t-this.lastSupported>Math.max(2.4,3*this.period)) {
+                this.locked=false;this.confidence=0;this.hits.length=0;
+            }
+            const wave=this.locked ? .5+.5*Math.cos((t-this.anchor)*2*Math.PI/this.period) : 0;
+            this.material.pulse+=(wave*this.material.energy-this.material.pulse)*gain(this.locked?.16:.68);
+        }
+    }
+
+    class ResonancePace {
+        constructor(){this.disable();}
+        static eligible(c) {
+            return !c.slowing && c.inhale>=2 && c.inhale===c.exhale && !c.full && !c.empty &&
+                !/^audio\//i.test(c.sound);
+        }
+        offer(base,beat) {
+            if(!(base>=2) || !beat?.locked || !(beat.period>0)) return null;
+            const min=Math.max(2,base-1), max=base+1, beats=Math.round(base/beat.period);
+            const half=beats*beat.period;
+            return beats>=2 && half>=min && half<=max ? {beats,half,min,max} : null;
+        }
+        enable(base,offer){if(!offer)return;this.base=base;this.min=offer.min;this.max=offer.max;this.half=base;this.active=true;}
+        disable(){this.active=false;this.half=null;this.base=0;}
+        next(beat,audioStart){
+            if(!this.active) return null;
+            const offer=this.offer(this.base,beat);
+            if(!offer || !Number.isFinite(audioStart)) return this.half;
+            const p=beat.period;
+            // Correct the end of the next whole cycle. Both halves remain equal and the current one is never truncated.
+            const future=audioStart+2*offer.half;
+            const error=beat.anchor+Math.round((future-beat.anchor)/p)*p-future;
+            const goal=Math.min(this.max,Math.max(this.min,offer.half+error*.38));
+            this.half+=Math.max(-.25,Math.min(.25,goal-this.half));
+            return this.half;
+        }
+    }
+
+    class MusicResonance {
+        constructor(app) {
+            this.app=app;this.mode='off';this.generation=0;this.material={energy:0,pulse:0};
+            this.pace=new ResonancePace();this.state='off';this.nextUI=0;this.timer=0;
+            this.reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+        }
+        copy(de,en){return document.documentElement.lang==='en'?en:de;}
+        bind(){
+            const id=v=>document.getElementById(v);
+            this.panel=id('music-resonance');this.info=id('music-status');this.link=id('music-link');
+            this.picker=id('music-source');this.badge=id('music-mic-badge');
+            id('open-music-settings').addEventListener('click',()=>{this.app.toggleInfo();this.panel.open=true;this.panel.querySelector('summary').focus();});
+            this.picker.addEventListener('change',()=>this.enable(this.picker.value));
+            this.link.addEventListener('click',()=>{
+                if(this.pace.active)this.pace.disable();
+                else {
+                    const c=this.config(),o=this.pace.offer(c.inhale,this.tracker);
+                    if(!ResonancePace.eligible(c) || !o) return;
+                    this.pace.enable(c.inhale,o);
+                }
+                this.show();
+            });
+            this.badge.addEventListener('click',()=>this.disable());
+            const userTiming=()=>{this.pace.disable();this.show();};
+            for(const el of document.querySelectorAll('#timing-grid input,#soundSelect,#audioFileInput'))el.addEventListener('change',userTiming);
+            for(const el of document.querySelectorAll('#tap-float,#breath-presets,#bpm-selector'))el.addEventListener('click',userTiming,true);
+            id('slowing-settings').addEventListener('toggle',userTiming);
+            document.addEventListener('visibilitychange',()=>{if(document.hidden && this.mode!=='off')this.disable('paused');});
+            window.addEventListener('pagehide',()=>{if(this.mode!=='off')this.disable('paused');});
+            this.show();
+        }
+        config() {
+            const v=id=>Number(document.getElementById(id).value);
+            return {inhale:v('inTime'),exhale:v('outTime'),full:v('holdFullTime'),empty:v('holdEmptyTime'),
+                sound:document.getElementById('soundSelect').value,slowing:!!this.app.slowingSession||document.getElementById('slowing-settings').open};
+        }
+        disable(reason='off'){
+            ++this.generation;clearInterval(this.timer);this.timer=0;
+            if(this.ctx && this.onAudioState)this.ctx.removeEventListener('statechange',this.onAudioState);
+            if(this.stream)for(const track of this.stream.getTracks()){track.onended=null;track.stop();}
+            if(this.input && this.analyser)try{this.input.disconnect(this.analyser);}catch(_){}
+            if(this.analyser)this.analyser.disconnect();
+            this.mode='off';this.state=reason;this.stream=this.input=this.analyser=this.ctx=this.tracker=null;
+            this.material.energy=this.material.pulse=0;this.pace.disable();if(this.picker)this.show();
+        }
+        async enable(mode) {
+            this.disable();if(mode!=='mic' && mode!=='app')return;
+            const token=this.generation;
+            this.mode=mode; this.state='waiting';this.show();
+            try{
+                if(mode==='mic' && (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext || /(^|\.)githack\.com$/i.test(window.location.hostname))) {
+                    this.disable('unavailable');return;
+                }
+                const audio=this.app.audio; const ok=await audio.init();
+                if(token!==this.generation)return;
+                if(!ok || !audio.ctx)throw new Error('audio');
+                const ctx=audio.ctx;
+                if(mode==='mic'){
+                    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+                    if(token!==this.generation || document.hidden){
+                        stream.getTracks().forEach(track=>track.stop());
+                        if(token===this.generation)this.disable('paused');return;
+                    }
+                    this.stream=stream;this.input=ctx.createMediaStreamSource(stream);
+                    for(const tr of stream.getAudioTracks())tr.onended=()=>{if(token===this.generation)this.disable('paused');};
+                }else{this.input=audio.mediaSource;}
+                this.ctx=ctx;this.analyser=ctx.createAnalyser();
+                this.analyser.fftSize=1024;this.analyser.smoothingTimeConstant=.08;
+                this.input.connect(this.analyser); // analysis branch has NO output, especially for the microphone.
+                this.timeData=new Uint8Array(1024);this.freq=new Uint8Array(512);this.prior=new Uint8Array(512);
+                this.tracker=new ResonancePulse();this.lastPhase='';this.cueUntil=0;this.nextUI=0;
+                this.onAudioState=()=>{if(ctx.state!=='running'&&token===this.generation)this.disable('paused');};
+                ctx.addEventListener('statechange',this.onAudioState);
+                if(ctx.state!=='running'||document.hidden){this.disable('paused');return;}
+                this.state='listening';this.tick();this.timer=setInterval(()=>this.tick(),32);
+            }catch(err){
+                if(token===this.generation)this.disable(err?.name==='NotAllowedError'?'denied':'unavailable');
+            }
+        }
+        tick(){
+            if(!this.tracker || !this.ctx)return;
+            const t=this.ctx.currentTime;
+            this.analyser.getByteTimeDomainData(this.timeData);this.analyser.getByteFrequencyData(this.freq);
+            let rms=0,flux=0;for(let i=0;i<this.timeData.length;i+=4){const a=(this.timeData[i]-128)/128;rms+=a*a;}
+            rms=Math.sqrt(rms/(this.timeData.length/4));
+            const cap=Math.min(240,Math.ceil(6800*this.analyser.fftSize/this.ctx.sampleRate));
+            for(let i=1;i<cap;i++){const d=this.freq[i]-this.prior[i];if(d>0)flux+=d;}
+            this.prior.set(this.freq);flux/=Math.max(1,cap-1)*255;
+            if(this.mode==='mic'&&this.app.isRunning&&/^(bowl|ambient|gentle)/.test(this.app.audio.currentType)){
+                const phase=document.getElementById('breath-timer').dataset.phase;
+                if(phase!==this.lastPhase){this.cueUntil=t+.5;this.lastPhase=phase;}
+                if(t<this.cueUntil)flux=0;
+            }
+            this.tracker.sample(t,rms,flux);
+            this.material.energy=this.tracker.material.energy*(this.reduced?.matches ? .45 : 1);
+            this.material.pulse=this.tracker.material.pulse*(this.reduced?.matches?0:1);
+            if(t>=this.nextUI){this.nextUI=t+.7;this.show();}
+        }
+        linkedHalf(epoch,c){
+            if(!this.pace.active)return null;
+            if(!this.ctx||!ResonancePace.eligible(c)||c.inhale!==this.pace.base){this.pace.disable();this.show();return null;}
+            return this.pace.next(this.tracker,this.ctx.currentTime+(epoch-Date.now())/1000);
+        }
+        show(){
+            if(!this.picker)return;
+            this.picker.value=this.mode;this.badge.hidden=!(this.mode==='mic'&&this.stream);
+            const tr=(d,e)=>this.copy(d,e),c=this.config(),allowed=ResonancePace.eligible(c),o=this.pace.offer(c.inhale,this.tracker);
+            if(!allowed && this.pace.active)this.pace.disable();
+            const on=this.pace.active;
+            this.link.disabled=!on&&(!allowed||!o);this.link.setAttribute('aria-pressed',String(on));
+            this.link.hidden=this.mode==='off';this.link.textContent=on?tr('Atemkopplung lösen','Unlink breathing'):tr('Atem an Takt koppeln','Match breathing to the beat');
+            const info=this.state;
+            const num=n=>n.toLocaleString(document.documentElement.lang,{maximumFractionDigits:2});
+            let note=info==='denied'?tr('Mikrofon nicht freigegeben. Du kannst weiter atmen.','Microphone access was denied. You can keep breathing.'):
+                info==='unavailable'?tr('Diese Audioquelle ist hier nicht verfügbar.','This audio source is not available here.'):
+                info==='paused'?tr('Musikresonanz aus. Bei Bedarf erneut einschalten.','Music response stopped. Turn it on again if you like.'):
+                info==='waiting'?tr('Audio wird vorbereitet …','Preparing audio…'):'';
+            if(info==='listening'){
+                const track=this.app.audio.audioEl,waiting=this.mode==='app'&&(!/^(audio\/|blob:)/.test(this.app.audio.currentType)||track.paused);
+                note=waiting?tr('Musik oder eine eigene Datei abspielen.','Play an app track or a local audio file.'):
+                    this.tracker.locked?Math.round(60/this.tracker.period)+' BPM':
+                    tr('Kein klarer Takt. Dein Tempo bleibt.','No clear beat. Your pace stays the same.');
+                if(!allowed)note+=' · '+tr('Dieser Atemrhythmus bleibt fest.','This breathing pattern stays fixed.');
+                else if(on)note+=' · '+tr('Gekoppelt: ','Linked: ')+num(this.pace.half)+' s';
+                else if(o)note+=' · '+num(o.half)+' s ('+num(o.min)+'–'+num(o.max)+' s)';
+            }
+            if(this.info.textContent!==note)this.info.textContent=note;
+        }
+    }
+
     class GentleAudio {
         constructor() {
             this.ctx = null; this.nodes = []; this.masterGain = null;
@@ -2838,6 +3085,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.visualHistoryIndex = -1;
             this.visualRecipe = { seed: 0x51a7e1, family: 0, form: 0.63, motion: 0.46, depth: 0.68, light: 0.72, complexity: 0.62, atmosphere: 0.42, rotation: 0.2, response: 0.68, colorVariance: 0.46, chaos: 0.22, symmetry: 0.7, warp: 0.38, density: 0.68, scale: 0.55 };
             this.audio = new GentleAudio();
+            this.musicResonance = new MusicResonance(this);
             this.lastVolume = this.audio.volume;
             this.isRunning = false; this.isStarting = false; this.isReverse = false; this.abortCtrl = null; this.sessionDuration = 0; this.startTime = 0;
             this.audioSyncToken = 0; this.uploadedAudioUrl = null;
@@ -2890,6 +3138,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 }
             });
             this.setupUI();
+            this.musicResonance.bind();
             // Restore the warm luminous signature of the first experimental revamp.
             this.currentColorValue = 8;
             document.getElementById('color-slider').value = 8;
@@ -3898,7 +4147,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const open = document.getElementById('info-overlay').classList.toggle('visible');
             const toggle = document.getElementById('info-toggle-btn');
             toggle.setAttribute('aria-expanded', String(open));
-            const focus = open ? document.querySelector('#info-overlay button') : toggle;
+            const focus = open ? document.querySelector('#info-overlay .info-dismiss') : toggle;
             focus.focus({preventScroll:true});
         }
         closeSummary() { document.getElementById('summary-modal').classList.remove('visible'); }
@@ -4287,6 +4536,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         stop() {
             const run = this.slowingSession;
+            if (this.musicResonance?.mode !== 'off') this.musicResonance?.disable();
             const wasRunning = this.isRunning;
             const activeMs = run ? run.clock.elapsed * 1000 : Date.now() - this.startTime;
             if (run) this.disposeSlowingBreath();
@@ -4325,10 +4575,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             let expectedNextStart = initialStart; // Absolute Time Tracking, anchored to audio start.
 
             while(!signal.aborted && this.isRunning) {
-                const inT = Math.max(0.1, getVal('inTime'));
+                let inT = Math.max(0.1, getVal('inTime'));
                 const holdF = getVal('holdFullTime');
-                const outT = Math.max(0.1, getVal('outTime'));
+                let outT = Math.max(0.1, getVal('outTime'));
                 const holdE = getVal('holdEmptyTime');
+                if(this.musicResonance?.pace.active) {
+                    const half=this.musicResonance.linkedHalf(expectedNextStart,{inhale:inT,exhale:outT,full:holdF,empty:holdE,sound:document.getElementById('soundSelect').value,slowing:!!this.slowingSession});
+                    if(half!==null) inT=outT=half;
+                }
 
                 expectedNextStart = await this.phase("Einatmen", inT, 0, 1, '#82B1FF', signal, expectedNextStart);
                 expectedNextStart = await this.phase("Halten", holdF, 1, 1, '#D1D1D1', signal, expectedNextStart);
