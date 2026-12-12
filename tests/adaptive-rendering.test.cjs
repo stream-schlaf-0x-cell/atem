@@ -77,6 +77,22 @@ test('moving out of a browser power-saving limit does not halve the faster caden
     }
 });
 
+test('a faster display is recognised even with a missed callback or a small timing wobble',()=>{
+    for (const hz of [40,48,50]){
+        const b=new subjects.budget(3);
+        playFrames(b,0,30,6,2);
+        let draws=0, callbacks=0;
+        for(let i=1;i<=hz*12;i++){
+            if(hz===40 && i%20===0)continue;
+            const t=6000+i*1000/hz+(hz!==40 && i%5===0 ? 1.5 : 0);
+            if(i>hz*6)callbacks++;
+            if(b.begin(t)){b.finish(t,2);if(i>hz*6)draws++;}
+        }
+        assert.equal(draws,callbacks,'30 → '+hz+' Hz');
+        assert.equal(b.profile.detail,1);
+    }
+});
+
 test('ordinary timestamp jitter must not halve the frame rate or trip the load governor', () => {
     for (const hz of [60, 120]) {
         const b = new subjects.budget(3), draws = [];

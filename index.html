@@ -922,11 +922,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.ticks.sort((a,b)=>a-b);
             const median = this.ticks[this.ticks.length >> 1];
             // A stable 30–50 Hz browser clock may be a display or power-saving limit.
-            // Infer it only from a narrow distribution and ample CPU headroom. Slow,
-            // irregular callbacks and long render work remain load, not a new clock.
+            // A slower limit needs a narrow distribution. A faster median with CPU
+            // headroom is sufficient to exit it, even with an occasional missed tick.
             const clockChanged = Math.abs(median / this.refresh - 1) > .12;
-            const stableLimit = median > 19 && median <= 34.5 && this.slowest < this.fastest * 1.14 && work < median * .52;
-            if (this.ticks.length >= 5 && clockChanged && (median <= 19 || stableLimit)) {
+            const browserClock = median <= 34.5 && work < median * .52 &&
+                (median < this.refresh || this.slowest < this.fastest * 1.14);
+            if (this.ticks.length >= 5 && clockChanged && (median <= 19 || browserClock)) {
                 this.refresh = 1000 / Math.round(1000 / median);
                 this.goodWindows = 0;
                 this.clearWindow();
