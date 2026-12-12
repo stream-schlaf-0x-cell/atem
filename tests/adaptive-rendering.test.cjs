@@ -134,6 +134,17 @@ test('quality changes keep the projected sprite diameter stable and do not softe
     assert.ok(Math.max(...diameters)-Math.min(...diameters)<.00001);
 });
 
+test('both bloom shaders keep the accumulated phase when the slider moves',()=>{
+    const vertex=subjects.InfiniteVisuals.prototype.buildCore.toString();
+    const waves=Array.from(vertex.matchAll(/float w=([^;]+);/g),match=>match[1]);
+    assert.equal(waves.length,2,'smooth edges and wireframe');
+    for (const expression of waves) {
+        const height=motion=>vm.runInNewContext(expression,{sin:Math.sin,cos:Math.cos,p:{x:.5,y:.6},
+            uForm:.45,uWarp:.4,kinetic:motion*motion,uFlowTime:1200,uMotionTime:{x:600,y:300}});
+        assert.equal(height(.5),height(.501));
+    }
+});
+
 test('particles are not popped on or off by stale XY weight bins',()=>{
     const r=Object.create(subjects.InfiniteVisuals.prototype);
     const layers=Array.from({length:4},()=>({points:{},uniforms:{uFamily:{},uLayerWeight:{}},geometry:{setDrawRange(_,n){this.count=n;}}}));
