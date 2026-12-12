@@ -75,11 +75,11 @@ test('adding the optional modes does not replace the original start controls',()
         .replace(/ data-fixed-breath/g,'');
     assert.equal(menu(source),menu(prior));
     const originalEditor=html=>block(html,'    <div id="xy-pad-window">','    <div id="info-overlay"')
-        .replace('30 Formen · ein gemeinsamer Editor','14 Formen · ein gemeinsamer Editor')
+        .replace('35 Formen · ein gemeinsamer Editor','14 Formen · ein gemeinsamer Editor')
         .replace(/<div class="lab-section-caption"><label for="family-group">Formen<\/label><select id="family-group"[^>]*>[^\n]*?<\/select><\/div>/,'<div class="lab-section-caption" aria-hidden="true">Formen</div>');
     assert.equal(originalEditor(source),originalEditor(prior));
 });
-test('startup uses the curated generator across all thirty families and enables both drives',()=>{
+test('startup uses the curated generator across all 35 families and enables both drives',()=>{
     const {BreathApp}=subjects(),seen=new Set();
     assert.equal(typeof BreathApp.prototype.initializeVisualExperience,'function');
     for(let i=0;i<1000;i++) {
@@ -92,7 +92,25 @@ test('startup uses the curated generator across all thirty families and enables 
         assert.equal(app.visualDrive,true);assert.equal(app.colorDriftActive,true);
         assert(app.generated.light>=.42 && app.generated.light<=.94);
     }
-    assert.equal(seen.size,30);
+    assert.equal(seen.size,35);
+});
+test('study links pin their material, and only the four-way mix starts a slow XY orbit',()=>{
+    const {BreathApp,context}=subjects();
+    context.document={getElementById:()=>({})};
+    for (const [slug,expected] of [['seide',14],['strom',15],['glas',30],['tiefsee',31],['polarlicht',32],['interferenz',33],['sternennebel',34],['mix',[30,31,32,34]]]){
+        context.location.search='?studie='+slug;
+        const app=Object.assign(Object.create(BreathApp.prototype),{
+            nextVisualSeed(){throw new Error('random study seed')},updateThemeColor(){},buildFamilySelector(){},
+            applyVisualRecipe(r){this.visualRecipe=r},updateXY(x,y){this.x=x;this.y=y;},setVisualEngine(){},
+            toggleDrift(v){this.drive=v},updateDropdownOptions(){},rememberVisualRecipe(){}
+        });
+        app.initializeVisualExperience();
+        const mix=Array.isArray(expected);
+        assert.deepEqual(Object.values(app.labPadCorners),mix?expected:Array(4).fill(expected));
+        assert.equal(!!app.drive,mix);
+        assert.equal(app.y,.5);assert.equal(app.x,mix ? .82 : .5);
+        const first=app.visualRecipe;app.initializeVisualExperience();assert.deepEqual(app.visualRecipe,first);
+    }
 });
 test('the public random button routes to the extended library, not the old six-mode path',()=>{
     const {BreathApp,context}=subjects();
@@ -100,6 +118,6 @@ test('the public random button routes to the extended library, not the old six-m
     const app=Object.create(BreathApp.prototype);
     Object.assign(app,{padCorners:{},nextVisualSeed:()=>1,updateThemeColor(){},updateXY(){},updateDropdownOptions(){},
         selectVisualFamily(family){this.selected=family;},randomizeVisualLab(){this.fullRandom=true;}});
-    app.randomizeVisuals(false);assert.equal(app.selected,18);
+    app.randomizeVisuals(false);assert.equal(app.selected,21);
     app.randomizeVisuals();assert.equal(app.fullRandom,true);
 });

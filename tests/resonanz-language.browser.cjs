@@ -15,13 +15,16 @@ const root=path.resolve(__dirname,'..'),origin='https://tonglen-test.invalid';
    assert.match(await page.title(),/breath/i);
    const originals=['Bloom','Spiral','Tunnel','Veil','Orbit','Cathedral','Mandala','Aurora','Mist','Light','Wave','Lines','Emptiness','Aura'];
    const shapes=await page.locator('.xy-tl option').allTextContents();
-   assert.equal(shapes.length,30);assert.deepEqual(shapes.slice(0,14),originals);
-   assert.deepEqual(shapes.slice(14),['Tidal Glass','Thermal','Ember Sail','Strata','Twin Galaxies','Vortex Ring','Field Lines','Eclipse','Lightwell','Dust Dune','Prism','Caustics','Möbius Silk','Chladni Plate','Folded Star','Quasicrystal']);
+   assert.equal(shapes.length,35);assert.deepEqual(shapes.slice(0,14),originals);
+   assert.deepEqual(shapes.slice(14),['Tidal Glass','Thermal','Ember Sail','Strata','Twin Galaxies','Vortex Ring','Field Lines','Eclipse','Lightwell','Dust Dune','Prism','Caustics','Möbius Silk','Chladni Plate','Folded Star','Quasicrystal','Liquid Glass','Deep Current','Polar Light','Interference','Nebula']);
+   assert.equal(await text('#family-group option:last-child'),'Light currents');
    assert.equal(await page.getByRole('combobox',{name:'Sound / music',exact:true}).count(),1);
    await page.getByRole('button',{name:'About Tonglen',exact:true}).focus();await page.keyboard.press('Enter');
    assert.match(await text('.intro-text'),/Breathe in as the shape opens/);
    await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'app-language');
-   await choose('de');assert.equal(await text('#startBtn'),'Beginnen');assert.equal(await page.locator('html').getAttribute('lang'),'de');
+   await choose('de');assert.equal(await text('#startBtn'),'Beginnen');
+   assert.equal(await text('#family-group option:last-child'),'Lichtströme');
+   assert.deepEqual((await page.locator('.xy-tl option').allTextContents()).slice(30),['Flüssigglas','Tiefsee','Polarlicht','Interferenz','Sternennebel']);assert.equal(await page.locator('html').getAttribute('lang'),'de');
    await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.activeElement.id),'info-toggle-btn');
    for(const opener of ['open-music-settings','info-toggle-btn']){
     for(const close of ['Escape','dismiss']){

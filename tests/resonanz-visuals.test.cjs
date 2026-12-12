@@ -4,7 +4,7 @@ const doc={getElementById:()=>({style:{},classList:{toggle(){}},setAttribute(){}
 const scope={window:{},document:doc,navigator:{},performance,console};
 const {families,geometry,Atlas,App,Renderer}=vm.runInNewContext(html.slice(html.indexOf('    const safeStorage'),html.lastIndexOf("    document.addEventListener('DOMContentLoaded'"))+
     '\n({families:VISUAL_FAMILIES,geometry:typeof atlasGeometry==="function"&&atlasGeometry,Atlas:typeof SpatialAtlas==="function"&&SpatialAtlas,App:BreathApp,Renderer:InfiniteVisuals})',scope);
-const ids='tidal-glass thermal ember-sail strata twin-galaxies vortex-ring field-lines eclipse lightwell dust-dune prism caustics mobius-silk chladni-plate folded-star quasicrystal'.split(' ');
+const ids='tidal-glass thermal ember-sail strata twin-galaxies vortex-ring field-lines eclipse lightwell dust-dune prism caustics mobius-silk chladni-plate folded-star quasicrystal liquid-glass deep-current polar-light interference star-nebula'.split(' ');
 test('the atlas appends bilingual stable IDs',()=>{
     assert.deepEqual(Array.from(families.slice(14),f=>f.id),ids);
     for(const f of families.slice(14)) assert(f.name&&f.en);
@@ -12,7 +12,7 @@ test('the atlas appends bilingual stable IDs',()=>{
 test('every seed produces finite distinctive three-dimensional breathing surfaces even at low detail',()=>{
     assert.ok(geometry,'no shared world-space atlas yet');
     const signatures=new Set();
-    for(let i=14;i<30;i++){
+    for(let i=14;i<35;i++){
         const low=geometry(i,71,false),full=geometry(i,71,true);
         assert(low.position.length>45 && low.position.length<full.position.length,ids[i-14]);
         assert.deepEqual(low,geometry(i,71,false));
@@ -25,7 +25,35 @@ test('every seed produces finite distinctive three-dimensional breathing surface
         }
         assert(travel>.25 && maxZ-minZ>.08,ids[i-14]);signatures.add(JSON.stringify(low.position.slice(0,30)));
     }
-    assert.equal(signatures.size,16);
+    assert.equal(signatures.size,21);
+});
+test('light currents retain their material and depth as the mesh resolution changes',()=>{
+    for(let i=30;i<35;i++) for(const seed of [0,71,244149,0xffffffff]){
+        const low=geometry(i,seed,false),full=geometry(i,seed,true);
+        for(const mesh of [low,full]){
+            assert.equal(mesh.weave?.length,mesh.position.length,ids[i-14]);
+            assert(mesh.weave.every(Number.isFinite));
+            assert(mesh.index.every(j=>j<mesh.ink.length));
+            assert(mesh.ink.length<10000,'bounded surface budget');
+        }
+        const points=new Set();
+        const key=(mesh,j)=>[...mesh.weave.subarray(j,j+3),...mesh.position.subarray(j,j+3),...mesh.open.subarray(j,j+3)].join(',');
+        for(let j=0;j<full.position.length;j+=3)points.add(key(full,j));
+        for(let j=0;j<low.position.length;j+=3)assert(points.has(key(low,j)),ids[i-14]);
+    }
+});
+test('fallback light is painted in connected paths rather than overlapping triangle tiles',()=>{
+    scope.Path2D=class{moveTo(){}lineTo(){}closePath(){}};
+    const r={seed:71,scale:.54,depth:.5,form:.5,colorVariance:.86,light:.78,atmosphere:.43,complexity:.72,chaos:.28,motion:.37};
+    const atlas=new Atlas(),ctx={fillRect(){},fill(){this.tiles++},save(){},restore(){},beginPath(){this.n=0;},moveTo(){},
+        lineTo(x,y){assert(Number.isFinite(x+y));this.n++},stroke(){if(this.n>8)this.arcs++;}};
+    for(let i=30;i<35;i++){
+        ctx.tiles=ctx.arcs=0;
+        atlas.sync([{family:i,weight:1}],r,false,null,null);
+        atlas.project(ctx,390,844,.45,.6,.64,r,{r:94,g:114,b:145},{r:7,g:7,b:9},0,3.8);
+        assert.equal(ctx.tiles,0,ids[i-14]);
+        assert(ctx.arcs>=8,ids[i-14]);
+    }
 });
 test('crossfade groups identical atlas corners and keeps the remaining physical surfaces present',()=>{
     const r=Object.create(Renderer.prototype);

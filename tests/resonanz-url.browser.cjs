@@ -13,7 +13,7 @@ const url=process.env.ATEM_TEST_URL||'http://127.0.0.1:4173/';
             await page.getByText('Open the page',{exact:true}).click();
         await page.waitForFunction(()=>window.app);
         assert.equal(await page.locator('#startBtn').textContent(),'Begin');
-        assert.equal(await page.locator('.xy-tl option').count(),30);
+        assert.equal(await page.locator('.xy-tl option').count(),35);
         assert.equal(await page.locator('#soundSelect').inputValue(),'bowl-mp3');
         await page.locator('#startBtn').click();
         await page.waitForFunction(()=>app.isRunning && app.audio.buffers.bowl?.duration>0,null,{timeout:30000});
@@ -27,6 +27,6 @@ const url=process.env.ATEM_TEST_URL||'http://127.0.0.1:4173/';
         assert.equal(await page.evaluate(()=>window.micCalls),0);
         await page.locator('.info-dismiss').click();await page.locator('#stop-float').click();
         assert.deepEqual(errors,[]);
-        console.log('PASS served build: Begin, 30 shape choices, original bowl decoded, local font loaded, live DE switch, no microphone access.');
+        console.log('PASS served build: Begin, 35 shape choices, original bowl decoded, local font loaded, live DE switch, no microphone access.');
     } finally {await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -40,11 +40,11 @@ async function serveLocal(page) {
             await page.locator('#family-group').selectOption('0');
             assert.equal(await page.locator('#family-selector button').count(),14,'all original families still share one shelf');
             const catalog=[];
-            for(let group=0;group<5;group++){
+            for(let group=0;group<6;group++){
                 await page.locator('#family-group').selectOption(String(group));
                 catalog.push(...await page.locator('#family-selector button').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.family))));
             }
-            assert.deepEqual(catalog,Array.from({length:30},(_,i)=>i),'every family is selectable exactly once');
+            assert.deepEqual(catalog,Array.from({length:35},(_,i)=>i),'every family is selectable exactly once');
             assert.equal(await page.locator('.engine-switch').isVisible(),false);
             for(const id of ['lab-light','lab-motion','lab-response'])assert(await page.locator('#'+id).isVisible());
             assert.equal(await page.locator('#lab-complexity').isVisible(),false);
@@ -57,7 +57,7 @@ async function serveLocal(page) {
             await page.locator('#xy-pad-container > .btn').click();
             await page.locator('#ui-container .handle').click();
             await page.locator('#xy-pad-toggle-btn').click();assert(await page.locator('#xy-pad-window').isVisible());
-            assert.equal(await page.locator('.xy-tl option').count(),30);
+            assert.equal(await page.locator('.xy-tl option').count(),35);
             await page.locator('.xy-tl').selectOption('9');assert.equal(await page.evaluate(()=>app.labPadCorners.tl),9);
             const rect=await page.locator('#xy-pad').boundingBox();
             await page.mouse.move(rect.x+rect.width*.4,rect.y+rect.height*.4);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.6,rect.y+rect.height*.65,{steps:5});await page.mouse.up();
@@ -89,7 +89,7 @@ async function serveLocal(page) {
         await fallback.goto(url,{waitUntil:'domcontentloaded'});await fallback.waitForFunction(()=>window.app);
         assert.equal(await fallback.evaluate(()=>app.visualEngine),'projection');
         assert.ok(await fallback.evaluate(()=>app.infiniteViz.active && !!app.infiniteViz.projection));
-        assert.equal(await fallback.locator('.xy-tl option').count(),30);
+        assert.equal(await fallback.locator('.xy-tl option').count(),35);
         assert(await fallback.locator('#three-unavailable').isVisible()===false,'Fallback notice lives in the editor, not across the start menu');
         await fallback.locator('#desktop-viz-toggle').click();assert(await fallback.locator('#three-unavailable').isVisible());
         assert.deepEqual(fallbackErrors,[]);console.log('PASS graceful no-WebGL fallback');await fallback.close();

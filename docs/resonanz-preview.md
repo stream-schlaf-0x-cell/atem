@@ -1,8 +1,18 @@
 # Resonanz testen / Test the experiment
 
-Dies ist der Experimentalbranch. Die [normale Atem-App](https://stream-schlaf-0x-cell.github.io/atem/) ist unabhängig davon. Die 16 neuen Formen und die Gestaltungsregeln stehen im [Masterplan](superpowers/specs/2026-12-08-atem-resonanz.md). [Alle 16 neuen Formen im selben Licht ansehen](resonanz-formen.png): Dieser Kontaktbogen stammt aus dem Renderer, nicht aus einer Bildsimulation.
+Die [Resonanz-Vorschau auf GitHub Pages](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/) enthält 35 Formen. Die [Hauptseite](https://stream-schlaf-0x-cell.github.io/atem/) behält ihre 14 Formen. Zum Mischen den Stift öffnen und über dem Formenfeld **Lichtströme** wählen. Im XY-Pad lässt sich jede Form mit jeder anderen kombinieren.
 
-**[Experiment im Browser öffnen · Open the preview](https://raw.githack.com/stream-schlaf-0x-cell/atem/69bc36ebfb5c49ba88cb146ab1e9be206d5779ef/index.html)** — der externe Anbieter zeigt beim ersten Besuch eventuell „Open the page“. Der Link ist an den getesteten Stand gebunden. Mikrofon aus; App-Musik und eigene Dateien sind nutzbar.
+**[Vier Strömungen im Wechsel · Explore a four-way mix](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=mix)** — eine langsame Runde in sieben Atemzyklen. Die Einzellinks laden ein festes Motiv ohne automatischen Farb- oder Formwechsel. Der normale Start bleibt zufällig.
+
+| Studie · Study | Licht und Bewegung |
+|---|---|
+| [Flüssigglas · Liquid Glass](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=glas) | Wandernde Reflexe auf einer transparenten Haut |
+| [Tiefsee · Deep Current](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=tiefsee) | Drei aufsteigende und sich kreuzende Lichtbahnen |
+| [Polarlicht · Polar Light](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=polarlicht) | Ein gefalteter Lichtsaum mit senkrechten Schleiern |
+| [Interferenz · Interference](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=interferenz) | Knoten zwischen zwei wandernden Wellenquellen |
+| [Sternennebel · Nebula](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=sternennebel) | Gasschichten um einen dunklen Zwischenraum |
+
+Die beiden früheren Studien [Gezeitenhaut](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=seide) und [Thermik](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/?studie=strom) bleiben separat abrufbar. Hintergrund: [Lichtströme](lichtstroeme.md), [Masterplan](superpowers/specs/2026-12-08-atem-resonanz.md), [Kontaktbogen der früheren 16 Entwürfe](resonanz-formen.png).
 
 **Vom Branch auf dem eigenen Rechner:** Branch auschecken oder als ZIP laden und entpacken. Im Ordner mit der `index.html` ausführen:
 
@@ -10,9 +20,9 @@ Dies ist der Experimentalbranch. Die [normale Atem-App](https://stream-schlaf-0x
 node scripts/serve-resonanz.cjs
 ```
 
-[Lokal öffnen](http://localhost:4173/). Kein Installieren von Paketen, keine Anmeldung, keine Uploads. Der optionale Server ist nur auf diesem Rechner erreichbar und liefert ausschließlich die für die Vorschau aufgelisteten Dateien, nicht das Repository. Fürs Mikrofon ist die lokale Vorschau oder eine selbst kontrollierte HTTPS-Seite gedacht. Eine einfache HTTP-Adresse im WLAN reicht auf einem anderen Gerät dafür nicht. Auch ohne Mikrofon reagieren die Formen auf in der App abgespielte Musik und lokal ausgewählte Dateien. Im oben verlinkten Vorschau-Mirror fordert die App **keinen** Mikrofonzugriff an.
+[Lokal öffnen](http://localhost:4173/). Kein Installieren von Paketen, keine Anmeldung, keine Uploads. Der optionale Server ist nur auf diesem Rechner erreichbar und liefert ausschließlich die für die Vorschau aufgelisteten Dateien, nicht das Repository. Fürs Mikrofon ist die lokale Vorschau oder eine selbst kontrollierte HTTPS-Seite gedacht. Eine einfache HTTP-Adresse im WLAN reicht auf einem anderen Gerät dafür nicht. Auch ohne Mikrofon reagieren die Formen auf in der App abgespielte Musik und lokal ausgewählte Dateien. Die Vorschau fragt erst nach dem Mikrofon, wenn du es ausdrücklich als Quelle wählst.
 
-**English:** Open the branch locally with the command above. Choose **English** in the info panel. Select **Begin** for the usual session. Use the pencil to explore shapes; the XY pad blends four of them. Under **Music response**, choose app music, a local file or a microphone you explicitly enable. The shape can follow a beat without changing your breath. A separate control can link a free, even rhythm to the beat. Tracks composed for a fixed pace and gradual slowing keep their own timing.
+**English:** [Open the preview](https://stream-schlaf-0x-cell.github.io/atem/preview/resonanz/) or run the branch locally with the command above. Choose **English** in the info panel. Select **Begin** for the usual session. Use the pencil to explore shapes; the XY pad blends four of them. Under **Music response**, choose app music, a local file or a microphone you explicitly enable. The shape can follow a beat without changing your breath. A separate control can link a free, even rhythm to the beat. Tracks composed for a fixed pace and gradual slowing keep their own timing.
 
 ## What this preview includes
 
@@ -23,7 +33,7 @@ node scripts/serve-resonanz.cjs
 
 The two inherited cue files are byte-for-byte unchanged from the existing public app (present since `1b509c2`); the experiment adds no recordings. The catalogue entries above list the [Pixabay Content License](https://pixabay.com/service/license-summary/). The local singing bowl is 12.576 s, SHA-256 `340a114666ee096e0260436aae2ded54ef7ab17ba8aecb385e7a83829e2f348d`; the water is 180.976 s, SHA-256 `dcb373fd67873546b2da53fd3e26e9008a63728efa3cc15a24f27893f74c1236`. These fingerprints identify the tested files, not a licence certificate. Do not package them for a wider release until the source of the exact recordings is confirmed or an authorised replacement is agreed.
 
-## What was measured
+## Earlier measurements (before Light currents)
 
 Chrome, software WebGL (SwiftShader), identical seed, palette and XY position, with drive off. Each sample covers 6.2 seconds after 2.2 seconds of warm-up. These short bench runs compare identical workloads; they are **not measurements on a real iPad or a 2014 Mac**.
 

@@ -38,7 +38,7 @@ const base = 'https://atem-layout-test.invalid/';
             const basic = await page.locator('#three-controls > .lab-slider-grid').first().locator('input').evaluateAll(inputs => inputs.map(input => Math.round(input.getBoundingClientRect().width)));
             assert.equal(basic.length, 3);
             assert(basic.every(width => width >= 100), `Three basic sliders need usable width: ${viewport.width} ${basic}`);
-            for(let group=0;group<5;group++){
+            for(let group=0;group<6;group++){
                 await page.locator('#family-group').selectOption(String(group));
                 const clipped = await page.locator('#family-selector button').evaluateAll(buttons => buttons.filter(button => button.scrollWidth > button.clientWidth + 1).map(button => button.textContent));
                 assert.deepEqual(clipped, [], `Form names must not be truncated at ${viewport.width} (group ${group})`);

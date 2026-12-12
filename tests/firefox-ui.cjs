@@ -39,7 +39,7 @@ function command(method,params={}){return new Promise((resolve,reject)=>{const i
     assert.equal(editor.visible,'flex');assert.equal(editor.forms,14);assert.equal(editor.advanced,true);assert.equal(editor.chaos,true);
     if(local){
         const families=await evaluate(`(()=>{const sel=document.getElementById('family-group'),list=[];for(const opt of sel.options){sel.value=opt.value;sel.dispatchEvent(new Event('change'));list.push(...Array.from(document.querySelectorAll('#family-selector button'),e=>Number(e.dataset.family)));}sel.value='0';sel.dispatchEvent(new Event('change'));return JSON.stringify(list);})()`);
-        assert.deepEqual(families,Array.from({length:30},(_,i)=>i));
+        assert.deepEqual(families,Array.from({length:35},(_,i)=>i));
     }
     if(local){
         const layout=await evaluate(`(()=>{const basic=[...document.querySelectorAll('#three-controls > .lab-slider-grid input')].map(x=>x.getBoundingClientRect().width);const clipped=[...document.querySelectorAll('#family-selector button')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent);const input=document.getElementById('lab-color-drift');input.scrollIntoView({block:'end'});const r=input.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return JSON.stringify({basic,clipped,hit:hit===input,space:input.closest('.visual-editor-content').getBoundingClientRect().bottom-r.bottom});})()`);
