@@ -12,7 +12,7 @@ function command(method,params={}){return new Promise((resolve,reject)=>{const i
     await command('browsingContext.setViewport',{context,viewport:{width:1024,height:768}});
     const local=process.env.ATEM_LOCAL_HTML==='1';
     const url=local?'data:text/html;charset=utf-8;base64,'+fs.readFileSync(path.join(__dirname,'..','index.html')).toString('base64')
-        :process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/atem/preview/ui-polish/';
+        :process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/atem/';
     await command('browsingContext.navigate',{context,url,wait:'interactive'});
     const evaluate=async expression=>{const result=await command('script.evaluate',{expression,target:{context},awaitPromise:true});if(result.type==='exception')throw new Error(result.exceptionDetails.text);return JSON.parse(result.result.value);};
     const initial=await evaluate(`JSON.stringify({engine:app.visualEngine,drives:[app.evolveActive,app.colorDriftActive,app.evolveCycles,app.colorDriftCycles],sound:document.getElementById('soundSelect').value,menu:document.getElementById('ui-container').innerText,start:(()=>{const r=document.getElementById('startBtn').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()})`);

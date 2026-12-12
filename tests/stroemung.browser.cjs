@@ -100,25 +100,35 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), pa
       for (const name of ['glas','tiefsee','polarlicht','interferenz','sternennebel']) {
         await page.goto(url+'?studie='+name);
         await page.waitForFunction(()=>window.app?.visualRecipe,null,{timeout:8000});
-        const edge=await page.evaluate(()=>{
-          const r=app.infiniteViz, canvas=document.createElement('canvas');
-          canvas.width=420;canvas.height=194;
-          const ctx=canvas.getContext('2d',{willReadFrequently:true});
-          let peak=0;
-          for(const t of [0,1.3,2.9,4,5.1]){
-            r.frameBudget.level=3;r.frameBudget.resetTiming();r.lastFrame=1000;
-            r.breath=r.shownBreath=1;if(r.uniforms)r.uniforms.uBreath.value=1;
-            r.reducedMotion=false;r.atlasTime=t;r.animate(1000);cancelAnimationFrame(r.raf);
-            ctx.drawImage(r.canvas,0,0,420,194);
-            for(const y of [0,192]){
-              const p=ctx.getImageData(0,y,420,2).data;
-              for(let i=4;i<p.length;i+=4)peak=Math.max(peak,p[i]+p[i+1]+p[i+2]-p[0]-p[1]-p[2]);
+        for(const fine of software ? [false] : [false,true]){
+          const edge=await page.evaluate(fine=>{
+            const r=app.infiniteViz, canvas=document.createElement('canvas');
+            // A visible surface keeps its initial mesh across quality changes. Exercise
+            // both startup paths explicitly, regardless of when the first RAF fired.
+            if(!r.projection){
+              r.atlas.sync([],r.recipe,fine,r.atlasRoot,r.uniforms);
+              r.atlas.sync(r.atlasMix,r.recipe,fine,r.atlasRoot,r.uniforms);
             }
-          }
-          return peak;
-        });
-        console.log('landscape edge',name,edge);
-        assert.ok(edge<43,name+' reaches landscape edge at full inhale: '+edge);
+            r.flowTime=r.autoYaw=r.pulse=r.turnAccent=0;
+            canvas.width=420;canvas.height=194;
+            const ctx=canvas.getContext('2d',{willReadFrequently:true});
+            let peak=0;
+            for(const t of [0,1.3,2.9,3.75,4,5.1]){
+              r.frameBudget.level=3;r.frameBudget.resetTiming();r.lastFrame=1000;
+              r.breath=r.shownBreath=1;if(r.uniforms)r.uniforms.uBreath.value=1;
+              r.reducedMotion=false;r.atlasTime=t;r.animate(1000);cancelAnimationFrame(r.raf);
+              ctx.drawImage(r.canvas,0,0,420,194);
+              for(const y of [0,192]){
+                const p=ctx.getImageData(0,y,420,2).data;
+                for(let i=4;i<p.length;i+=4)peak=Math.max(peak,p[i]+p[i+1]+p[i+2]-p[0]-p[1]-p[2]);
+              }
+            }
+            return peak;
+          },fine);
+          const mode=software?'canvas':fine?'fine':'coarse';
+          console.log('landscape edge',name,mode,edge);
+          assert.ok(edge<43,name+' ('+mode+') reaches landscape edge at full inhale: '+edge);
+        }
       }
       assert.deepEqual(errors,[]);
     } finally {await b.close();}

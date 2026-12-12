@@ -2123,7 +2123,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     float caustic=glint(beam,.07)+.42*glint(beam+.17,.041);
                     float threads=line(lane*(9.+25.*detail)+.39*surge,.12);
                     float wave=.5+.5*cos(2.4*y+9.*lane+1.26*sin(4.*u+.75*t));
-                    float windowLight=smoothstep(.0,.28,u)*(1.-smoothstep(.72,1.,u))
+                    // Feather the tail before a fine-mesh highlight can hit the lower edge at full inhale.
+                    float windowLight=smoothstep(.0,.11,u)*smoothstep(.0,.28,u)*(1.-smoothstep(.72,1.,u))
                                     *smoothstep(.0,.27,v)*(1.-smoothstep(.73,1.,v));
                     energy=windowLight*(.075+.22*haze+.51*threads+.95*caustic+.27*wave*wave)
                                       *(.63+.44*wave+.19*surge);

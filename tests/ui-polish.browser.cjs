@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
 const local=process.env.ATEM_LOCAL_HTML==='1';
-const url=local?'https://atem-layout-test.invalid/':process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/atem/preview/ui-polish/';
+const url=local?'https://atem-layout-test.invalid/':process.env.ATEM_TEST_URL||'https://stream-schlaf-0x-cell.github.io/atem/';
 const html=local?fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'):null;
 async function serveLocal(page) {
     if(local)await page.route('**/*',route=>route.request().url()===url
