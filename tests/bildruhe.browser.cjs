@@ -29,6 +29,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
                 app.setVisualBreath(.72,'in');gl.uniforms.uBreath.value=flat.breathValue=.72;
                 gl.turnAccent=gl.pulse=flat.tapPulse=0;
                 gl.flowTime=1.8/.19-.044;
+                // Cross the real turning points as well as the old sawtooth wrap.
+                gl.tunnelPhase=(mixed?2:1)*Math.PI-.044*.19/.9;
                 gl.frameBudget.level=flat.frameBudget.level=3;
                 gl.frameBudget.resetTiming();flat.frameBudget.resetTiming();gl.lastFrame=flat.lastFrameTime=0;
                 let prev=null,prevZ=null,maxDelta=0,maxZ=0,range=255;
