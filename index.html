@@ -854,17 +854,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     /* V4: Visual config uses V2's subtle alpha values */
     // Let measured rendering headroom, not the user agent, decide the sustained budget.
     const renderLevels = [
-        { fps: 30, dpr: .36, pixels: 240000, detail: .18 },
-        { fps: 30, dpr: .65, pixels: 650000, detail: .42 },
-        { fps: 30, dpr: .9, pixels: 1150000, detail: .65 },
-        { fps: 60, dpr: 1.12, pixels: 1900000, detail: .84 },
-        { fps: 60, dpr: 1.46, pixels: 3250000, detail: 1 }
+        { fps: 30, dpr: .5, pixels: 380000, detail: .22 },
+        { fps: 30, dpr: 1, pixels: 1350000, detail: .52 },
+        { fps: 30, dpr: 1.35, pixels: 2100000, detail: .71 },
+        { fps: 60, dpr: 1.75, pixels: 3300000, detail: .88 },
+        { fps: 60, dpr: 2, pixels: 4400000, detail: 1 }
     ];
     class AdaptiveFrameBudget {
         constructor(level) {
             this.level = level;
             this.refresh = 1000 / 60;
             this.upgradeAfter = 0;
+            this.retryDelay = 4200;
+            this.lastUpgrade = -Infinity;
+            this.ticks = [];
             this.resetTiming();
         }
         get profile() { return renderLevels[this.level]; }
@@ -874,9 +877,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         clearWindow() {
             this.sampleCount = this.sampleTime = this.slowFrames = this.work = 0;
             this.fastest = Infinity; this.slowest = 0;
+            this.ticks.length = 0;
         }
         resetTiming() {
             this.rafAt = this.drawAt = null;
+            this.warmUntil = null;
             this.gap = 0;
             this.goodWindows = 0;
             this.clearWindow();
@@ -885,19 +890,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             return this.refresh * Math.max(1, Math.round(1000 / (fps * this.refresh)));
         }
         begin(stamp) {
+            if (this.warmUntil === null) this.warmUntil = stamp + 1050;
             if (this.rafAt !== null) {
                 const delta = stamp - this.rafAt;
                 if (delta >= 4) {
                     this.fastest = Math.min(this.fastest, delta);
                     this.slowest = Math.max(this.slowest, delta);
-                    if (delta < this.refresh * .82) this.refresh = delta;
+                    if (this.ticks.length < 200) this.ticks.push(delta);
                 }
             }
             this.rafAt = stamp;
             this.interval = this.intervalFor(this.profile.fps);
             this.gap = this.drawAt === null ? 0 : stamp - this.drawAt;
             // rAF is clocked by the display. Align skips to whole ticks with jitter tolerance.
-            if (this.drawAt !== null && this.gap < this.interval - Math.min(1.4, this.refresh * .16)) return false;
+            if (this.drawAt !== null && this.gap < this.interval - Math.min(3, this.refresh * .32)) return false;
             this.drawAt = stamp;
             return true;
         }
@@ -911,6 +917,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const slow = this.slowFrames / this.sampleCount;
             const frameTime = this.sampleTime / this.sampleCount;
             const work = this.work / this.sampleCount;
+            // A single short rAF interval isn't a faster display. Use typical callback
+            // timing, not the fastest sample, and ignore shader compilation at startup.
+            if(this.ticks.length>=5){
+                this.ticks.sort((a,b)=>a-b);
+                const median=this.ticks[this.ticks.length>>1];
+                if(median<=19 && (median<this.refresh*.84 || this.fastest>this.refresh*1.14)){
+                    this.refresh=1000/Math.round(1000/median);
+                }
+            }
             // A stable 30–50 Hz browser clock may be a display or power-saving limit.
             // Infer it only from a narrow distribution and ample CPU headroom. Slow,
             // irregular callbacks and long render work remain load, not a new clock.
@@ -921,20 +936,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.clearWindow();
                 return;
             }
+            if (stamp < this.warmUntil) { this.clearWindow(); return; }
             if (slow > .23 || (slow > .08 && frameTime > this.interval * 1.3) || work > this.interval * .68) {
                 const drop = frameTime > this.interval * 2.2 && slow > .65 ? 2 : 1;
                 this.level = Math.max(0, this.level - drop);
-                this.upgradeAfter = stamp + 4200;
+                // A failed probe isn't permission to resize the buffers every few seconds.
+                this.retryDelay = stamp - this.lastUpgrade < 2600 ? Math.min(60000, this.retryDelay * 3) : 4200;
+                this.lastUpgrade = -Infinity;
+                this.upgradeAfter = stamp + this.retryDelay;
                 this.goodWindows = 0;
             } else if (this.level < renderLevels.length - 1 && slow < .08 && frameTime < this.interval * 1.12 &&
                 work < this.intervalFor(renderLevels[this.level + 1].fps) * .46) {
                 if (++this.goodWindows >= 3 && stamp >= this.upgradeAfter) {
                     this.level++;
+                    this.lastUpgrade = stamp;
                     this.upgradeAfter = stamp + 2400;
                     this.goodWindows = 0;
                 }
             } else this.goodWindows = 0;
-            if (this.fastest <= 21) this.refresh = this.fastest;
             this.clearWindow();
         }
     }
@@ -996,13 +1015,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.tapPulse = 0; this.phase = 'hold-empty';
             this.audioBass = 0;
             this.visualTime = 0;
+            this.randomnessTime = 0;
+            this.mistPresence = this.mistDetail = 1;
             this.lastFrameTime = performance.now();
             this.active = true; this.hybridActive = false; this.hybridMixStrength = 0;
             this.manualYaw = 0; this.manualPitch = 0;
             this.manualVelocityYaw = 0; this.manualVelocityPitch = 0; this.manualDragging = false;
             this.autoRotation = 0;
             const cores = Number(navigator.hardwareConcurrency || 4);
-            this.frameBudget = new AdaptiveFrameBudget(cores <= 4 ? 2 : 3);
+            this.frameBudget = new AdaptiveFrameBudget(cores <= 4 && navigator.deviceMemory > 0 && navigator.deviceMemory <= 2 ? 2 : 3);
             this.drawFrame = stamp => this.animate(stamp);
             document.addEventListener('visibilitychange', () => {
                 this.frameBudget.resetTiming();
@@ -1107,7 +1128,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const rect = this.canvas.parentElement.getBoundingClientRect();
                 width = Math.max(1, rect.width); height = Math.max(1, rect.height);
             }
-            const ratio = this.frameBudget.pixelRatio(width, height, this.hybridActive ? 1 : this.config.dpr);
+            const ratio = this.frameBudget.pixelRatio(width, height, this.hybridActive ? window.devicePixelRatio || 1 : this.config.dpr);
             const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
             const sizeChanged = width !== this.width || height !== this.height;
             this.viewportDirty = false;
@@ -1259,6 +1280,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const motionCap = Math.min(24, Math.max(18.5, budget.interval * 1.06));
             const dt = Math.min(motionCap, Math.max(0, rawDt));
             this.visualTime += dt;
+            // Integrate speed changes; XY drift must never retime the whole session.
+            this.randomnessTime += dt * this.randomness;
+            const mistBlend = 1 - Math.exp(-dt / 220);
+            this.mistPresence += ((this.phase === 'out' ? .8 : 1) - this.mistPresence) * mistBlend;
+            this.mistDetail += (budget.profile.detail - this.mistDetail) * mistBlend;
             const breathBlend = 1 - Math.exp(-dt * 0.018);
             this.breathValue += (this.breathTarget - this.breathValue) * breathBlend;
             this.stepManualRotation(dt);
@@ -1359,7 +1385,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             let attraction = 0.0005;
             if (this.phase === 'out') attraction = 0.0008;
             else if (this.phase === 'hold-full') attraction = 0.001;
-            const activeCount = Math.floor(this.pCount * (0.1 + this.intensity * 0.9) * this.frameBudget.profile.detail);
+            const activeCount = Math.floor(this.pCount * (0.1 + this.intensity * 0.9) * this.mistDetail);
+            const alphaMult = (0.5 + this.breathValue * 0.5) * this.mistPresence;
 
             for (let i = 0; i < activeCount; i++) {
                 if (++this.p_life[i] > this.p_maxLife[i]) this.resetParticle(i);
@@ -1378,11 +1405,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.p_x[i] += (this.p_vx[i] *= 0.92);
                 this.p_y[i] += (this.p_vy[i] *= 0.92);
                 const lifeProg = this.p_life[i] / this.p_maxLife[i];
-                let alphaMult = (0.5 + this.breathValue * 0.5) * (this.phase === 'out' ? 0.8 : 1);
                 const alpha = Math.sin(lifeProg * Math.PI) * this.p_baseAlpha[i] * alphaMult * layerOpacity * (0.5 + this.intensity * 0.5) * luminanceGain;
                 const size = this.p_size[i] * (0.8 + this.breathValue * 0.8) * (1 + this.tapPulse * 0.4);
-                /* V4: V2's exact pulseBoost formula for mist particles */
-                this.ctx.globalAlpha = Math.min(1, alpha + pulseBoost);
+                this.ctx.globalAlpha = Math.min(1, alpha + pulseBoost * layerOpacity);
                 if(this.particleSprite) this.ctx.drawImage(this.particleSprite, this.p_x[i] - size/2, this.p_y[i] - size/2, size, size);
             }
             this.ctx.globalAlpha = 1.0;
@@ -1485,7 +1510,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const luminanceGain = this.luminanceGain();
             const baseScale = Math.min(this.width, this.height) * 0.3;
             const rBase = (baseScale * (0.4 + this.breathValue * 0.6)) * (1 + this.tapPulse * 0.04);
-            const time = this.visualTime * (0.0003 + this.randomness * 0.0002);
+            const time = this.visualTime * 0.0003 + this.randomnessTime * 0.0002;
             const distortion = (20 * this.breathValue + (this.randomness * 5)) * this.intensity;
             this.ctx.beginPath();
             for(let i=0; i<=100; i++) {
@@ -1509,7 +1534,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         /* V4 RIPPLE: V2's quadratic randomness wobble */
         renderRipple(pulseBoost) {
             const luminanceGain = this.luminanceGain();
-            const t = this.visualTime * (0.0002 + this.randomness * 0.0001);
+            const t = this.visualTime * 0.0002 + this.randomnessTime * 0.0001;
             const count = Math.max(3, Math.floor(8 * this.intensity));
             const maxD = Math.min(this.width, this.height);
             const segments = 60 + Math.floor(this.randomness * 40);
@@ -1538,7 +1563,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         /* V4 LUMA: Exact V2 mandala rendering */
         renderLuma(pulseBoost) {
             const luminanceGain = this.luminanceGain();
-            const t = this.visualTime * (0.0004 + this.randomness * 0.001);
+            const t = this.visualTime * 0.0004 + this.randomnessTime * 0.001;
             const baseR = Math.min(this.width, this.height) * 0.20;
             const innerR = baseR * (0.5 + this.breathValue * 0.8) * (1 + Math.sin(t)*0.05) * (1 + this.tapPulse * 0.08);
             const g1 = this.ctx.createRadialGradient(this.centerX, this.centerY, 0, this.centerX, this.centerY, innerR);
@@ -1632,7 +1657,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
             this.memory = Number(navigator.deviceMemory || 0);
             this.cores = Number(navigator.hardwareConcurrency || 4);
-            const lowHardware = this.cores <= 4 && (this.memory === 0 || this.memory <= 4);
+            const lowHardware = this.cores <= 4 && this.memory > 0 && this.memory <= 2;
             this.frameBudget = new AdaptiveFrameBudget(lowHardware ? 2 : 3);
             this.drawFrame = stamp => this.animate(stamp);
             this.maxPoints = this.iosStandalone ? 6500 : (this.mobile ? 7200 : 9000);
@@ -1822,7 +1847,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 }`;
             const fragmentShader = `
                 precision highp float;
-                uniform float uLight, uAtmosphere, uPulse, uResponse;
+                uniform float uLight, uAtmosphere, uPulse, uResponse, uLayerWeight;
                 varying mediump float vAlpha; varying mediump float vSpark; varying mediump float vDust; varying mediump vec3 vParticleColor;
                 void main(){
                     vec2 q=gl_PointCoord-0.5; float d=length(q);
@@ -1832,7 +1857,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     vec3 color=vParticleColor;
                     float lightHot=uLight*uLight*uLight;
                     color*=0.52+halo*uLight*0.14+core*(0.86+uLight*0.72+lightHot*1.65+uPulse*0.42*uResponse+vSpark);
-                    float alpha=halo*vAlpha*(0.76+uAtmosphere*0.24)+core*(vSpark*(0.22+vDust*0.24)+lightHot*0.055);
+                    float alpha=halo*vAlpha*(0.76+uAtmosphere*0.24)+core*(vSpark*(0.22+vDust*0.24)+lightHot*0.055)*smoothstep(0.0,0.12,uLayerWeight);
                     gl_FragColor=vec4(color,alpha);
                 }`;
             const sharedPosition = new T.BufferAttribute(new Float32Array(this.maxPoints * 3), 3);
@@ -2032,7 +2057,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.coreBlend = Math.pow(Math.min(1, this.coreBlend), 1.45);
             this.ringBlend = Math.min(1, this.ringBlend);
             this.uniforms.uCoreWeight.value = this.coreBlend;
-            const budgetKey = this.layerFamilies.join(',') + '|' + this.layerBudgetWeights.map(weight => Math.round(weight*24)).join(',');
+            const budgetKey = this.layerBudgetWeights.reduce((mask, w, i) => w > .002 ? mask | (1 << i) : mask, 0);
             if (budgetKey !== this.lastBudgetKey) { this.lastBudgetKey = budgetKey; this.updateDrawRange(); }
         }
         beginManualRotation() {
@@ -2101,7 +2126,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const perLayerBudget = Math.max(160, Math.floor(requested * this.qualityScale));
             this.currentPointCount = 0;
             this.particleLayers.forEach((layer, index) => {
-                const active = this.layerBudgetWeights[index] > 0.025;
+                const active = this.layerBudgetWeights[index] > 0.002;
                 const count = active ? Math.min(this.maxPoints, perLayerBudget) : 0;
                 layer.geometry.setDrawRange(0, count);
                 layer.points.visible = count > 0;
@@ -2117,7 +2142,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.viewportDirty = false;
             }
             const width = this.viewWidth, height = this.viewHeight;
-            const native = Math.min(window.devicePixelRatio || 1, this.iosStandalone ? 1.32 : 2);
+            const native = Math.min(window.devicePixelRatio || 1, 2);
             const ratio = this.renderPixelRatio = this.frameBudget.pixelRatio(width, height, native);
             const pixelWidth = Math.max(1, Math.floor(width * ratio)), pixelHeight = Math.max(1, Math.floor(height * ratio));
             if (pixelWidth !== this.lastPixelWidth || pixelHeight !== this.lastPixelHeight) {
@@ -2130,8 +2155,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (aspect !== this.camera.aspect) {
                 this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
             }
-            // Lower raster resolution must not inflate sprites in screen space.
-            this.uniforms.uPointScale.value = Math.min(width, height) / 720 * Math.min(1, ratio);
+            // gl_PointSize is in buffer pixels. Keep the same screen-space diameter
+            // through all quality steps, with the old balanced Retina size as reference.
+            this.uniforms.uPointScale.value = Math.min(width, height) / 720 * ratio / Math.min(1.25, native);
         }
         stepQuality(dt) {
             const difference = this.qualityTarget - this.qualityScale;
@@ -2231,7 +2257,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 layer.sprite.scale.set(scale * (1 + this.recipe.depth * 0.12), scale * (index ? 0.76 : 0.88), 1);
             });
             const tunnelBlend = this.layerFamilies.reduce((sum, family, index) => sum + (family === 2 ? this.layerBudgetWeights[index] : 0), 0);
-            const tunnelTravel = ((this.flowTime*(0.08+this.recipe.motion*0.22))%1.8) * Math.min(1, tunnelBlend);
+            // Continuous glide over the original camera range, even in four-way mixes.
+            this.tunnelPhase = (this.tunnelPhase || 0) + flowDt * .001 * (.08 + this.recipe.motion * .22) / .9;
+            const tunnelTravel = .9 * (1 - Math.cos(this.tunnelPhase)) * Math.min(1, tunnelBlend);
             this.camera.position.z = 8.4 - tunnelTravel;
             this.camera.position.x = Math.sin(this.flowTime*0.08)*this.recipe.depth*0.28*(0.4+this.drift.x);
             this.camera.position.y = Math.cos(this.flowTime*0.065)*this.recipe.warp*0.16;
@@ -2550,6 +2578,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.qualityTier = visualConfig[storedQuality] ? storedQuality : 'performance';
             this.viz = new BreathVisuals(document.getElementById('viz-canvas'), visualConfig[this.qualityTier]);
             this.infiniteViz = new InfiniteVisuals(document.getElementById('three-canvas'));
+            // On a software GPU both canvases compete for the same CPU at launch.
+            if (this.infiniteViz.frameBudget.level === 0) this.viz.frameBudget.level = 1;
             this.visualEngine = 'canvas';
             this.visualTargets = new Set(['family','form','motion','depth','light','complexity','atmosphere','rotation','response','colorVariance','chaos','color']);
             this.visualHistoryStack = [];

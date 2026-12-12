@@ -21,7 +21,14 @@ test('authored shapes, shaders, palette formulas and family ranges still match t
     const current=subjects(), prior=subjects(baseline);
     for (const [renderer,methods] of [['InfiniteVisuals',['buildParticles','buildNebula','buildCore','buildRings','reseed','setColor']],
             ['BreathVisuals',['renderCircle','renderRipple','renderLuma','renderLeere','renderAura','refreshColorPalette']]]) {
-        for (const method of methods) assert.equal(current[renderer].prototype[method].toString(),prior[renderer].prototype[method].toString(),renderer+'.'+method);
+        for (const method of methods) {
+            // Allow only the continuous phase clock and the near-zero XY highlight envelope.
+            const authored=current[renderer].prototype[method].toString()
+                .replace('uResponse, uLayerWeight;', 'uResponse;')
+                .replace('*smoothstep(0.0,0.12,uLayerWeight)', '')
+                .replace(/this\.visualTime \* (0\.\d+) \+ this\.randomnessTime \* (0\.\d+)/g,'this.visualTime * ($1 + this.randomness * $2)');
+            assert.equal(authored,prior[renderer].prototype[method].toString(),renderer+'.'+method);
+        }
     }
     const scripts=html=>[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(item=>item[1]);
     assert.equal(hash(scripts(source)[0]),hash(scripts(baseline)[0]));
