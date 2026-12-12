@@ -66,6 +66,17 @@ test('a stable 30 or 40 Hz browser limit is not mistaken for overload', () => {
     }
 });
 
+test('moving out of a browser power-saving limit does not halve the faster cadence',()=>{
+    for (const [from,to] of [[30,40],[30,50],[40,50],[30,60],[60,120]]) for (const reset of [true,false]){
+        const b=new subjects.budget(3);
+        playFrames(b,0,from,8,2);
+        if(reset)b.resetTiming();
+        playFrames(b,8000,to,8,2);
+        assert.equal(playFrames(b,16000,to,2,2),Math.min(60,to),from+' to '+to);
+        assert.equal(b.profile.detail,1);
+    }
+});
+
 test('ordinary timestamp jitter must not halve the frame rate or trip the load governor', () => {
     for (const hz of [60, 120]) {
         const b = new subjects.budget(3), draws = [];
