@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
-    <meta name="atem-build" content="v5.2-atemverlangsamung-adaptiv-2026-12-08">
+    <meta name="atem-build" content="v5.2-atemverlangsamung-bildruhe-2026-12-12">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -854,17 +854,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     /* V4: Visual config uses V2's subtle alpha values */
     // Let measured rendering headroom, not the user agent, decide the sustained budget.
     const renderLevels = [
-        { fps: 30, dpr: .36, pixels: 240000, detail: .18 },
-        { fps: 30, dpr: .65, pixels: 650000, detail: .42 },
-        { fps: 30, dpr: .9, pixels: 1150000, detail: .65 },
-        { fps: 60, dpr: 1.12, pixels: 1900000, detail: .84 },
-        { fps: 60, dpr: 1.46, pixels: 3250000, detail: 1 }
+        { fps: 30, dpr: .5, pixels: 380000, detail: .22 },
+        { fps: 30, dpr: 1, pixels: 1350000, detail: .52 },
+        { fps: 30, dpr: 1.35, pixels: 2100000, detail: .71 },
+        { fps: 60, dpr: 1.75, pixels: 3300000, detail: .88 },
+        { fps: 60, dpr: 2, pixels: 4400000, detail: 1 }
     ];
     class AdaptiveFrameBudget {
         constructor(level) {
             this.level = level;
             this.refresh = 1000 / 60;
             this.upgradeAfter = 0;
+            this.retryDelay = 4200;
+            this.lastUpgrade = -Infinity;
+            this.ticks = [];
             this.resetTiming();
         }
         get profile() { return renderLevels[this.level]; }
@@ -874,9 +877,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         clearWindow() {
             this.sampleCount = this.sampleTime = this.slowFrames = this.work = 0;
             this.fastest = Infinity; this.slowest = 0;
+            this.ticks.length = 0;
         }
         resetTiming() {
             this.rafAt = this.drawAt = null;
+            this.warmUntil = null;
             this.gap = 0;
             this.goodWindows = 0;
             this.clearWindow();
@@ -885,19 +890,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             return this.refresh * Math.max(1, Math.round(1000 / (fps * this.refresh)));
         }
         begin(stamp) {
+            if (this.warmUntil === null) this.warmUntil = stamp + 1050;
             if (this.rafAt !== null) {
                 const delta = stamp - this.rafAt;
                 if (delta >= 4) {
                     this.fastest = Math.min(this.fastest, delta);
                     this.slowest = Math.max(this.slowest, delta);
-                    if (delta < this.refresh * .82) this.refresh = delta;
+                    if (this.ticks.length < 200) this.ticks.push(delta);
                 }
             }
             this.rafAt = stamp;
             this.interval = this.intervalFor(this.profile.fps);
             this.gap = this.drawAt === null ? 0 : stamp - this.drawAt;
             // rAF is clocked by the display. Align skips to whole ticks with jitter tolerance.
-            if (this.drawAt !== null && this.gap < this.interval - Math.min(1.4, this.refresh * .16)) return false;
+            if (this.drawAt !== null && this.gap < this.interval - Math.min(3, this.refresh * .32)) return false;
             this.drawAt = stamp;
             return true;
         }
@@ -911,30 +917,40 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const slow = this.slowFrames / this.sampleCount;
             const frameTime = this.sampleTime / this.sampleCount;
             const work = this.work / this.sampleCount;
+            // A single short rAF interval isn't a faster display. Use typical callback
+            // timing, not the fastest sample, and ignore shader compilation at startup.
+            this.ticks.sort((a,b)=>a-b);
+            const median = this.ticks[this.ticks.length >> 1];
             // A stable 30–50 Hz browser clock may be a display or power-saving limit.
-            // Infer it only from a narrow distribution and ample CPU headroom. Slow,
-            // irregular callbacks and long render work remain load, not a new clock.
-            if (this.fastest >= 20 && this.fastest <= 34.5 && this.fastest > this.refresh * 1.15 &&
-                this.slowest < this.fastest * 1.14 && work < this.fastest * .52) {
-                this.refresh = this.fastest;
+            // A slower limit needs a narrow distribution. A faster median with CPU
+            // headroom is sufficient to exit it, even with an occasional missed tick.
+            const clockChanged = Math.abs(median / this.refresh - 1) > .12;
+            const browserClock = median <= 34.5 && work < median * .52 &&
+                (median < this.refresh || this.slowest < this.fastest * 1.14);
+            if (this.ticks.length >= 5 && clockChanged && (median <= 19 || browserClock)) {
+                this.refresh = 1000 / Math.round(1000 / median);
                 this.goodWindows = 0;
                 this.clearWindow();
                 return;
             }
+            if (stamp < this.warmUntil) { this.clearWindow(); return; }
             if (slow > .23 || (slow > .08 && frameTime > this.interval * 1.3) || work > this.interval * .68) {
                 const drop = frameTime > this.interval * 2.2 && slow > .65 ? 2 : 1;
                 this.level = Math.max(0, this.level - drop);
-                this.upgradeAfter = stamp + 4200;
+                // A failed probe isn't permission to resize the buffers every few seconds.
+                this.retryDelay = stamp - this.lastUpgrade < 2600 ? Math.min(60000, this.retryDelay * 3) : 4200;
+                this.lastUpgrade = -Infinity;
+                this.upgradeAfter = stamp + this.retryDelay;
                 this.goodWindows = 0;
             } else if (this.level < renderLevels.length - 1 && slow < .08 && frameTime < this.interval * 1.12 &&
                 work < this.intervalFor(renderLevels[this.level + 1].fps) * .46) {
                 if (++this.goodWindows >= 3 && stamp >= this.upgradeAfter) {
                     this.level++;
+                    this.lastUpgrade = stamp;
                     this.upgradeAfter = stamp + 2400;
                     this.goodWindows = 0;
                 }
             } else this.goodWindows = 0;
-            if (this.fastest <= 21) this.refresh = this.fastest;
             this.clearWindow();
         }
     }
@@ -996,13 +1012,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.tapPulse = 0; this.phase = 'hold-empty';
             this.audioBass = 0;
             this.visualTime = 0;
+            this.randomnessTime = 0;
+            this.mistPresence = this.mistDetail = 1;
             this.lastFrameTime = performance.now();
             this.active = true; this.hybridActive = false; this.hybridMixStrength = 0;
             this.manualYaw = 0; this.manualPitch = 0;
             this.manualVelocityYaw = 0; this.manualVelocityPitch = 0; this.manualDragging = false;
             this.autoRotation = 0;
             const cores = Number(navigator.hardwareConcurrency || 4);
-            this.frameBudget = new AdaptiveFrameBudget(cores <= 4 ? 2 : 3);
+            this.frameBudget = new AdaptiveFrameBudget(cores <= 4 && navigator.deviceMemory > 0 && navigator.deviceMemory <= 2 ? 2 : 3);
             this.drawFrame = stamp => this.animate(stamp);
             document.addEventListener('visibilitychange', () => {
                 this.frameBudget.resetTiming();
@@ -1107,7 +1125,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const rect = this.canvas.parentElement.getBoundingClientRect();
                 width = Math.max(1, rect.width); height = Math.max(1, rect.height);
             }
-            const ratio = this.frameBudget.pixelRatio(width, height, this.hybridActive ? 1 : this.config.dpr);
+            const ratio = this.frameBudget.pixelRatio(width, height, this.hybridActive ? window.devicePixelRatio || 1 : this.config.dpr);
             const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
             const sizeChanged = width !== this.width || height !== this.height;
             this.viewportDirty = false;
@@ -1244,6 +1262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             requestAnimationFrame(this.drawFrame);
             const budget = this.frameBudget;
             if (!this.active || document.hidden || (this.hybridActive && this.hybridMixStrength <= 0.002)) {
+                this.tapPulse = 0;
                 this.lastFrameTime = stamp;
                 if (budget.drawAt !== null) budget.resetTiming();
                 return;
@@ -1259,6 +1278,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const motionCap = Math.min(24, Math.max(18.5, budget.interval * 1.06));
             const dt = Math.min(motionCap, Math.max(0, rawDt));
             this.visualTime += dt;
+            // Integrate speed changes; XY drift must never retime the whole session.
+            this.randomnessTime += dt * this.randomness;
+            const mistBlend = 1 - Math.exp(-dt / 220);
+            this.mistPresence += ((this.phase === 'out' ? .8 : 1) - this.mistPresence) * mistBlend;
+            this.mistDetail += (budget.profile.detail - this.mistDetail) * mistBlend;
             const breathBlend = 1 - Math.exp(-dt * 0.018);
             this.breathValue += (this.breathTarget - this.breathValue) * breathBlend;
             this.stepManualRotation(dt);
@@ -1327,7 +1351,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             /* V4 TAP FLASH: V2's mist-weighted glow */
             if (this.tapPulse > 0.01) {
                 const maxDim = Math.max(this.width, this.height);
-                const generalGlowAmount = 1.0 - this.weights.mist;
+                const generalGlowAmount = (1.0 - this.weights.mist) * (this.hybridActive ? this.hybridMixStrength : 1);
                 const g = this.ctx.createRadialGradient(this.centerX, this.centerY, 0, this.centerX, this.centerY, maxDim * 0.15);
                 const flashAlpha = this.tapPulse * 0.3 * generalGlowAmount * (0.4 + 0.6 * this.breathValue);
                 if (flashAlpha > 0.001) g.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha})`);
@@ -1359,7 +1383,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             let attraction = 0.0005;
             if (this.phase === 'out') attraction = 0.0008;
             else if (this.phase === 'hold-full') attraction = 0.001;
-            const activeCount = Math.floor(this.pCount * (0.1 + this.intensity * 0.9) * this.frameBudget.profile.detail);
+            const activeCount = Math.floor(this.pCount * (0.1 + this.intensity * 0.9) * this.mistDetail);
+            const alphaMult = (0.5 + this.breathValue * 0.5) * this.mistPresence;
 
             for (let i = 0; i < activeCount; i++) {
                 if (++this.p_life[i] > this.p_maxLife[i]) this.resetParticle(i);
@@ -1378,11 +1403,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.p_x[i] += (this.p_vx[i] *= 0.92);
                 this.p_y[i] += (this.p_vy[i] *= 0.92);
                 const lifeProg = this.p_life[i] / this.p_maxLife[i];
-                let alphaMult = (0.5 + this.breathValue * 0.5) * (this.phase === 'out' ? 0.8 : 1);
                 const alpha = Math.sin(lifeProg * Math.PI) * this.p_baseAlpha[i] * alphaMult * layerOpacity * (0.5 + this.intensity * 0.5) * luminanceGain;
                 const size = this.p_size[i] * (0.8 + this.breathValue * 0.8) * (1 + this.tapPulse * 0.4);
-                /* V4: V2's exact pulseBoost formula for mist particles */
-                this.ctx.globalAlpha = Math.min(1, alpha + pulseBoost);
+                this.ctx.globalAlpha = Math.min(1, alpha + pulseBoost * layerOpacity);
                 if(this.particleSprite) this.ctx.drawImage(this.particleSprite, this.p_x[i] - size/2, this.p_y[i] - size/2, size, size);
             }
             this.ctx.globalAlpha = 1.0;
@@ -1485,7 +1508,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const luminanceGain = this.luminanceGain();
             const baseScale = Math.min(this.width, this.height) * 0.3;
             const rBase = (baseScale * (0.4 + this.breathValue * 0.6)) * (1 + this.tapPulse * 0.04);
-            const time = this.visualTime * (0.0003 + this.randomness * 0.0002);
+            const time = this.visualTime * 0.0003 + this.randomnessTime * 0.0002;
             const distortion = (20 * this.breathValue + (this.randomness * 5)) * this.intensity;
             this.ctx.beginPath();
             for(let i=0; i<=100; i++) {
@@ -1509,7 +1532,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         /* V4 RIPPLE: V2's quadratic randomness wobble */
         renderRipple(pulseBoost) {
             const luminanceGain = this.luminanceGain();
-            const t = this.visualTime * (0.0002 + this.randomness * 0.0001);
+            const t = this.visualTime * 0.0002 + this.randomnessTime * 0.0001;
             const count = Math.max(3, Math.floor(8 * this.intensity));
             const maxD = Math.min(this.width, this.height);
             const segments = 60 + Math.floor(this.randomness * 40);
@@ -1538,7 +1561,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         /* V4 LUMA: Exact V2 mandala rendering */
         renderLuma(pulseBoost) {
             const luminanceGain = this.luminanceGain();
-            const t = this.visualTime * (0.0004 + this.randomness * 0.001);
+            const t = this.visualTime * 0.0004 + this.randomnessTime * 0.001;
             const baseR = Math.min(this.width, this.height) * 0.20;
             const innerR = baseR * (0.5 + this.breathValue * 0.8) * (1 + Math.sin(t)*0.05) * (1 + this.tapPulse * 0.08);
             const g1 = this.ctx.createRadialGradient(this.centerX, this.centerY, 0, this.centerX, this.centerY, innerR);
@@ -1632,7 +1655,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
             this.memory = Number(navigator.deviceMemory || 0);
             this.cores = Number(navigator.hardwareConcurrency || 4);
-            const lowHardware = this.cores <= 4 && (this.memory === 0 || this.memory <= 4);
+            const lowHardware = this.cores <= 4 && this.memory > 0 && this.memory <= 2;
             this.frameBudget = new AdaptiveFrameBudget(lowHardware ? 2 : 3);
             this.drawFrame = stamp => this.animate(stamp);
             this.maxPoints = this.iosStandalone ? 6500 : (this.mobile ? 7200 : 9000);
@@ -1691,6 +1714,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 uLight: { value: 0.55 }, uAtmosphere: { value: 0.45 },
                 uSymmetry: { value: 0.7 }, uWarp: { value: 0.42 }, uScale: { value: 0.55 },
                 uDrift: { value: new T.Vector2(0.5, 0.5) },
+                uMotionTime: { value: new T.Vector2() },
                 uPointScale: { value: 1 }, uColor: { value: new T.Color(0xa65959) },
                 uAccent: { value: new T.Color(0x82b1ff) }, uSecond: { value: new T.Color(0xe6c65a) }
             };
@@ -1723,31 +1747,31 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const vertexShader = `
                 precision highp float;
                 attribute vec4 aData;
-                uniform float uFlowTime, uBreath, uPulse, uResponse, uFamily, uLayerWeight, uForm, uMotion, uDepth, uLight, uAtmosphere, uSymmetry, uWarp, uScale, uPointScale, uColorVariance, uChaos;
+                uniform vec2 uMotionTime; uniform float uFlowTime, uBreath, uPulse, uResponse, uFamily, uLayerWeight, uForm, uMotion, uDepth, uLight, uAtmosphere, uSymmetry, uWarp, uScale, uPointScale, uColorVariance, uChaos;
                 uniform vec2 uDrift; uniform vec3 uColor, uAccent, uSecond;
                 varying mediump float vAlpha; varying mediump float vSpark; varying mediump float vDust; varying mediump vec3 vParticleColor;
                 #define PI 3.14159265359
                 mat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}
-                vec3 visualShape(float family,vec3 base,float angle,float radius,float z,float energy,float space,float breathSignal,float breathe,float speed,float arms){
+                vec3 visualShape(float family,vec3 base,float angle,float radius,float z,float energy,float space,float breathSignal,float breathe,float travel,float arms){
                     vec3 p;
                     if(family<0.5){
-                        float petal=0.76+sin(angle*arms+z*2.0+uFlowTime*speed*0.38)*(0.08+uForm*0.24);
+                        float petal=0.76+sin(angle*arms+z*2.0+travel*0.38)*(0.08+uForm*0.24);
                         float phi=acos(clamp(z,-1.0,1.0));
                         p=vec3(sin(phi)*cos(angle),cos(phi),sin(phi)*sin(angle))*(0.3+radius*3.5)*petal*breathe;
                     } else if(family<1.5){
-                        float spiralA=angle+radius*(5.0+uSymmetry*11.0)+uFlowTime*speed*0.2;
+                        float spiralA=angle+radius*(5.0+uSymmetry*11.0)+travel*0.2;
                         p=vec3(cos(spiralA)*radius*4.8,(z*0.34+sin(angle*arms)*0.05)*(0.25+radius)*space,sin(spiralA)*radius*4.8)*breathe;
                     } else if(family<2.5){
                         float tunnelZ=3.5-aData.z*(10.0+uDepth*8.0);
-                        float tunnelA=angle+tunnelZ*(0.12+uWarp*0.34)+sin(tunnelZ*0.9+uFlowTime*speed)*0.28;
+                        float tunnelA=angle+tunnelZ*(0.12+uWarp*0.34)+sin(tunnelZ*0.9+travel)*0.28;
                         float tunnelR=(0.55+radius*(2.15+uForm*1.1))*breathe;
                         p=vec3(cos(tunnelA)*tunnelR,sin(tunnelA)*tunnelR,tunnelZ);
                     } else if(family<3.5){
                         p=vec3(base.x*4.8,base.y*2.6,base.z*3.6*space);
-                        p.y+=sin(p.x*(0.8+uSymmetry*1.8)+uFlowTime*speed)*cos(p.z*(0.45+uForm)+uFlowTime*speed*0.55)*(0.28+uWarp*1.25)*breathe;
-                        p.x+=sin(p.z*0.8+uFlowTime*speed*0.4)*uMotion*0.5;
+                        p.y+=sin(p.x*(0.8+uSymmetry*1.8)+travel)*cos(p.z*(0.45+uForm)+travel*0.55)*(0.28+uWarp*1.25)*breathe;
+                        p.x+=sin(p.z*0.8+travel*0.4)*uMotion*0.5;
                     } else if(family<4.5){
-                        float oa=angle+uFlowTime*speed*0.16;
+                        float oa=angle+travel*0.16;
                         float ob=angle*(2.0+floor(uSymmetry*3.0))+z*PI;
                         float major=1.45+uForm*1.15+sin(ob*arms)*0.12;
                         p=vec3((major+z*0.72)*cos(oa),sin(ob)*(0.46+uWarp*0.75),(major+z*0.72)*sin(oa))*breathe;
@@ -1757,20 +1781,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                         float columnY=z*(2.4+uDepth*2.8);
                         float arch=pow(max(0.0,1.0-abs(z)),0.42)*(0.5+uForm*1.4);
                         p=vec3(cos(column)*(1.0+radius*2.5+arch),columnY,sin(column)*(1.0+radius*2.5+arch));
-                        p.xz*=rot(sin(columnY*0.35+uFlowTime*speed*0.12)*uWarp*0.22);
+                        p.xz*=rot(sin(columnY*0.35+travel*0.12)*uWarp*0.22);
                     } else if(family<6.5){
                         float ring=floor(aData.y*(4.0+uSymmetry*10.0))/(4.0+uSymmetry*10.0);
-                        float ma=angle+sin(angle*arms+uFlowTime*speed*0.45)*uWarp*0.32;
+                        float ma=angle+sin(angle*arms+travel*0.45)*uWarp*0.32;
                         float mr=0.45+ring*3.9+breathSignal*uResponse*(0.12+ring*0.28);
                         p=vec3(cos(ma)*mr,sin(ma)*mr,z*(0.12+uDepth*0.6));
-                        p.xy*=rot(uFlowTime*speed*0.035*(0.5+ring));
+                        p.xy*=rot(travel*0.035*(0.5+ring));
                     } else {
                         float ribbon=floor(aData.x*(3.0+uSymmetry*6.0));
                         float ax=base.x*4.8+ribbon*0.04;
                         float az=(ribbon-(2.0+uSymmetry*3.0))*0.5+z*1.4;
-                        float ay=base.y*2.6+sin(ax*(0.65+uForm*0.8)+uFlowTime*speed+ribbon)*(.4+uWarp*1.1);
+                        float ay=base.y*2.6+sin(ax*(0.65+uForm*0.8)+travel+ribbon)*(.4+uWarp*1.1);
                         p=vec3(ax,ay,az*space);
-                        p.x+=sin(ay*0.8+uFlowTime*speed*0.28)*uMotion*0.35;
+                        p.x+=sin(ay*0.8+travel*0.28)*uMotion*0.35;
                     }
                     return p;
                 }
@@ -1786,22 +1810,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     float breathDepth=uResponse*(0.55+uResponse*0.45);
                     float breathe=mix(1.0,mix(0.72,1.36,breathEase),breathDepth);
                     float kinetic=uMotion*uMotion;
-                    float speed=(0.025+kinetic*0.96)*energy;
+                    float travel=(0.025*uFlowTime+uMotionTime.y*0.96)*energy;
                     float arms=floor(3.0+uSymmetry*9.0);
                     float dustSeed=fract(rnd*17.31+aData.y*9.17+uFamily*0.131);
                     float dustGate=smoothstep(0.992-uAtmosphere*0.14,1.0,dustSeed);
                     float dustIntensity=dustGate*(0.25+fract(rnd*47.17)*0.75)*smoothstep(0.02,0.16,uAtmosphere);
-                    vec3 p=visualShape(uFamily,position,angle,radius,z,energy,space,breathSignal,breathe,speed,arms);
-                    float chaosWave=sin(angle*(4.0+arms*0.35)+z*5.3+uFlowTime*speed*0.37+rnd*9.0)*cos(radius*11.0-z*3.0-uFlowTime*0.09);
+                    vec3 p=visualShape(uFamily,position,angle,radius,z,energy,space,breathSignal,breathe,travel,arms);
+                    float chaosWave=sin(angle*(4.0+arms*0.35)+z*5.3+travel*0.37+rnd*9.0)*cos(radius*11.0-z*3.0-uFlowTime*0.09);
                     p+=normalize(vec3(p.y+0.17,p.z-0.11,p.x+0.09))*chaosWave*uChaos*(0.025+uChaos*0.18)*(0.35+uMotion*0.65);
-                    float kineticWave=sin(uFlowTime*(0.16+kinetic*0.5)+rnd*19.0+angle*1.3+z*2.0);
+                    float kineticWave=sin((uFlowTime*0.16+uMotionTime.y*0.5)+rnd*19.0+angle*1.3+z*2.0);
                     vec3 kineticDirection=normalize(vec3(aData.z-0.5,aData.x-0.5,aData.y-0.5)+0.001);
                     p+=kineticDirection*kineticWave*kinetic*(0.018+uChaos*0.055+uWarp*0.03)*energy;
                     p*=1.0+dustIntensity*uAtmosphere*(0.04+rnd*0.14);
                     p.xy*=0.72+uScale*0.62;
                     p.z*=0.68+uDepth*0.58;
                     p.xz*=rot((uBreath-0.5)*0.12*uWarp*uResponse);
-                    p+=normalize(p+0.001)*sin(uFlowTime*speed+rnd*31.0)*(uMotion*(0.012+uWarp*0.045)+dustIntensity*uAtmosphere*0.055)*energy;
+                    p+=normalize(p+0.001)*sin(travel+rnd*31.0)*(uMotion*(0.012+uWarp*0.045)+dustIntensity*uAtmosphere*0.055)*energy;
                     vec4 mv=modelViewMatrix*vec4(p,1.0);
                     gl_Position=projectionMatrix*mv;
                     float perspective=clamp(250.0/max(2.0,-mv.z),0.55,5.5);
@@ -1810,7 +1834,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     gl_PointSize=(0.82+rnd*1.72+uLight*1.05+lightHot*2.8+dustIntensity*(0.35+uAtmosphere*0.9)+uPulse*1.32*uResponse)*uPointScale*perspective*(0.84+energy*0.22);
                     vAlpha=(0.14+rnd*0.42)*(0.58+uLight*0.34+lightHot*0.98)*(0.82+dustIntensity*(0.24+uAtmosphere*0.72))*layerFade;
                     float spread=pow(clamp(uColorVariance,0.0,1.0),0.62);
-                    float irisA=0.5+0.5*sin(angle*(2.0+floor(uSymmetry*3.0))+z*4.6+radius*8.2+uFamily*1.73+uFlowTime*(0.07+uMotion*0.07));
+                    float irisA=0.5+0.5*sin(angle*(2.0+floor(uSymmetry*3.0))+z*4.6+radius*8.2+uFamily*1.73+(uFlowTime+uMotionTime.x)*0.07);
                     float irisB=0.5+0.5*sin(angle*(3.0+floor(uForm*4.0))-z*3.4+radius*5.7-uFlowTime*0.055);
                     float irisMix=smoothstep(0.08,0.92,irisA*0.68+irisB*0.32);
                     vec3 chroma=mix(uSecond,uAccent,irisMix);
@@ -1822,7 +1846,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 }`;
             const fragmentShader = `
                 precision highp float;
-                uniform float uLight, uAtmosphere, uPulse, uResponse;
+                uniform float uLight, uAtmosphere, uPulse, uResponse, uLayerWeight;
                 varying mediump float vAlpha; varying mediump float vSpark; varying mediump float vDust; varying mediump vec3 vParticleColor;
                 void main(){
                     vec2 q=gl_PointCoord-0.5; float d=length(q);
@@ -1832,7 +1856,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     vec3 color=vParticleColor;
                     float lightHot=uLight*uLight*uLight;
                     color*=0.52+halo*uLight*0.14+core*(0.86+uLight*0.72+lightHot*1.65+uPulse*0.42*uResponse+vSpark);
-                    float alpha=halo*vAlpha*(0.76+uAtmosphere*0.24)+core*(vSpark*(0.22+vDust*0.24)+lightHot*0.055);
+                    float alpha=halo*vAlpha*(0.76+uAtmosphere*0.24)+core*(vSpark*(0.22+vDust*0.24)+lightHot*0.055)*smoothstep(0.0,0.12,uLayerWeight);
                     gl_FragColor=vec4(color,alpha);
                 }`;
             const sharedPosition = new T.BufferAttribute(new Float32Array(this.maxPoints * 3), 3);
@@ -1919,8 +1943,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 geometry.setAttribute('aBarycentric', new T.BufferAttribute(barycentric, 3));
             }
             const vertexShader = smoothEdges
-                ? `attribute vec3 aBarycentric;uniform float uFlowTime,uBreath,uMotion,uAtmosphere,uWarp,uForm,uResponse,uChaos;varying mediump float vWave;varying mediump vec3 vBarycentric;varying mediump vec3 vNormal;varying mediump vec3 vViewDirection;void main(){vec3 p=position;float kinetic=uMotion*uMotion;float w=sin(p.x*(4.0+uForm*5.0)+uFlowTime*(0.06+kinetic*1.08))+cos(p.y*(5.0+uWarp*4.0)-uFlowTime*(0.05+kinetic*0.72));p+=normal*w*(0.022+kinetic*0.055+uChaos*uChaos*0.075);p*=1.0+(uBreath-0.5)*0.65*uResponse;vec4 viewPosition=modelViewMatrix*vec4(p,1.0);vWave=w;vBarycentric=aBarycentric;vNormal=normalize(normalMatrix*normal);vViewDirection=normalize(-viewPosition.xyz);gl_Position=projectionMatrix*viewPosition;}`
-                : `uniform float uFlowTime,uBreath,uMotion,uAtmosphere,uWarp,uForm,uResponse,uChaos;varying mediump float vWave;void main(){vec3 p=position;float kinetic=uMotion*uMotion;float w=sin(p.x*(4.0+uForm*5.0)+uFlowTime*(0.06+kinetic*1.08))+cos(p.y*(5.0+uWarp*4.0)-uFlowTime*(0.05+kinetic*0.72));p+=normal*w*(0.022+kinetic*0.055+uChaos*uChaos*0.075);p*=1.0+(uBreath-0.5)*0.65*uResponse;vWave=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`;
+                ? `attribute vec3 aBarycentric;uniform vec2 uMotionTime;uniform float uFlowTime,uBreath,uMotion,uAtmosphere,uWarp,uForm,uResponse,uChaos;varying mediump float vWave;varying mediump vec3 vBarycentric;varying mediump vec3 vNormal;varying mediump vec3 vViewDirection;void main(){vec3 p=position;float kinetic=uMotion*uMotion;float w=sin(p.x*(4.0+uForm*5.0)+(uFlowTime*0.06+uMotionTime.y*1.08))+cos(p.y*(5.0+uWarp*4.0)-(uFlowTime*0.05+uMotionTime.y*0.72));p+=normal*w*(0.022+kinetic*0.055+uChaos*uChaos*0.075);p*=1.0+(uBreath-0.5)*0.65*uResponse;vec4 viewPosition=modelViewMatrix*vec4(p,1.0);vWave=w;vBarycentric=aBarycentric;vNormal=normalize(normalMatrix*normal);vViewDirection=normalize(-viewPosition.xyz);gl_Position=projectionMatrix*viewPosition;}`
+                : `uniform vec2 uMotionTime;uniform float uFlowTime,uBreath,uMotion,uAtmosphere,uWarp,uForm,uResponse,uChaos;varying mediump float vWave;void main(){vec3 p=position;float kinetic=uMotion*uMotion;float w=sin(p.x*(4.0+uForm*5.0)+(uFlowTime*0.06+uMotionTime.y*1.08))+cos(p.y*(5.0+uWarp*4.0)-(uFlowTime*0.05+uMotionTime.y*0.72));p+=normal*w*(0.022+kinetic*0.055+uChaos*uChaos*0.075);p*=1.0+(uBreath-0.5)*0.65*uResponse;vWave=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`;
             const fragmentShader = smoothEdges
                 ? `precision highp float;uniform vec3 uColor,uAccent,uSecond;uniform float uFlowTime,uLight,uPulse,uResponse,uColorVariance,uCoreWeight;varying mediump float vWave;varying mediump vec3 vBarycentric;varying mediump vec3 vNormal;varying mediump vec3 vViewDirection;void main(){vec3 width=fwidth(vBarycentric);vec3 inset=smoothstep(width*0.5,width*1.65,vBarycentric);float edge=1.0-min(min(inset.x,inset.y),inset.z);if(edge<0.015)discard;float variance=pow(clamp(uColorVariance,0.0,1.0),0.62);float fresnel=pow(1.0-max(0.0,dot(normalize(vNormal),normalize(vViewDirection))),1.65);float iris=0.5+0.5*sin(vWave*1.35+vNormal.y*4.8+vNormal.x*2.7+uFlowTime*0.11);vec3 chroma=mix(uSecond,uAccent,iris);vec3 c=mix(uColor,chroma,variance*(0.2+fresnel*0.66));float hot=uLight*uLight*uLight;c*=0.96+uLight*0.42+hot*1.05+fresnel*0.26;float alpha=edge*(0.14+uLight*0.2+hot*0.3+fresnel*0.2+uPulse*0.05*uResponse)*uCoreWeight;gl_FragColor=vec4(c,alpha);}`
                 : `precision highp float;uniform vec3 uColor,uAccent,uSecond;uniform float uLight,uPulse,uResponse,uColorVariance,uCoreWeight;varying mediump float vWave;void main(){float variance=pow(clamp(uColorVariance,0.0,1.0),0.62);float hot=uLight*uLight*uLight;float iris=0.5+0.5*sin(vWave*1.5);vec3 c=mix(uColor,mix(uSecond,uAccent,iris),variance*0.58);c*=0.94+uLight*0.38+hot;gl_FragColor=vec4(c,(0.12+uLight*0.2+hot*0.34+uPulse*0.06*uResponse)*uCoreWeight);}`;
@@ -2032,7 +2056,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.coreBlend = Math.pow(Math.min(1, this.coreBlend), 1.45);
             this.ringBlend = Math.min(1, this.ringBlend);
             this.uniforms.uCoreWeight.value = this.coreBlend;
-            const budgetKey = this.layerFamilies.join(',') + '|' + this.layerBudgetWeights.map(weight => Math.round(weight*24)).join(',');
+            const budgetKey = this.layerBudgetWeights.reduce((mask, w, i) => w > .002 ? mask | (1 << i) : mask, 0);
             if (budgetKey !== this.lastBudgetKey) { this.lastBudgetKey = budgetKey; this.updateDrawRange(); }
         }
         beginManualRotation() {
@@ -2101,7 +2125,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const perLayerBudget = Math.max(160, Math.floor(requested * this.qualityScale));
             this.currentPointCount = 0;
             this.particleLayers.forEach((layer, index) => {
-                const active = this.layerBudgetWeights[index] > 0.025;
+                const active = this.layerBudgetWeights[index] > 0.002;
                 const count = active ? Math.min(this.maxPoints, perLayerBudget) : 0;
                 layer.geometry.setDrawRange(0, count);
                 layer.points.visible = count > 0;
@@ -2117,7 +2141,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 this.viewportDirty = false;
             }
             const width = this.viewWidth, height = this.viewHeight;
-            const native = Math.min(window.devicePixelRatio || 1, this.iosStandalone ? 1.32 : 2);
+            const native = Math.min(window.devicePixelRatio || 1, 2);
             const ratio = this.renderPixelRatio = this.frameBudget.pixelRatio(width, height, native);
             const pixelWidth = Math.max(1, Math.floor(width * ratio)), pixelHeight = Math.max(1, Math.floor(height * ratio));
             if (pixelWidth !== this.lastPixelWidth || pixelHeight !== this.lastPixelHeight) {
@@ -2130,8 +2154,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (aspect !== this.camera.aspect) {
                 this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
             }
-            // Lower raster resolution must not inflate sprites in screen space.
-            this.uniforms.uPointScale.value = Math.min(width, height) / 720 * Math.min(1, ratio);
+            // gl_PointSize is in buffer pixels. Keep the same screen-space diameter
+            // through all quality steps, with the old balanced Retina size as reference.
+            this.uniforms.uPointScale.value = Math.min(width, height) / 720 * ratio / Math.min(1.25, native);
         }
         stepQuality(dt) {
             const difference = this.qualityTarget - this.qualityScale;
@@ -2148,6 +2173,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.raf = requestAnimationFrame(this.drawFrame);
             const budget = this.frameBudget;
             if (!this.active || !this.available || document.hidden || this.mixStrength <= 0.002) {
+                this.pulse = this.turnAccent = 0;
                 this.lastFrame = stamp;
                 if (budget.drawAt !== null) budget.resetTiming();
                 return;
@@ -2174,6 +2200,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const pauseStrength = Math.min(1, this.turnAccent * (0.2 + this.recipe.response * 2.6));
             const flowDt = dt * (1 - pauseStrength);
             this.flowTime += flowDt * 0.001; u.uFlowTime.value = this.flowTime;
+            // Integrate linear and quadratic motion so a speed edit changes no past phase.
+            const motionStep = flowDt * .001 * this.recipe.motion;
+            u.uMotionTime.value.x += motionStep;
+            u.uMotionTime.value.y += motionStep * this.recipe.motion;
             const breathSignal = (u.uBreath.value - 0.5) * 2;
             const breathDepth = this.recipe.response * (0.55 + this.recipe.response * 0.45);
             const breathScale = 1 + breathSignal * (0.12 + this.recipe.form * 0.1) * breathDepth;
@@ -2216,22 +2246,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             );
             this.ringMaterial.opacity = (0.05 + this.recipe.atmosphere * 0.1 + this.recipe.light * 0.04 + lightHot * 0.1 + this.pulse*0.014*this.recipe.response) * this.ringBlend;
             const atmosphereEnergy = Math.pow(this.recipe.atmosphere, 1.45);
-            const nebulaMotion = 0.04 + this.recipe.motion * this.recipe.motion * 0.18;
+            const nebulaTime = this.flowTime * 0.04 + u.uMotionTime.value.y * 0.18;
             this.nebulaLayers.forEach((layer, index) => {
                 const opacity = atmosphereEnergy * (index ? 0.09 : 0.14) * (0.55 + this.recipe.light * 0.45) * Math.pow(this.mixStrength, 0.72);
                 layer.material.opacity = opacity;
                 layer.sprite.visible = opacity > 0.0015;
                 const phase = layer.phase;
-                layer.sprite.position.x = Math.sin(this.flowTime * nebulaMotion + phase) * (0.16 + this.recipe.motion * 0.22);
-                layer.sprite.position.y = Math.cos(this.flowTime * nebulaMotion * 0.78 + phase * 1.3) * (0.12 + this.recipe.motion * 0.16);
-                layer.sprite.position.z = layer.baseZ + Math.sin(this.flowTime * nebulaMotion * 0.52 + phase) * this.recipe.depth * 0.34;
+                layer.sprite.position.x = Math.sin(nebulaTime + phase) * (0.16 + this.recipe.motion * 0.22);
+                layer.sprite.position.y = Math.cos(nebulaTime * 0.78 + phase * 1.3) * (0.12 + this.recipe.motion * 0.16);
+                layer.sprite.position.z = layer.baseZ + Math.sin(nebulaTime * 0.52 + phase) * this.recipe.depth * 0.34;
                 const breathe = 1 + (u.uBreath.value - 0.5) * 0.1 * this.recipe.response;
-                const fluid = 1 + Math.sin(this.flowTime * nebulaMotion * 0.64 + phase) * (0.018 + this.recipe.motion * 0.025);
+                const fluid = 1 + Math.sin(nebulaTime * 0.64 + phase) * (0.018 + this.recipe.motion * 0.025);
                 const scale = layer.baseScale * breathe * fluid;
                 layer.sprite.scale.set(scale * (1 + this.recipe.depth * 0.12), scale * (index ? 0.76 : 0.88), 1);
             });
             const tunnelBlend = this.layerFamilies.reduce((sum, family, index) => sum + (family === 2 ? this.layerBudgetWeights[index] : 0), 0);
-            const tunnelTravel = ((this.flowTime*(0.08+this.recipe.motion*0.22))%1.8) * Math.min(1, tunnelBlend);
+            // Continuous glide over the original camera range, even in four-way mixes.
+            this.tunnelPhase = (this.tunnelPhase || 0) + flowDt * .001 * (.08 + this.recipe.motion * .22) / .9;
+            const tunnelTravel = .9 * (1 - Math.cos(this.tunnelPhase)) * Math.min(1, tunnelBlend);
             this.camera.position.z = 8.4 - tunnelTravel;
             this.camera.position.x = Math.sin(this.flowTime*0.08)*this.recipe.depth*0.28*(0.4+this.drift.x);
             this.camera.position.y = Math.cos(this.flowTime*0.065)*this.recipe.warp*0.16;
@@ -2550,6 +2582,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.qualityTier = visualConfig[storedQuality] ? storedQuality : 'performance';
             this.viz = new BreathVisuals(document.getElementById('viz-canvas'), visualConfig[this.qualityTier]);
             this.infiniteViz = new InfiniteVisuals(document.getElementById('three-canvas'));
+            // On a software GPU both canvases compete for the same CPU at launch.
+            if (this.infiniteViz.frameBudget.level === 0) this.viz.frameBudget.level = 1;
             this.visualEngine = 'canvas';
             this.visualTargets = new Set(['family','form','motion','depth','light','complexity','atmosphere','rotation','response','colorVariance','chaos','color']);
             this.visualHistoryStack = [];

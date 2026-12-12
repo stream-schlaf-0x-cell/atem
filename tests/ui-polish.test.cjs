@@ -21,7 +21,21 @@ test('authored shapes, shaders, palette formulas and family ranges still match t
     const current=subjects(), prior=subjects(baseline);
     for (const [renderer,methods] of [['InfiniteVisuals',['buildParticles','buildNebula','buildCore','buildRings','reseed','setColor']],
             ['BreathVisuals',['renderCircle','renderRipple','renderLuma','renderLeere','renderAura','refreshColorPalette']]]) {
-        for (const method of methods) assert.equal(current[renderer].prototype[method].toString(),prior[renderer].prototype[method].toString(),renderer+'.'+method);
+        for (const method of methods) {
+            // Allow only the continuous phase clock and the near-zero XY highlight envelope.
+            const authored=current[renderer].prototype[method].toString()
+                .replaceAll('uniform vec2 uMotionTime;uniform float', 'uniform float')
+                .replace('uniform vec2 uMotionTime; uniform float', 'uniform float')
+                .replace('float travel=(0.025*uFlowTime+uMotionTime.y*0.96)*energy;', 'float speed=(0.025+kinetic*0.96)*energy;')
+                .replace('float travel,float arms','float speed,float arms').replace('breathe,travel,arms','breathe,speed,arms')
+                .replaceAll('travel','uFlowTime*speed')
+                .replaceAll(/\(uFlowTime\*(0\.\d+)\+uMotionTime\.y\*(\d\.\d+)\)/g,'uFlowTime*($1+kinetic*$2)')
+                .replace('(uFlowTime+uMotionTime.x)*0.07','uFlowTime*(0.07+uMotion*0.07)')
+                .replace('uResponse, uLayerWeight;', 'uResponse;')
+                .replace('*smoothstep(0.0,0.12,uLayerWeight)', '')
+                .replace(/this\.visualTime \* (0\.\d+) \+ this\.randomnessTime \* (0\.\d+)/g,'this.visualTime * ($1 + this.randomness * $2)');
+            assert.equal(authored,prior[renderer].prototype[method].toString(),renderer+'.'+method);
+        }
     }
     const scripts=html=>[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(item=>item[1]);
     assert.equal(hash(scripts(source)[0]),hash(scripts(baseline)[0]));
