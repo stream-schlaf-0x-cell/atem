@@ -12,6 +12,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
             const gl=app.infiniteViz,flat=app.viz;
             if(!gl.available)throw Error('WebGL renderer unavailable');
             app.toggleDrift(false);if(app.colorDriftActive)app.toggleColorDrift();
+            app.updateThemeColor(48);
+            flat.setActive(false);gl.setActive(false);
+            app.triggerVisualPulse(1);gl.triggerBreathTurn(1);
+            for(let i=1;i<=180;i++){gl.animate(i*1000/60);flat.animate(i*1000/60);}
+            const hiddenPulse=Math.max(gl.pulse,gl.turnAccent,flat.tapPulse);
             const shot=document.createElement('canvas');shot.width=150;shot.height=324;
             const ctx=shot.getContext('2d',{willReadFrequently:true});
             const measure=(a,b)=>{let diff=0;for(let i=0;i<a.length;i+=4)for(let k=0;k<3;k++)diff+=Math.abs(a[i+k]-b[i+k]);return +(diff/(a.length*.75)).toFixed(4);};
@@ -26,7 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
                 gl.flowTime=1.8/.19-.044;
                 gl.frameBudget.level=flat.frameBudget.level=3;
                 gl.frameBudget.resetTiming();flat.frameBudget.resetTiming();gl.lastFrame=flat.lastFrameTime=0;
-                let prev=null,prevZ=null,maxDelta=0,maxZ=0,range=0;
+                let prev=null,prevZ=null,maxDelta=0,maxZ=0,range=255;
                 for(let i=1;i<=7;i++){
                     const t=i*1000/60;gl.animate(t);flat.animate(t);
                     ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,150,324);
@@ -37,7 +42,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
                     if(prevZ!==null && gl.active)maxZ=Math.max(maxZ,Math.abs(gl.camera.position.z-prevZ));
                     prevZ=gl.camera.position.z;prev=px;
                     let lo=255,hi=0;for(let j=0;j<px.length;j+=4){lo=Math.min(lo,px[j]);hi=Math.max(hi,px[j]);}
-                    range=Math.max(range,hi-lo);
+                    range=Math.min(range,hi-lo);
                 }
                 rows.push({id:mixed?'mix':f,range,maxDelta,maxZ:+maxZ.toFixed(5)});
             }
@@ -61,13 +66,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
                 return energy;
             }
             const dark=luminance(0),full=luminance(1)-dark,faint=(luminance(.035)-dark)/full;
-            return {rows,turn:Math.abs(c-a),classicWidth:flat.canvas.width,faint};
+            // Same frame and identical orientation: a small speed edit must not rotate a 20-minute spiral.
+            gl.setFamilyMix([1,1,1,1],[1,0,0,0]);gl.setActive(true);gl.flowTime=1200;
+            gl.uniforms.uMotionTime?.value.set(600,300);
+            function spiral(motion){
+                gl.setRecipe({...gl.recipe,motion});gl.frameBudget.resetTiming();gl.lastFrame=1000;gl.animate(1000);
+                ctx.drawImage(gl.canvas,0,0,150,324);return ctx.getImageData(0,0,150,324).data;
+            }
+            const sliderStep=measure(spiral(.5),spiral(.501));
+            return {rows,turn:Math.abs(c-a),classicWidth:flat.canvas.width,faint,hiddenPulse,sliderStep};
         });
         console.table(result.rows);console.log('Classic turn (rad), 20 min:',result.turn,'canvas width:',result.classicWidth);
         assert.deepEqual(errors,[]);
         console.log('fraction of full light at 3.5% XY weight:',result.faint);
         assert.ok(result.faint>0 && result.faint<.05,'faint corner spark cores must fade too');
-        assert.ok(result.rows.every(row=>row.range>0),'blank family');
+        assert.ok(result.rows.every(row=>row.range>0 && row.maxDelta<1.6),'blank or discontinuous frame');
+        assert.ok(result.hiddenPulse<.01,'hidden renderers must not replay old flashes on entry');
+        console.log('20 min speed edit: pixel change',result.sliderStep);
+        assert.ok(result.sliderStep<.25,'motion slider rewound the spiral');
         assert.ok(result.rows.every(row=>row.maxZ<.01),'camera discontinuity near end of tunnel travel');
         assert.ok(result.turn<.01,'XY drift must not re-time 20 min of prior motion');
         assert.ok(result.classicWidth>=585,'Classic at Retina density');
