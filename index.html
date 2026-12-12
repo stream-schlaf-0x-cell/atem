@@ -1018,19 +1018,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const work = this.work / this.sampleCount;
             // A single short rAF interval isn't a faster display. Use typical callback
             // timing, not the fastest sample, and ignore shader compilation at startup.
-            if(this.ticks.length>=5){
-                this.ticks.sort((a,b)=>a-b);
-                const median=this.ticks[this.ticks.length>>1];
-                if(median<=19 && (median<this.refresh*.84 || this.fastest>this.refresh*1.14)){
-                    this.refresh=1000/Math.round(1000/median);
-                }
-            }
+            this.ticks.sort((a,b)=>a-b);
+            const median = this.ticks[this.ticks.length >> 1];
             // A stable 30–50 Hz browser clock may be a display or power-saving limit.
             // Infer it only from a narrow distribution and ample CPU headroom. Slow,
             // irregular callbacks and long render work remain load, not a new clock.
-            if (this.fastest >= 20 && this.fastest <= 34.5 && this.fastest > this.refresh * 1.15 &&
-                this.slowest < this.fastest * 1.14 && work < this.fastest * .52) {
-                this.refresh = this.fastest;
+            const clockChanged = Math.abs(median / this.refresh - 1) > .12;
+            const stableLimit = median > 19 && median <= 34.5 && this.slowest < this.fastest * 1.14 && work < median * .52;
+            if (this.ticks.length >= 5 && clockChanged && (median <= 19 || stableLimit)) {
+                this.refresh = 1000 / Math.round(1000 / median);
                 this.goodWindows = 0;
                 this.clearWindow();
                 return;
