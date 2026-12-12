@@ -93,8 +93,11 @@ test('a tiny move into a four-corner mix preserves the dominant projection mesh'
         r.setFamilyMix(corners,[(1-t)*(1-t),t*(1-t),t*(1-t),t*t]);r.animate(32);
         assert.equal(atlas.layers.size,4);
         assert(atlas.layers.get(19).data===original.data,'a corner weight changed the dominant mesh');
-        budget.level=1;r.animate(48);assert.equal(atlas.layers.get(19).fine,false,'the measured frame budget still lowers detail');
-        budget.level=3;r.recipe.complexity=.4;r.animate(64);assert.equal(atlas.layers.get(19).fine,false,'authored complexity still selects detail');
+        budget.level=1;r.animate(48);
+        assert.equal(atlas.layers.get(19),original,'a visible surface cannot jump to a different topology');
+        r.recipe.seed++;r.animate(64);assert.equal(atlas.layers.get(19).fine,false,'new surfaces honour the measured budget');
+        budget.level=3;r.recipe.complexity=.4;r.recipe.seed++;r.animate(80);
+        assert.equal(atlas.layers.get(19).fine,false,'authored complexity still selects detail');
     } finally {scope.requestAnimationFrame=saved;}
 });
 test('an active lab migrates once after a loss, while Classic and detached restore keep the current engine',()=>{
@@ -110,8 +113,8 @@ test('music-off projection controls change surface paint, never the projected si
     scope.Path2D=class {constructor(){this.count=0;this.sum=0;}moveTo(x,y){this.count++;this.sum+=x+y;}lineTo(){}closePath(){}};
     const atlas=new Atlas(),recipe={seed:71,scale:.6,depth:.5,form:.5,colorVariance:.5,light:.65,atmosphere:.25,complexity:.45,chaos:.2,motion:.3};
     const ctx={fillRect(){},fill(path){this.log.push([this.fillStyle,path.count,Math.round(path.sum)]);}};
-    const paint=(options,time=2)=>{const r={...recipe,...options};atlas.sync([{family:23,weight:1}],r,false,null,null);ctx.log=[];
-        atlas.project(ctx,400,300,0,0,.62,r,{r:160,g:92,b:70},{r:10,g:10,b:10},0,time);
+    const paint=(options,elapsed=0)=>{const r={...recipe,...options};atlas.sync([{family:23,weight:1}],r,false,null,null);ctx.log=[];
+        atlas.project(ctx,400,300,0,0,.62,r,{r:160,g:92,b:70},{r:10,g:10,b:10},0,Atlas.advance(2,elapsed*1000,r.motion));
         return {log:JSON.stringify(ctx.log),points:Array.from(atlas.layers.get(23).screen)};};
     const before=paint({});
     for(const k of ['motion','chaos','atmosphere','complexity']){const after=paint({[k]:1});assert.notEqual(after.log,before.log,k);assert.deepEqual(after.points,before.points,k);}

@@ -5,7 +5,7 @@ const baseline=cp.execFileSync('git',['show','a760d04:index.html'],{encoding:'ut
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 const block=(html,begin,end)=>html.slice(html.indexOf(begin),html.indexOf(end));
 function subjects(html=source) {
-    const context={window:{devicePixelRatio:1},navigator:{hardwareConcurrency:8},console};
+    const context={window:{devicePixelRatio:1},navigator:{hardwareConcurrency:8},console,location:{search:''},URLSearchParams};
     vm.createContext(context);
     const main=html.slice(html.indexOf('    const safeStorage'),html.lastIndexOf("    document.addEventListener('DOMContentLoaded'"));
     vm.runInContext(main+'\nthis.subjects={SeededRandom,BreathApp,BreathVisuals,InfiniteVisuals,VISUAL_FAMILIES};',context);

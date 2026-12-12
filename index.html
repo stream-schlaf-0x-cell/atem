@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
-    <meta name="atem-build" content="resonanz-experimental-2026-12-08">
+    <meta name="atem-build" content="resonanz-stroemung-2026-12-12">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Tonglen - Eine meditative Atem-App mit generativen Visuals.">
@@ -1725,8 +1725,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function atlasGeometry(family, seed, fine) {
         const rng=new SeededRandom((seed^Math.imul(family+1,0x45d9f3b))>>>0);
         const A=rng.next(), B=rng.next(), C=rng.next(), tau=2*Math.PI, {sin,cos,abs,pow}=Math;
-        const phase=A*tau, n=fine?40:20, m=fine?12:6;
-        const pos=[], end=[], ink=[], indices=[];
+        const phase=A*tau, n=fine?64:32, m=fine?16:8;
+        const pos=[], end=[], ink=[], indices=[], weave=[];
         // A patch has a parametric position and a local material luminance. Tilt
         // its natural plane toward the viewer once, not as a substitute for rotation.
         const vertex=(a,b)=>{
@@ -1746,15 +1746,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const a=vertex(p(0),p(1)),b=vertex(q(0),q(1)),c=vertex(r(0),r(1));indices.push(a,b,c);
         };
         switch(family){
-        case 14: { // Water lens: a free caustic lip wraps a hollow, off-axis basin.
-            patch(n,m,(u,v,b)=>{const a=tau*u, h=(1.34+.95*b)*v, bend=sin(3*a+phase)*.07+cos(2*a)*.1;
-                return [h*cos(a)*(1.08+.2*A),(.49-.22*b)*(1-v*v)+h*sin(a)*.44+bend*v,h*sin(a)*.78,
-                    .055+.55*pow(v,12)+.22*pow(v,4)*(.5+.5*cos(a-phase))+.12*ridge(v-.65,12)];});break;
-        }
-        case 15: // Three floating ribbons, broadening loft, not a rising camera.
-            for(let l=-1;l<=1;l++) patch(n,m/2,(u,v,b)=>{const t=2*u-1,w=(v-.5)*(.48+.26*sin(Math.PI*u));
-                const a=(u*(1.55+A)+.24*l)*Math.PI+phase;
-                return [l*(.32+b*.68)*(.45+.8*u)+cos(a)*(.34+.23*b)+w*cos(a+.8), t*(1.3+.38*b),sin(a)*.64+w*sin(a+.8)+l*.26,.08+.42*pow(abs(2*v-1),3)+.19*(l+1)/2];});break;
+        case 14: // Silk: open sheets. Their material coordinates stay attached through folds.
+            for(let l=-1;l<=1;l++) patch(n,m,(u,v,b)=>{
+                const s=2*u-1,w=2*v-1,a=s*(2.5+.7*B)+phase+1.23*l;
+                const k=.58+.46*b, envelope=sin(Math.PI*u);
+                if(!b)weave.push(u,v,l);
+                return [s*(1.48+1.01*b)+.16*w*sin(a),
+                    k*(.6*sin(a+.63*w)+.35*s+.15*l+w*(.55+.24*cos(a*1.35))+.18*sin(5*s-1.6*l)),
+                    .59*cos(a+.82*w)+.32*l+.38*w*sin(4*s+phase),
+                    envelope*(.035+.19*ridge(w-.37*l,5)+.27*ridge(w+.61,11))];
+            });break;
+        case 15: // A rising current around a pocket of still air. Periodic at both ends.
+            for(let l=-1;l<=1;l++) patch(n*2,m,(u,v,b)=>{
+                const w=2*v-1,a=tau*u+.77*w+phase+.62*l,ring=tau*u+phase*.6;
+                const r=(.54+.43*b)*(1.39+.65*w+.12*l+.14*sin(3*ring+.8*w+1.6*l)+.13*cos(2*a+l));
+                if(!b)weave.push(u,v,l);
+                return [r*cos(a),r*sin(a),.45*cos(2*ring+w+l)+.28*sin(3*a+phase)+.29*l,
+                    .024+.22*ridge(w+.18*l,4)+.32*ridge(w-.49,12)];
+            });break;
         case 16: { // Pleats flare from the ember at the foot.
             const folds=5+Math.floor(A*4);
             patch(folds*(fine?4:2),m,(u,v,b)=>{const a=(u-.5)*(.82+1.23*b),r=.22+2.55*v;
@@ -1863,7 +1872,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     x=r*cos(a);y=r*sin(a)*(family===4?cos(l*.55):1);z=family===2?(l/paths-.5)*2:family===5?abs(cos(a))*l*.12:sin(a+l)*.55;if(family===5)y+=.57*abs(sin(a));}
                 return [x+.025*(v-.5),y+.035*v,z,.3+.22*stripe(v)];});break;
         }}
-        return {position:new Float32Array(pos),open:new Float32Array(end),ink:new Float32Array(ink),index:new Uint16Array(indices)};
+        return {position:new Float32Array(pos),open:new Float32Array(end),ink:new Float32Array(ink),index:new Uint16Array(indices),
+            weave:weave.length?new Float32Array(weave):null};
     }
 
     const VISUAL_FAMILIES = [
@@ -1898,10 +1908,69 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     class SpatialAtlas {
         constructor() { this.layers=new Map(); }
+        // Deform the surface itself. No frame history, full-screen filter or new particles.
+        // Sheet UVs travel with the light; world-space interference slowly moves through it.
+        static flowVertex = `
+            attribute vec3 opened;
+            attribute vec3 weave;
+            varying vec3 cloth, local;
+            uniform float breath, clock, chaos, current;
+            void main(){
+                cloth=weave;
+                vec3 p=mix(position,opened,breath);
+                float l=weave.z, v=weave.y-.5;
+                float t=clock+.86*l;
+                float wave=sin(p.x*1.72+p.z*.90+t+sin(2.4*v-clock*.68));
+                float curl=cos(p.y*2.15-p.x*.7-clock*.79+l+wave*.91);
+                float openAmount=(.65+.43*breath)*(.78+.53*chaos);
+                vec3 tide=vec3(.23*curl+.16*wave,.61*wave+.19*curl,
+                              .49*sin(t-p.x*1.5+v*2.1)+.26*curl);
+                float turn=weave.x*6.2831853;
+                float radius=.18*sin(3.*turn-t+1.6*v)+.24*cos(2.*turn+t*.73+curl)+.09*wave;
+                vec3 eddy=vec3(p.xy*radius+.13*vec2(curl,wave),.42*wave-.32*curl);
+                local=p+openAmount*mix(tide,eddy,current);
+                gl_Position=projectionMatrix*modelViewMatrix*vec4(local,1.);
+            }`;
+        static flowFragment = `
+            varying vec3 cloth, local;
+            uniform vec3 tone,second,accent;
+            uniform float alpha,light,clock,variance,haze,chaos,detail,shine,current;
+            // Integrate subpixel filaments into a soft veil instead of letting them flicker.
+            float filament(float x,float width){
+                float footprint=max(.001,fwidth(x));
+                float d=abs(fract(x+.5)-.5);
+                return (1.-smoothstep(width*.18,width+footprint*.57,d))*
+                       min(1.,width*1.7/footprint)*(1.-smoothstep(.42,.95,footprint));
+            }
+            void main(){
+                float v=cloth.y, strand=cloth.z, t=clock+strand*1.84;
+                float u=cloth.x*6.2831853;
+                float fringe=sin(2.*u+.9*t+3.*v+sin(u-t*.7));
+                float river=v+.06*fringe+.036*sin(3.*u-1.6*t+5.*v);
+                float whorl=v+.115*sin(3.*u+t+fringe+.83*strand)+.068*cos(5.*u-t+4.*v);
+                float lane=mix(river,whorl,current);
+                float envelope=smoothstep(.0,.24,v)*(1.-smoothstep(.76,1.,v));
+                envelope*=mix(smoothstep(0.,.20,cloth.x)*(1.-smoothstep(.80,1.,cloth.x)),1.,current);
+                float crest=lane*(2.+.55*current)+.17*strand+.12*cos(t+u);
+                float threads=filament(lane*(11.+detail*28.)+.11*sin(4.*u-t),.13);
+                float lace=filament(crest,.035+.025*haze);
+                float caustic=.5+.5*cos(6.2831853*crest);
+                float shimmer=.5+.5*cos(local.x*2.4+local.y*1.7+local.z*1.4-t*.83);
+                float silk=.043+.095*haze+.20*caustic*caustic+.28*threads+.72*lace;
+                float flux=.40+.40*shimmer+.22*fringe+.18*shine;
+                float energy=envelope*silk*flux*(.23+light*1.32+light*light*.49)*mix(1.23,.9,current);
+                float split=.5+.5*sin(lane*4.+strand*1.6+local.z+.48*cos(u-clock));
+                vec3 dye=mix(tone,mix(second,accent,split),variance*.86);
+                dye=pow(max(dye,vec3(0.)),vec3(.63));
+                vec3 pearl=mix(vec3(.94,.99,1.),vec3(1.,.94,.83),current);
+                dye=mix(dye,pearl,clamp((.36*lace+.08*threads)*(.57+shimmer),0.,.73));
+                gl_FragColor=vec4(dye,alpha*min(.92,energy));
+            }`;
         sync(mix,recipe,fine,root,uniforms) {
             const T=window.THREE;
             const lightwell=mix.find(item=>item.family===22)?.weight||0;
-            for(const [id,layer] of this.layers) if(!mix.some(item=>item.family===id) || layer.seed!==recipe.seed || layer.fine!==fine){
+            // Never replace an already visible mesh just because the pixel budget changed.
+            for(const [id,layer] of this.layers) if(!mix.some(item=>item.family===id) || layer.seed!==recipe.seed){
                 if(layer.mesh){root.remove(layer.mesh);layer.mesh.geometry.dispose();layer.mesh.material.dispose();}
                 this.layers.delete(id);
             }
@@ -1913,13 +1982,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     if(root){
                         const g=new T.BufferGeometry();
                         for(const [name,arr,size] of [['position',data.position,3],['opened',data.open,3],['ink',data.ink,1]])g.setAttribute(name,new T.BufferAttribute(arr,size));
-                        g.setIndex(new T.BufferAttribute(data.index,1));g.computeVertexNormals();
+                        g.setIndex(new T.BufferAttribute(data.index,1));
+                        if(data.weave)g.setAttribute('weave',new T.BufferAttribute(data.weave,3));
+                        else g.computeVertexNormals();
                         const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,blending:T.AdditiveBlending,
                             uniforms:{tone:uniforms.uColor,accent:uniforms.uAccent,second:uniforms.uSecond,breath:{value:.5},alpha:{value:1},light:uniforms.uLight,
                                 haze:uniforms.uAtmosphere,chaos:uniforms.uChaos,motion:uniforms.uMotion,detail:{value:recipe.complexity},duet:{value:0},shine:{value:0},clock:{value:0},variance:uniforms.uColorVariance,silk:{value:family===26?1:0}},
-                            vertexShader:`attribute vec3 opened; attribute float ink; uniform float breath; varying float lum; varying vec3 local,N;
-                                void main(){local=mix(position,opened,breath);lum=ink;N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(local,1.);}`,
-                            fragmentShader:`varying float lum; varying vec3 local,N; uniform vec3 tone,accent,second; uniform float alpha,light,shine,clock,variance,haze,silk,chaos,motion,detail,duet;
+                            vertexShader:data.weave?SpatialAtlas.flowVertex:`attribute vec3 opened; attribute float ink; uniform float breath,clock,chaos,motion; varying float lum; varying vec3 local,N;
+                                void main(){
+                                    vec3 p=mix(position,opened,breath);
+                                    float a=sin(p.x*1.6+p.z+clock), b=cos(p.y*1.7-p.x*.8-clock*.72);
+                                    local=p+.19*vec3(b,a,.7*sin(p.y+clock+a));
+                                    lum=ink;N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(local,1.);
+                                }`,
+                            fragmentShader:data.weave?SpatialAtlas.flowFragment:`varying float lum; varying vec3 local,N; uniform vec3 tone,accent,second; uniform float alpha,light,shine,clock,variance,haze,silk,chaos,motion,detail,duet;
                                 void main(){vec3 normal=N/max(.001,length(N));float rim=pow(1.-abs(normal.z),2.),spec=pow(abs(dot(normal,normalize(vec3(-.44,.55,.88)))),8.);
                                 float gleam=pow(.5+.5*cos(local.x*3.+local.y*2.-clock),7.),weft=.5+.5*sin(local.z*2.7+local.y*1.9-local.x*1.2);
                                 if(!gl_FrontFacing)weft=mix(weft,1.-weft,silk);
@@ -1933,6 +2009,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                                 surface+=duet*.32*cone*(.4+lum);
                                 if(!gl_FrontFacing)surface*=1.-.24*silk;
                                 gl_FragColor=vec4(dye,alpha*min(1.,surface));}`});
+                        if(data.weave) {mat.uniforms.current={value:family===15?1:0};mat.extensions.derivatives=true;}
                         mat.forceSinglePass=true;layer.mesh=new T.Mesh(g,mat);layer.mesh.frustumCulled=false;root.add(layer.mesh);
                     } else {
                         layer.screen=new Float32Array(data.ink.length*2);layer.coating=new Float32Array(data.index.length/3*6);
@@ -1959,6 +2036,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             return m ? Math.min(1,Math.max(0,(Number(m.energy)||0)*.7+(Number(m.pulse)||0)*.3)) : 0;
         }
         static opening(breath,response) {const t=breath*breath*(3-2*breath); return .5+(t-.5)*(.35+.65*response);}
+        static advance(time,elapsedMs,motion) {return time + elapsedMs * .00115 * motion;}
         static modelScale(aspect,recipe) {return (1.39+.38*recipe.scale)*Math.min(1,Math.max(.32,aspect));}
         project(ctx,width,height,yaw,pitch,b,recipe,primary,background,shine,time){
             const cy= Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
@@ -1974,12 +2052,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             for(const [family,{data,screen,weight,coating,lightwell}] of this.layers){
                 for(let i=0;i<data.ink.length;i++){
                     const j=i*3, p=data.position,o=data.open;
-                    const x=(p[j]+(o[j]-p[j])*b)*form,y=p[j+1]+(o[j+1]-p[j+1])*b,z=(p[j+2]+(o[j+2]-p[j+2])*b)*zGain;
+                    let x=p[j]+(o[j]-p[j])*b,y=p[j+1]+(o[j+1]-p[j+1])*b,z=p[j+2]+(o[j+2]-p[j+2])*b;
+                    // Same material coordinates and advection as the GPU. Use the existing
+                    // coarse triangle batches for shading instead of emulating a fragment shader.
+                    if(data.weave){
+                        const l=data.weave[j+2], v=data.weave[j+1]-.5, t=time+.86*l;
+                        const wave=Math.sin(x*1.72+z*.9+t+Math.sin(2.4*v-time*.68));
+                        const curl=Math.cos(y*2.15-x*.7-time*.79+l+wave*.91);
+                        const k=(.65+.43*b)*(.78+.53*recipe.chaos);
+                        if(family===14){
+                            z+=k*(.49*Math.sin(t-x*1.5+v*2.1)+.26*curl);
+                            x+=k*(.23*curl+.16*wave);y+=k*(.61*wave+.19*curl);
+                        }else{
+                            const turn=data.weave[j]*2*Math.PI;
+                            const radial=.18*Math.sin(3*turn-t+1.6*v)+.24*Math.cos(2*turn+t*.73+curl)+.09*wave;
+                            x+=k*(x*radial+.13*curl);y+=k*(y*radial+.13*wave);z+=k*(.42*wave-.32*curl);
+                        }
+                    }else if(family>=16){
+                        const k=.19, a=Math.sin(x*1.6+z+time);
+                        x+=k*Math.cos(y*1.7-x*.8-time*.72);z+=k*.7*Math.sin(y+time+a);y+=k*a;
+                    }
+                    x*=form;z*=zGain;
                     const rx=x*cy+z*sy,rz=-x*sy+z*cy,ry=y*cx-rz*sx,depth=y*sx+rz*cx,s=scale*focal/(8.4-depth*scale);
                     screen[i*2]=width*.5+rx*s;screen[i*2+1]=height*.5-ry*s;
                 }
                 // Batch triangles by material, not proximity; additive light is order-independent.
-                const paths=[],clock=time*Math.max(0,recipe.motion)*.85,cosClock=Math.cos(clock),sinClock=Math.sin(clock);
+                const paths=[],cosClock=Math.cos(time),sinClock=Math.sin(time);
                 for(let j=0;j<data.index.length;j+=3){const a=data.index[j],c=data.index[j+1],d=data.index[j+2];
                     const x=data.position[a*3],y=data.position[a*3+1],z=data.position[a*3+2];
                     const lum=(data.ink[a]+data.ink[c]+data.ink[d])/3,offset=j*2;
@@ -2008,6 +2106,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.pulse = 0;
             this.turnAccent = 0;
             this.flowTime = 0;
+            this.atlasTime = 0;
             this.lastFrame = performance.now();
             this.lastRenderTime = 0;
             this.recipe = { seed: 0x51a7e1, family: 0, form: 0.63, motion: 0.46, depth: 0.68, light: 0.72, complexity: 0.62, atmosphere: 0.42, rotation: 0.2, response: 0.68, colorVariance: 0.46, chaos: 0.22, symmetry: 0.7, warp: 0.38, density: 0.68, scale: 0.55 };
@@ -2571,16 +2670,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if(!this.active||document.hidden||this.mixStrength<=.002){this.lastFrame=stamp;if(budget.drawAt!==null)budget.resetTiming();return;}
                 if(!budget.begin(stamp))return;
                 const start=performance.now(),dt=Math.max(0,Math.min(32,stamp-this.lastFrame));this.lastFrame=stamp;
-                const {clientWidth:w,clientHeight:h}=this.canvas,ratio=budget.pixelRatio(w,h,1);
+                const {clientWidth:w,clientHeight:h}=this.canvas,ratio=budget.pixelRatio(w,h);
                 const pw=Math.max(1,Math.round(w*ratio)),ph=Math.max(1,Math.round(h*ratio));
                 if(this.canvas.width!==pw)this.canvas.width=pw;if(this.canvas.height!==ph)this.canvas.height=ph;
                 this.shownBreath+=(this.breath-this.shownBreath)*(1-Math.exp(-dt*.014));
-                if(!this.reducedMotion){this.autoYaw+=dt*.00012*this.recipe.rotation;this.flowTime+=dt*.001;}
+                if(!this.reducedMotion){
+                    this.autoYaw+=dt*.00012*this.recipe.rotation;this.flowTime+=dt*.001;
+                    this.atlasTime=SpatialAtlas.advance(this.atlasTime,dt,this.recipe.motion);
+                }
                 // Only measured headroom and authored detail select facets. Entering
                 // another corner changes its opacity, never the existing surface.
                 const fine=budget.level>=3 && this.recipe.complexity>.72;
                 this.atlas.sync(this.atlasMix,this.recipe,fine,null,null);
-                this.atlas.project(this.projection,pw,ph,this.manualYaw+this.autoYaw,this.manualPitch,SpatialAtlas.opening(this.shownBreath,this.recipe.response),this.recipe,this.primary,this.background,SpatialAtlas.material(this.reducedMotion),this.reducedMotion?0:this.flowTime);
+                this.atlas.project(this.projection,pw,ph,this.manualYaw+this.autoYaw,this.manualPitch,SpatialAtlas.opening(this.shownBreath,this.recipe.response),this.recipe,this.primary,this.background,SpatialAtlas.material(this.reducedMotion),this.reducedMotion?0:this.atlasTime);
                 budget.finish(stamp,performance.now()-start);return;
             }
             if (!this.active || !this.available || document.hidden || this.mixStrength <= 0.002) {
@@ -2615,6 +2717,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.flowTime += flowDt * 0.001; u.uFlowTime.value = this.flowTime;
             // Integrate linear and quadratic motion so a speed edit changes no past phase.
             const motionStep = flowDt * .001 * this.recipe.motion;
+            if (!this.reducedMotion) this.atlasTime = SpatialAtlas.advance(this.atlasTime, flowDt, this.recipe.motion);
             u.uMotionTime.value.x += motionStep;
             u.uMotionTime.value.y += motionStep * this.recipe.motion;
             const breathSignal = (u.uBreath.value - 0.5) * 2;
@@ -2693,7 +2796,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 const shine=SpatialAtlas.material(this.reducedMotion);
                 for(const layer of this.atlas.layers.values()){
                     const s=layer.mesh.material.uniforms;s.breath.value=SpatialAtlas.opening(u.uBreath.value,this.recipe.response);s.alpha.value=layer.weight;s.shine.value=shine;
-                    s.clock.value=this.reducedMotion?0:this.flowTime*(.14+.45*this.recipe.motion);
+                    s.clock.value=this.reducedMotion?0:this.atlasTime;
                 }
             }
             this.renderer.render(this.scene, this.camera);
@@ -3380,6 +3483,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             document.getElementById('quote-author').textContent=this.summaryQuote.source;
         }
         initializeVisualExperience() {
+            // Reproducible, opt-in views for comparing the two studies across screens.
+            const study = new URLSearchParams(location.search).get('studie');
+            if (study === 'seide' || study === 'strom') {
+                const silk = study === 'seide', family = silk ? 14 : 15;
+                this.labPadCorners = {tl:family,tr:family,bl:family,br:family};
+                this.selectedVisualOption = family;
+                this.currentColorValue = silk ? 46 : 77;
+                document.getElementById('color-slider').value=this.currentColorValue;
+                this.updateThemeColor(this.currentColorValue);
+                document.getElementById('family-group').value='1';
+                this.buildFamilySelector();
+                this.applyVisualRecipe({seed:silk?0x52EA87:0x76CE34,family,form:.5,motion:silk?.49:.38,rotation:0,
+                    response:.88,scale:.54,chaos:.28,complexity:.72,depth:.48,light:.78,atmosphere:.43,colorVariance:.86},false);
+                this.setVisualEngine('three'); this.updateXY(.5,.5); this.updateDropdownOptions(); this.rememberVisualRecipe();
+                return;
+            }
             const family = Math.floor(new SeededRandom(this.nextVisualSeed()).next() * VISUAL_FAMILIES.length);
             this.randomizeVisualLab(family);
             this.toggleDrift(true);
