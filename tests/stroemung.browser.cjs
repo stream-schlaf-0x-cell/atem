@@ -74,7 +74,53 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), pa
       assert.deepEqual(errors,[]);
       assert.ok(coverage.counts.every(n=>n>6),JSON.stringify(coverage));
       assert.ok(coverage.hybrid>6 && coverage.classic && coverage.mixed>6 && coverage.layers===4);
+      if(!software){
+        const shifts=await page.evaluate(()=>{
+          const r=app.infiniteViz;
+          app.labPadCorners={tl:30,tr:2,bl:30,br:2};r.resetManualRotation();
+          r.manualPitch=.18;r.manualYaw=.56;
+          const sample=x=>{
+            app.updateLabMix(x,.5);
+            r.frameBudget.resetTiming();r.lastFrame=1000;
+            r.flowTime=18;r.tunnelPhase=Math.PI;r.animate(1000);cancelAnimationFrame(r.raf);
+            return {z:r.camera.position.z,view:[...r.atlas.layers.get(30).mesh.modelViewMatrix.elements]};
+          };
+          return [true,false].map(flag=>{
+            r.reducedMotion=flag;
+            const a=sample(0),b=sample(.5),c=sample(0);
+            const gap=s=>Math.max(...s.view.map((v,i)=>Math.abs(v-a.view[i])));
+            return {travel:a.z-b.z,shift:gap(b),reset:gap(c)};
+          });
+        });
+        assert.ok(shifts.every(v=>v.travel>.8 && v.shift<.00001 && v.reset<.00001),
+                  'tunnel moved the other surface '+JSON.stringify(shifts));
+      }
       console.log('21 individual surfaces, four sheets and hybrid visible:',software?'canvas':'WebGL');
+      await page.setViewportSize({width:844,height:390});
+      for (const name of ['glas','tiefsee','polarlicht','interferenz','sternennebel']) {
+        await page.goto(url+'?studie='+name);
+        await page.waitForFunction(()=>window.app?.visualRecipe,null,{timeout:8000});
+        const edge=await page.evaluate(()=>{
+          const r=app.infiniteViz, canvas=document.createElement('canvas');
+          canvas.width=420;canvas.height=194;
+          const ctx=canvas.getContext('2d',{willReadFrequently:true});
+          let peak=0;
+          for(const t of [0,1.3,2.9,4,5.1]){
+            r.frameBudget.level=3;r.frameBudget.resetTiming();r.lastFrame=1000;
+            r.breath=r.shownBreath=1;if(r.uniforms)r.uniforms.uBreath.value=1;
+            r.reducedMotion=false;r.atlasTime=t;r.animate(1000);cancelAnimationFrame(r.raf);
+            ctx.drawImage(r.canvas,0,0,420,194);
+            for(const y of [0,192]){
+              const p=ctx.getImageData(0,y,420,2).data;
+              for(let i=4;i<p.length;i+=4)peak=Math.max(peak,p[i]+p[i+1]+p[i+2]-p[0]-p[1]-p[2]);
+            }
+          }
+          return peak;
+        });
+        console.log('landscape edge',name,edge);
+        assert.ok(edge<43,name+' reaches landscape edge at full inhale: '+edge);
+      }
+      assert.deepEqual(errors,[]);
     } finally {await b.close();}
   }
 })().catch(err=>{console.error(err);process.exitCode=1;});

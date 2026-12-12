@@ -45,6 +45,21 @@ async function serveLocal(page) {
                 catalog.push(...await page.locator('#family-selector button').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.family))));
             }
             assert.deepEqual(catalog,Array.from({length:35},(_,i)=>i),'every family is selectable exactly once');
+            // A new selection cannot be pulled back to the previous orbit on the very next tick.
+            await page.locator('#family-selector [data-family="33"]').click();
+            const anchor=await page.evaluate(()=>{
+                app.updateDrift(.016,11);
+                return [app.labPadCorners.tl,app.currentX,app.currentY,app.evolveActive];
+            });
+            assert(anchor[0]===33 && anchor[1]<.004 && anchor[2]<.004 && anchor[3],JSON.stringify(anchor));
+            const jumps=await page.evaluate(()=>{
+                const step=fn=>{
+                    fn();const {currentX:x,currentY:y}=app;app.updateDrift(.016,11);
+                    return Math.hypot(x-app.currentX,y-app.currentY);
+                };
+                return [step(()=>app.randomizeVisualLab()),step(()=>app.visualHistory(-1)),step(()=>app.visualHistory(1))];
+            });
+            assert(jumps.every(gap=>gap<.004),JSON.stringify(jumps));
             assert.equal(await page.locator('.engine-switch').isVisible(),false);
             for(const id of ['lab-light','lab-motion','lab-response'])assert(await page.locator('#'+id).isVisible());
             assert.equal(await page.locator('#lab-complexity').isVisible(),false);

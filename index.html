@@ -2321,8 +2321,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                     for(let k=1;k<18;k++){
                         const h=k/18;
                         start();
-                        for(let i=1;i<nx;i++){
-                            const u=i/nx;
+                        for(let i=0;i<=nx;i++){
+                            // End before the tapered tips converge into a single hot edge pixel.
+                            const u=.065+.87*i/nx;
                             point(u,h+.11*sin(6*u-1.14*t+2.4*h)+.06*sin(10*u+.69*t+5*h));
                         }
                         trace(k<10?0:2,(k===9?.43:.11)*sin(PI*h),1,1.14);
@@ -2330,7 +2331,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 }else if(family===32){
                     for(let k=1;k<116;k++){
                         const u=k/116,a=19.5*u+.26*t,ray=.5+.5*cos(a+sin(a*1.7-t*.69));
-                        const hem=.18+.035*sin(a+.36*t),end=.38+.39*ray+.10*sin(a*2.7+t*.28);
+                        const hem=.18+.035*sin(a+.36*t),end=.34+.32*ray+.068*sin(a*2.7+t*.28);
                         start();
                         for(let i=0;i<=12;i++)point(u+.006*sin(a+t)*i/12,hem+end*i/12);
                         trace(k%6<4?0:2,sin(PI*u)*(.085+.12*ray),1.5,.9);
@@ -2537,7 +2538,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.camera.position.set(0, 0, 8);
             this.root = new T.Group();
             this.scene.add(this.root);
-            this.atlasRoot=new T.Group();this.scene.add(this.atlasRoot);
+            this.atlasView=new T.Group();this.atlasView.matrixAutoUpdate=false;
+            this.atlasEye=new T.Vector3();this.atlasOrigin=new T.Vector3();
+            this.atlasRoot=new T.Group();this.atlasView.add(this.atlasRoot);this.scene.add(this.atlasView);
             this.uniforms = {
                 uTime: { value: 0 }, uFlowTime: { value: 0 }, uBreath: { value: 0.5 }, uPulse: { value: 0 }, uResponse: { value: 0.62 }, uColorVariance: { value: 0.38 }, uChaos: { value: 0.22 }, uCoreWeight: { value: 1 },
                 uFamily: { value: 0 }, uForm: { value: 0.5 }, uMotion: { value: 0.5 }, uDepth: { value: 0.6 },
@@ -3142,6 +3145,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
             this.camera.lookAt(0,0,0);
             if(this.atlasMix.length || this.atlas.layers.size){
+                // A crossfade into Tunnel must not zoom any of the other surfaces.
+                // Undo only the tunnel camera transform, keeping the manual pose below it.
+                const view=this.atlasView.matrix;
+                if(tunnelTravel || this.reducedMotion){
+                    const eye=this.atlasEye.copy(this.camera.position);
+                    if(this.reducedMotion)eye.set(0,0,8.4);else eye.z=8.4;
+                    this.camera.updateMatrixWorld();
+                    view.lookAt(eye,this.atlasOrigin,this.camera.up).setPosition(eye).invert().premultiply(this.camera.matrixWorld);
+                }else view.identity();
+                this.atlasView.matrixWorldNeedsUpdate=true;
                 this.atlas.sync(this.atlasMix,this.recipe,budget.level>=2 && this.recipe.complexity>.35,this.atlasRoot,u);
                 const scale=SpatialAtlas.modelScale(this.camera.aspect,this.recipe);
                 this.atlasRoot.scale.set(scale*(.84+.32*this.recipe.form),scale,scale*(.56+.72*this.recipe.depth));
@@ -4370,7 +4383,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.setVisualEngine('three');
             this.labPadCorners.tl = family;
             this.updateDropdownOptions();
-            this.updateXY(0, 0);
+            this.updateXY(0, 0, true);
             if(remember)this.rememberVisualRecipe();
             this.triggerVisualPulse(0.65);
         }
@@ -4412,7 +4425,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const next = Math.max(0, Math.min(this.visualHistoryStack.length - 1, this.visualHistoryIndex + direction));
             if (next === this.visualHistoryIndex || !this.visualHistoryStack[next]) return;
             const entry=this.visualHistoryStack[next];
-            this.visualHistoryIndex=next;this.labPadCorners={...entry.corners};this.updateXY(entry.x,entry.y);
+            this.visualHistoryIndex=next;this.labPadCorners={...entry.corners};this.updateXY(entry.x,entry.y,true);
             this.applyVisualRecipe(entry.recipe,false);this.updateDropdownOptions();this.triggerVisualPulse(.35);
         }
         newVisualSeed() {
@@ -4428,7 +4441,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
             if (this.visualTargets.has('family')) {
                 this.randomizeLabCorners(random, next.selectedFamily);
-                this.updateXY(0.18 + random.next()*0.64, 0.18 + random.next()*0.64);
+                this.updateXY(0.18 + random.next()*0.64, 0.18 + random.next()*0.64, true);
             }
             this.applyVisualRecipe(next, true); this.setVisualEngine('three'); this.triggerVisualPulse(0.9);
         }
@@ -4438,7 +4451,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.randomizeLabCorners(random, next.selectedFamily);
             const color = random.next() * 100; this.currentColorValue = color;
             document.getElementById('color-slider').value = color; this.updateThemeColor(color);
-            this.updateXY(0.2 + random.next()*0.6, 0.2 + random.next()*0.6);
+            this.updateXY(0.2 + random.next()*0.6, 0.2 + random.next()*0.6, true);
             this.applyVisualRecipe(next, true); this.setVisualEngine('three'); this.triggerVisualPulse(1);
         }
         toggleVisualTarget(key) {
@@ -4683,8 +4696,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 if (this.layoutState === 5) document.body.classList.add('layout-hidden');
             }
         }
-        updateXY(x, y) {
+        updateXY(x, y, reanchor = false) {
             this.currentX = x; this.currentY = y;
+            // An explicit choice sets a new origin. Ordinary drift ticks must not reset their own orbit.
+            if (reanchor && this.evolveActive) this.anchorDriftOrbit();
             document.getElementById('xy-cursor').style.left = (x * 100) + '%';
             document.getElementById('xy-cursor').style.top = (y * 100) + '%';
             this.pendingMixX = x; this.pendingMixY = y;
@@ -4734,23 +4749,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             else this.selectVisualFamily(Math.floor(new SeededRandom(this.nextVisualSeed()).next() * VISUAL_FAMILIES.length));
         }
 
+        anchorDriftOrbit() {
+            this.evolveProgress = 0;
+            this.evolveCycles = Math.max(1, Math.min(12, Math.round(this.evolveCycles * 2) / 2));
+            const offsetX = Math.max(-0.5, Math.min(0.5, this.currentX - 0.5));
+            const offsetY = Math.max(-0.5, Math.min(0.5, this.currentY - 0.5));
+            const circularRadius = Math.hypot(offsetX, offsetY);
+            this.driftOrbitPhase = circularRadius > 0.0001 ? Math.atan2(offsetY, offsetX) : 0;
+            // A true centered circle starts exactly at the released cursor whenever it fits.
+            // Near a corner no non-zero circle can both pass through that point and stay in
+            // the pad, so use the user's permitted rectangular fallback without a jump.
+            if (circularRadius <= 0.5) {
+                this.driftOrbitShape = 'circle'; this.driftOrbitRadius = circularRadius;
+            } else {
+                this.driftOrbitShape = 'square'; this.driftOrbitRadius = Math.max(Math.abs(offsetX), Math.abs(offsetY));
+            }
+        }
         toggleDrift(state) {
             const next = state !== undefined ? Boolean(state) : !this.evolveActive;
             if (next && !this.evolveActive) {
-                this.evolveProgress = 0;
-                this.evolveCycles = Math.max(1, Math.min(12, Math.round(this.evolveCycles * 2) / 2));
-                const offsetX = Math.max(-0.5, Math.min(0.5, this.currentX - 0.5));
-                const offsetY = Math.max(-0.5, Math.min(0.5, this.currentY - 0.5));
-                const circularRadius = Math.hypot(offsetX, offsetY);
-                this.driftOrbitPhase = circularRadius > 0.0001 ? Math.atan2(offsetY, offsetX) : 0;
-                // A true centered circle starts exactly at the released cursor whenever it fits.
-                // Near a corner no non-zero circle can both pass through that point and stay in
-                // the pad, so use the user's permitted rectangular fallback without a jump.
-                if (circularRadius <= 0.5) {
-                    this.driftOrbitShape = 'circle'; this.driftOrbitRadius = circularRadius;
-                } else {
-                    this.driftOrbitShape = 'square'; this.driftOrbitRadius = Math.max(Math.abs(offsetX), Math.abs(offsetY));
-                }
+                this.anchorDriftOrbit();
                 document.getElementById('lab-drift-speed').value = this.evolveCycles;
                 document.getElementById('drift-slider').value = this.evolveCycles;
             }
